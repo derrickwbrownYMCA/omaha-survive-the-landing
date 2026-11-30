@@ -1044,7 +1044,11 @@ function attachModel(s){for(const c of s.g.children)c.visible=false;const m=Skel
  for(const n in soldierClips){const a=s.mixer.clipAction(soldierClips[n]);if(n==='Death'||n==='Hit'){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}if(n==='Kneel')a.setLoop(THREE.LoopPingPong,Infinity);s.acts[n]=a}
  s.act='';s.arm='';s.px=s.x;s.pz=s.z;s.face=0;s.acc=0;s.hs=rand(.95,1.05);s.low=s.seed%10<4;s.aims=s.seed%3<1;RZ.onAttach(s)}
 // A soldier plays a movement clip for legs and trunk plus a carrying pose for the arms; deaths and kneeling use the whole body.
-function setAct(s,n,arm=''){if(s.act!==n&&s.acts[n]){const p=s.acts[s.act],a=s.acts[n];if(p)p.fadeOut(.25);a.reset().fadeIn(.25).play();s.act=n}
+// Normalized phase of the left foot's forward reach, sampled from gi.glb.
+const contactPhase={Walk:0,Jog:.95,Sprint:.85,Crouch:0};
+function setAct(s,n,arm=''){if(s.act!==n&&s.acts[n]){const p=s.acts[s.act],a=s.acts[n];if(p)p.fadeOut(.25);a.reset().fadeIn(.25).play();
+ if(p&&Object.hasOwn(contactPhase,s.act)&&Object.hasOwn(contactPhase,n))a.time=((p.time/p.getClip().duration-contactPhase[s.act]+contactPhase[n]+1)%1)*a.getClip().duration;
+ s.act=n}
  if(s.arm!==arm){const p=s.acts[s.arm],a=s.acts[arm];if(p)p.fadeOut(.25);if(a)a.reset().fadeIn(.25).play();s.arm=arm}}
 const GAIT={Walk:1.4,Jog:3.3,Sprint:5.6,Crouch:2.1};
 function updateModels(dt){if(!soldierProto)return;modelFrame++;RZ.tick(dt);
@@ -1354,8 +1358,10 @@ const TERRAIN_GAIT={on:rzFlag('gait'),
   if(s.z<20&&waterDepth(s.z)<.05&&s.speed>2.4&&!(r.stumbleAt>time-2)&&Math.random()<this.STUMBLE_RATE*dt*(s.z<this.SOFT_SAND_Z?1.6:1)){r.stumbleAt=time;r.trip=Math.random()<this.TRIP_P}
   const st=time-(r.stumbleAt??-9);if(st<(r.trip?this.TRIP_T:this.STUMBLE_T))k*=r.trip?.05:.4;return k},
  tripping(r){return r.trip&&time-(r.stumbleAt??-9)<this.TRIP_T},
- pick(s,r,v){const sc=.95*(s.hs||1)*(SOLDIER_VARIETY.on?SOLDIER_VARIETY.cadence(r):1),deep=waterDepth(s.z)>this.WADE_WALK;
-  const g=deep||v<this.WALK_MAX&&!(s.low&&v<this.CROUCH_MAX)?'Walk':s.low&&v<this.CROUCH_MAX?'Crouch':v>this.SPRINT_MIN?'Sprint':'Jog';
+ pick(s,r,v){const sc=.95*(s.hs||1),deep=waterDepth(s.z)>this.WADE_WALK;
+  // A dead band at each cut prevents alternating clips when speed hovers at a boundary.
+  const crouch=s.low&&v<this.CROUCH_MAX+(s.act==='Crouch'?.12:-.12),walk=v<this.WALK_MAX+(s.act==='Walk'?.18:-.18);
+  const g=deep?'Walk':crouch?'Crouch':walk?'Walk':v>this.SPRINT_MIN+(s.act==='Sprint'?-.3:.3)?'Sprint':'Jog';
   return[g,clamp(v/(this.CLIP_SPEED[g]*sc),this.SCALE[0],this.SCALE[1])]},
  posture(s,r,o,moving,v,cyc,dt){const w=this.wade(s);if(w>0&&moving){o.pitch+=this.WADE_LEAN*w;o.roll+=Math.sin(cyc*6.283+1)*this.WADE_SWAY*w}
   const st=time-(r.stumbleAt??-9),T=r.trip?this.TRIP_T:this.STUMBLE_T;if(st<T&&!r.trip)o.pitch+=this.STUMBLE_PITCH*Math.sin(Math.PI*st/T);
@@ -1525,8 +1531,8 @@ const RZ={SOLDIER_VARIETY,REACTIONS,TERRAIN_GAIT,APPEARANCE,LOD_TUNE,VOICES,
  onAttach(s){const r=RZ.ensure(s);if(APPEARANCE.on)APPEARANCE.onAttach(s,r)},
  drive(s,dt){return REACTIONS.on&&REACTIONS.drive(s,RZ.ensure(s),dt)},
  speed(s,dt){if(!s.rz&&!RZ.any())return 1;const r=RZ.ensure(s);let k=1;if(SOLDIER_VARIETY.on)k*=SOLDIER_VARIETY.speed(s,r);if(TERRAIN_GAIT.on)k*=TERRAIN_GAIT.speed(s,r,dt);if(REACTIONS.on)k*=REACTIONS.speed(s,r);return k},
- act(s,n,arm=''){const prev=s.act;setAct(s,n,arm);if(prev!==s.act&&SOLDIER_VARIETY.on)SOLDIER_VARIETY.desync(s.rz,s.acts[s.act])},
- matchSpeed(s,r,v){const a=s.acts[s.act];if(!a)return;if(TERRAIN_GAIT.on){const sc=.95*(s.hs||1)*(SOLDIER_VARIETY.on?SOLDIER_VARIETY.cadence(r):1);a.timeScale=clamp(v/((TERRAIN_GAIT.CLIP_SPEED[s.act]||3)*sc),.3,2.2)}else a.timeScale=clamp(v/(GAIT[s.act]||3),.6,1.45)},
+ act(s,n,arm=''){const prev=s.act;setAct(s,n,arm);if(prev!==s.act&&SOLDIER_VARIETY.on&&!(Object.hasOwn(contactPhase,prev)&&Object.hasOwn(contactPhase,s.act)))SOLDIER_VARIETY.desync(s.rz,s.acts[s.act])},
+ matchSpeed(s,r,v){const a=s.acts[s.act];if(!a)return;if(TERRAIN_GAIT.on){const sc=.95*(s.hs||1);a.timeScale=clamp(v/((TERRAIN_GAIT.CLIP_SPEED[s.act]||3)*sc),.3,2.2)}else a.timeScale=clamp(v/(GAIT[s.act]||3),.6,1.45)},
  // Called from updateModels in place of the stock animation choice; returns false to leave this man to it.
  anim(s,dt,v,lying,dx,dz){if(!s.model)return false;const r=RZ.ensure(s),b=r.base;b.pitch=b.roll=b.yaw=b.lift=0;if(s.boat||s.script)return false;
   if(lying){if(!REACTIONS.on)return false;REACTIONS.lying(s,r,b,dt);s.g.rotation.y=Math.PI-s.face;return true}
