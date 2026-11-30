@@ -46,7 +46,7 @@ try {
     });
   }
   async function context(name, mobile = false) {
-    const ctx = await browser.newContext({ ...(process.env.RECORD_VILLAGE && !mobile ? {recordVideo:{dir:output,size:{width:960,height:600}}}:{}), viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
+    const ctx = await browser.newContext({ ...((process.env.RECORD_VILLAGE || process.env.RECORD_ROAD) && !mobile ? {recordVideo:{dir:output,size:{width:960,height:600}}}:{}), viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
     const page = await ctx.newPage();
     await fixture(page);
     page.setDefaultTimeout(15000);
@@ -83,12 +83,39 @@ try {
   await snap(t, 'desktop-village-checkpoint.png');
   await action(t, 'Head for the village green'); await place(t, 'Alder Hollow · The old crossing road');
   await action(t, 'Continue the journey'); await place(t, 'The flooded lane');
+  const roadField = t.page.locator('#green[data-squad="rigged"][data-companion="Bell"]');
+  await roadField.waitFor({ timeout: 60000 });
+  await t.page.screenshot({ path: join(output, 'desktop-road-entry.png'), timeout: 60000 });
+  // Walk forward toward the washed-out bridge, verify roadPosition saves & resumes on reload.
+  await t.page.keyboard.down('KeyW');
+  try {
+    await t.page.waitForFunction(() => {
+      const pos = document.querySelector('#green')?.getAttribute('data-position');
+      return pos && Number(pos.split(',')[1]) < 6.5;
+    }, { timeout: 60000 });
+  } finally {
+    await t.page.keyboard.up('KeyW');
+  }
+  await t.page.waitForFunction(() => JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).roadPosition?.z < 6.5);
+  const roadWalked = await roadField.getAttribute('data-position');
+  await t.page.reload({ waitUntil: 'networkidle' });
+  await roadField.waitFor({ timeout: 60000 });
+  assert.equal(await roadField.getAttribute('data-position'), roadWalked, 'Chapter 2 free-walk position resumes');
   await action(t, /Take the longer road together/); await place(t, 'The inland switchback');
+  assert.equal(await roadField.getAttribute('data-route'), 'together');
   await action(t, 'Climb to the pine-covered rise'); await place(t, 'The pine-covered rise');
+  await t.page.screenshot({ path: join(output, 'desktop-road-ridge.png'), timeout: 60000 });
   await action(t, 'Follow the cart track down the far side'); await place(t, 'The far-bank orchard');
   await snap(t, 'desktop-together-route.png');
   await action(t, /Walk with .* through the gate/); await place(t, 'Beyond the crossing');
-  await action(t, 'Set out together'); await place(t, 'The schoolhouse');
+  // Walk north along the lane to the schoolhouse signpost and hand off via KeyE.
+  await t.page.keyboard.down('KeyW');
+  try {
+    await t.page.getByRole('button', { name: 'Interact · Set out together' }).waitFor({ timeout: 60000 });
+  } finally {
+    await t.page.keyboard.up('KeyW');
+  }
+  await t.page.keyboard.press('KeyE'); await place(t, 'The schoolhouse');
   await action(t, 'Follow the orchard path and call Lane’s name'); await place(t, 'The orchard path');
   await action(t, 'Walk Lane back to the schoolhouse'); await place(t, 'The schoolhouse');
   for (const [name, phrase] of [['Ellis', 'Call Ellis and check the name'], ['Bell', 'Call Bell and check the name'], ['Lane', 'Hear Lane answer and check the name']]) {
@@ -116,11 +143,28 @@ try {
   await action(t, 'Check the church on the way'); await place(t, 'Alder Hollow · Hill lane');
   await action(t, 'Leave the village'); await place(t, 'Alder Hollow · The old crossing road');
   await action(t, 'Continue the journey'); await place(t, 'The flooded lane');
+  const mobileRoad = t.page.locator('#green[data-squad="rigged"][data-companion="Ellis"]');
+  await mobileRoad.waitFor({ timeout: 60000 });
   await action(t, 'Split up and rendezvous beyond the crossing'); await place(t, 'The narrow bank path');
+  assert.equal(await mobileRoad.getAttribute('data-route'), 'split');
+  const roadPad = await mobileRoad.locator('.stick').boundingBox(); assert.ok(roadPad);
+  const rtx = roadPad.x + roadPad.width / 2, rty = roadPad.y + roadPad.height / 2;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: rtx, y: rty }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: rtx, y: rty - 30 }] });
+  try {
+    await t.page.waitForFunction(() => {
+      const pos = document.querySelector('#green')?.getAttribute('data-position');
+      return pos && Number(pos.split(',')[1]) < 2.5;
+    }, { timeout: 60000 });
+  } finally {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+  await t.page.screenshot({ path: join(output, 'touch-road-split.png'), timeout: 60000 });
   await action(t, 'Continue along the bank to the old gate'); await place(t, 'The old gate');
   await snap(t, 'mobile-split-rendezvous.png');
   await action(t, 'Raise a clear signal toward the far bank'); await place(t, 'Beside the old gate');
   assert.match(await t.page.locator('#body').innerText(), /lifts a hand in reply/);
+  await t.page.screenshot({ path: join(output, 'touch-road-signal.png'), timeout: 60000 });
   await action(t, /Wait by the gate for .* to reach you/); await place(t, 'Beyond the crossing');
   await action(t, 'Set out together'); await place(t, 'The schoolhouse');
   await t.page.reload({ waitUntil: 'networkidle' }); await place(t, 'The schoolhouse');
@@ -136,6 +180,6 @@ try {
   await t.page.waitForURL(url => url.pathname.endsWith('/campaign/'), { waitUntil: 'commit' });
   await place(t, 'The schoolhouse');
   await snap(t, 'mobile-landing-resume.png');
-  console.log(JSON.stringify({ source: campaignURL.href, mode: live ? 'live (no fixture substitutions)' : `checkout fixture: ${subject}`, screenshots: ['desktop-prologue.png', 'desktop-village-entry.png', 'touch-village-walk.png', 'desktop-village-checkpoint.png', 'desktop-together-route.png', 'desktop-rollcall-ellis.png', 'desktop-rollcall-bell.png', 'desktop-rollcall-lane.png', 'mobile-split-rendezvous.png', 'mobile-reloaded-rollcall.png', 'mobile-landing-resume.png', 'desktop-all-present.png'].map(name => join(output, name)) }, null, 2));
+  console.log(JSON.stringify({ source: campaignURL.href, mode: live ? 'live (no fixture substitutions)' : `checkout fixture: ${subject}`, screenshots: ['desktop-prologue.png', 'desktop-village-entry.png', 'touch-village-walk.png', 'desktop-village-checkpoint.png', 'desktop-road-entry.png', 'desktop-road-ridge.png', 'desktop-together-route.png', 'desktop-rollcall-ellis.png', 'desktop-rollcall-bell.png', 'desktop-rollcall-lane.png', 'touch-road-split.png', 'mobile-split-rendezvous.png', 'touch-road-signal.png', 'mobile-reloaded-rollcall.png', 'mobile-landing-resume.png', 'desktop-all-present.png'].map(name => join(output, name)) }, null, 2));
   await t.ctx.close();
 } finally { await browser.close(); }
