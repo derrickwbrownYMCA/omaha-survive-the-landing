@@ -110,6 +110,15 @@ try {
     evidence.staging.push({ type: 'desktop unrecorded boat passage: native simulation steps', ...passage });
     assert(passage.phase === 'beach' && passage.to > 18, `boat passage did not complete: ${JSON.stringify(passage)}`);
   }
+  if (touch) {
+    // Touch traverses the whole passage on real frames. The game caps dt at .05;
+    // on software rendering one healthy run reached t=17.54 at the old 120s
+    // deadline. Bound each segment so a stalled simulation still fails promptly.
+    for (const target of [4, 8, 12, 16, 18]) {
+      await page.waitForFunction(t => __omaha.time > t, target, { polling: 'raf', timeout: 60_000 });
+      evidence.staging.push({ type: 'touch live passage', target, ...await page.evaluate(state) });
+    }
+  }
   await wait(() => __omaha.phase === 'beach' && __omaha.time > 18);
   if (feature) evidence.landing = await page.evaluate(confirmLanding);
   const start = await page.evaluate(() => {
