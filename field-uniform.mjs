@@ -47,7 +47,9 @@ export function tailorUniform(T, part, B, parts, C) {
     for(let i=0;i<position.count;i++){const x=Math.abs(position.getX(i));if(x<.205){const t=.72*(1-T.MathUtils.smoothstep(x,.135,.205));skinIndex.setY(i,B('DEF-shoulder'+sd));skinWeight.setXY(i,1-t,t)}}
     cloth([sleeve(.487,.069,.068,fa),sleeve(.494,.077,.072,fa),sleeve(.518,.074,.074,fa),sleeve(.541,.069,.068,fa),sleeve(.544,.062,.062,fa)],fold,{arm:s});
     // Sloped collar points, pleated pockets and continuous over-shoulder suspenders.
-    strip('spine003',fold,[s*.052,1.51,.039],[s*.079,1.434,.11],.049,.013);
+    const lapel=new T.BufferGeometry();lapel.setAttribute('position',new T.Float32BufferAttribute([
+      s*.014,1.481,.093, s*.055,1.512,.056, s*.098,1.483,.066, s*.069,1.436,.119],3));
+    lapel.setIndex(s>0?[0,3,1,1,3,2]:[0,1,3,1,2,3]);lapel.computeVertexNormals();add(lapel,'spine003',fold);
     for(const [y,z,b] of [[1.319,.135,'spine003'],[.991,.129,'hips']]){
       strip(b,0x877965,[s*.08,y-.048,z],[s*.08,y+.029,z],.092,.021);
       strip(b,fold,[s*.08,y+.012,z+.014],[s*.08,y+.033,z+.014],.096,.012);
