@@ -17,7 +17,19 @@ const landmarks={
 const el=id=>document.getElementById(id);
 let s=location.hash==='#rally'?fresh():load()||fresh();
 if(location.hash==='#rally')history.replaceState(null,'',location.pathname+location.search);
+let world=null, revision=0, unavailable=false;
+function select(a){const {villagePosition,...story}=s;s=advance(story,a);render(true)}
+async function showGreen(page,version){
+ const host=el('green');
+ if(s.chapter!==1||unavailable){world?.destroy();world=null;host.hidden=true;document.body.classList.remove('in-village');return}
+ function fallback(){unavailable=true;world?.destroy();world=null;host.hidden=true;document.body.classList.remove('in-village');el('plateNo').textContent='Field sketch · 3D unavailable'}
+ try{const {explore}=await import('./village.mjs');if(version!==revision)return;
+  host.hidden=false;document.body.classList.add('in-village');
+  world??=explore(host,{choose:select,checkpoint:pos=>{s={...s,villagePosition:pos};save(s)},onLost:fallback});world.update(s,page,s.villagePosition);
+ }catch(error){if(version===revision){console.warn('Village view unavailable',error);fallback()}}
+}
 function render(focus=false){
+ const version=++revision;
  const finished=s.chapter===4;
  const page=finished?{place:'All present.',body:`Ellis. Bell. Lane. Three names in chalk, three voices in the room. ${s.companion} folds the roll and slips it into your hand. This time, nobody has to guess who made it.`,objective:'The morning roll is complete.',art:roll({...s,node:'complete'}).art,actions:[]}:chapters[s.chapter](s);
  el('chapter').textContent=names[s.chapter];el('place').textContent=page.place;el('body').textContent=page.body;el('objective').textContent=page.objective;
@@ -26,12 +38,12 @@ function render(focus=false){
  function button(label,act){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=act;el('actions').append(b)}
  el('pins').replaceChildren();
  for(const [i,a] of page.actions.entries()){
-  const act=()=>{s=advance(s,a);render(true)};button(a.label,act);
+  const act=()=>select(a);button(a.label,act);
   const mark=landmarks[`${s.chapter}:${s.node}`]?.[i];if(!mark)continue;
   const pin=document.createElement('button');pin.type='button';pin.className='pin';pin.textContent=mark[2];pin.setAttribute('aria-label',`Map: ${a.label}`);pin.style.left=mark[0]+'%';pin.style.top=mark[1]+'%';pin.onclick=act;el('pins').append(pin);
  }
  if(finished){button('Return to the landing menu',()=>location.assign('../index.html'));button('Walk the inland chapters again',()=>{s=fresh();render(true)})}
  el('status').textContent=save(s)?'Checkpoint saved on this device.':'Checkpoint unavailable. Keep this tab open to continue.';
- document.title=`${page.place} · Omaha`;if(focus){el('place').focus({preventScroll:true});window.scrollTo(0,0)}
+ showGreen(page,version);document.title=`${page.place} · Omaha`;if(focus){el('place').focus({preventScroll:true});window.scrollTo(0,0)}
 }
 render();

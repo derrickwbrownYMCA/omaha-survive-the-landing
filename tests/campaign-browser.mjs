@@ -12,7 +12,7 @@ const campaignURL = new URL(process.env.GAME_URL || 'http://checkout.test/campai
 const output = resolve(process.env.OUTPUT || '/tmp/omaha-campaign');
 const subject = resolve(process.env.SUBJECT || root);
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, headless: true, args: ['--no-sandbox'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, headless: true, args: ['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
 const mime = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'application/javascript', '.js': 'application/javascript', '.svg': 'image/svg+xml' };
 
 try {
@@ -46,7 +46,7 @@ try {
     });
   }
   async function context(name, mobile = false) {
-    const ctx = await browser.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
+    const ctx = await browser.newContext({ ...(process.env.RECORD_VILLAGE && !mobile ? {recordVideo:{dir:output,size:{width:960,height:600}}}:{}), viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
     const page = await ctx.newPage();
     await fixture(page);
     page.setDefaultTimeout(15000);
@@ -70,7 +70,13 @@ try {
   await action(t, 'Follow the sign into the village'); await place(t, 'Alder Hollow');
   const villageActions = await t.page.locator('#actions button').allTextContents();
   assert.deepEqual(villageActions.slice(0, 3), ['Visit the farmhouse', 'Visit the church', 'Investigate the old pump'], 'village choices are in expected order');
-  await action(t, 'Investigate the old pump');
+  const field=t.page.locator('#green[data-squad="rigged"]');await field.waitFor({timeout:60000});
+  await t.page.screenshot({path:join(output,'desktop-village-entry.png'),timeout:60000});
+  await t.page.keyboard.down('KeyW');
+  try{await t.page.getByRole('button',{name:'Interact · Investigate the old pump'}).waitFor({timeout:60000})}catch(e){console.error('Walk ended at',await field.getAttribute('data-position'));throw e}finally{await t.page.keyboard.up('KeyW')}
+  await t.page.waitForFunction(()=>JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).villagePosition?.z<6);
+  const walked=await field.getAttribute('data-position');await t.page.reload();await field.waitFor();assert.equal(await field.getAttribute('data-position'),walked,'free-walk position resumes');
+  await t.page.keyboard.press('KeyE');await place(t,'Alder Hollow · Village green');
   await action(t, 'Visit the church'); await place(t, 'Alder Hollow · Hill lane');
   await t.page.reload({ waitUntil: 'networkidle' }); await place(t, 'Alder Hollow · Hill lane');
   assert.match(await t.page.locator('#body').innerText(), /Bell waits beside the church gate/);
@@ -100,8 +106,13 @@ try {
   t = await context('mobile', true);
   await action(t, 'Walk straight to the rally'); await place(t, 'Under the water tower');
   await action(t, 'Follow the sign into the village'); await place(t, 'Alder Hollow');
-  const farmPin = t.page.getByRole('button', { name: 'Map: Visit the farmhouse', exact: true });
-  await farmPin.waitFor({ state: 'visible' }); await farmPin.tap(); await place(t, 'Alder Hollow · North fields');
+  const mobileField=t.page.locator('#green[data-squad="rigged"]');await mobileField.waitFor({timeout:60000});
+  const pad=await mobileField.locator('.stick').boundingBox();assert.ok(pad);
+  const cdp=await t.ctx.newCDPSession(t.page),tx=pad.x+pad.width/2,ty=pad.y+pad.height/2;
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:tx,y:ty}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:tx,y:ty-30}]});
+  try{await t.page.getByRole('button',{name:'Interact · Investigate the old pump'}).waitFor({timeout:60000})}finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
+  await t.page.screenshot({path:join(output,'touch-village-walk.png'),timeout:60000});await action(t,'Interact · Investigate the old pump');await place(t,'Alder Hollow · Village green');await action(t,'Visit the farmhouse'); await place(t, 'Alder Hollow · North fields');
   await action(t, 'Check the church on the way'); await place(t, 'Alder Hollow · Hill lane');
   await action(t, 'Leave the village'); await place(t, 'Alder Hollow · The old crossing road');
   await action(t, 'Continue the journey'); await place(t, 'The flooded lane');
@@ -125,6 +136,6 @@ try {
   await t.page.waitForURL(url => url.pathname.endsWith('/campaign/'), { waitUntil: 'commit' });
   await place(t, 'The schoolhouse');
   await snap(t, 'mobile-landing-resume.png');
-  console.log(JSON.stringify({ source: campaignURL.href, mode: live ? 'live (no fixture substitutions)' : `checkout fixture: ${subject}`, screenshots: ['desktop-prologue.png', 'desktop-village-checkpoint.png', 'desktop-together-route.png', 'desktop-rollcall-ellis.png', 'desktop-rollcall-bell.png', 'desktop-rollcall-lane.png', 'mobile-split-rendezvous.png', 'mobile-reloaded-rollcall.png', 'mobile-landing-resume.png', 'desktop-all-present.png'].map(name => join(output, name)) }, null, 2));
+  console.log(JSON.stringify({ source: campaignURL.href, mode: live ? 'live (no fixture substitutions)' : `checkout fixture: ${subject}`, screenshots: ['desktop-prologue.png', 'desktop-village-entry.png', 'touch-village-walk.png', 'desktop-village-checkpoint.png', 'desktop-together-route.png', 'desktop-rollcall-ellis.png', 'desktop-rollcall-bell.png', 'desktop-rollcall-lane.png', 'mobile-split-rendezvous.png', 'mobile-reloaded-rollcall.png', 'mobile-landing-resume.png', 'desktop-all-present.png'].map(name => join(output, name)) }, null, 2));
   await t.ctx.close();
 } finally { await browser.close(); }
