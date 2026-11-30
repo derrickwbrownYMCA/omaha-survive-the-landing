@@ -17,16 +17,24 @@ const landmarks={
 const el=id=>document.getElementById(id);
 let s=location.hash==='#rally'?fresh():load()||fresh();
 if(location.hash==='#rally')history.replaceState(null,'',location.pathname+location.search);
-let world=null, revision=0, unavailable=false;
-function select(a){const {villagePosition,...story}=s;s=advance(story,a);render(true)}
+let world=null, worldChapter=null, revision=0, unavailable=false;
+function select(a){const {villagePosition,roadPosition,...story}=s;s=advance(story,a);render(true)}
 async function showGreen(page,version){
  const host=el('green');
- if(s.chapter!==1||unavailable){world?.destroy();world=null;host.hidden=true;document.body.classList.remove('in-village');return}
- function fallback(){unavailable=true;world?.destroy();world=null;host.hidden=true;document.body.classList.remove('in-village');el('plateNo').textContent='Field sketch · 3D unavailable'}
- try{const {explore}=await import('./village.mjs');if(version!==revision)return;
+ const mode=s.chapter===1?'village':s.chapter===2?'road':null;
+ if(!mode||unavailable){world?.destroy();world=null;worldChapter=null;host.hidden=true;document.body.classList.remove('in-village');return}
+ const posKey=mode==='village'?'villagePosition':'roadPosition';
+ if(world&&worldChapter===s.chapter){world.update(s,page,s[posKey]);return}
+ function fallback(){unavailable=true;world?.destroy();world=null;worldChapter=null;host.hidden=true;document.body.classList.remove('in-village');el('plateNo').textContent='Field sketch · 3D unavailable'}
+ try{
+  const mod=await import(mode==='village'?'./village.mjs':'./road.mjs');if(version!==revision)return;
+  if(world&&worldChapter!==s.chapter){world.destroy();world=null;worldChapter=null}
+  host.setAttribute('aria-label',mode==='village'?'Alder Hollow village':'The Long Road crossing');
   host.hidden=false;document.body.classList.add('in-village');
-  world??=explore(host,{choose:select,checkpoint:pos=>{s={...s,villagePosition:pos};save(s)},onLost:fallback});world.update(s,page,s.villagePosition);
- }catch(error){if(version===revision){console.warn('Village view unavailable',error);fallback()}}
+  world=(mode==='village'?mod.explore:mod.exploreRoad)(host,{choose:select,checkpoint:pos=>{s={...s,[posKey]:pos};save(s)},onLost:fallback});
+  worldChapter=s.chapter;
+  world.update(s,page,s[posKey]);
+ }catch(error){if(version===revision){console.warn(`${mode} view unavailable`,error);fallback()}}
 }
 function render(focus=false){
  const version=++revision;
