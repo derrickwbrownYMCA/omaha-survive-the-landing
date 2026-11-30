@@ -23,6 +23,7 @@ labelCheckpoint();addEventListener('pageshow',labelCheckpoint);document.querySel
 <script src="weight.js"></script>
 <script type="module">
 import * as THREE from 'three';
+import {tailorUniform} from './field-uniform.mjs';
 import {createCrowdRig} from './crowd-rig.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -947,9 +948,9 @@ function updateAssault(dt){
  if(t!==ammoShown){ammoShown=t;$('ammo').textContent=t;$('ammo').style.display='block'}
 }
 // ===== V4.2: realistically proportioned soldier (Quaternius "Universal Animation Library" mannequin, CC0), painted and equipped in code. =====
-const GI={SKIN:0xb98a6a,JACKET:0x6b6646,TROUSER:0x5d5438,LEGGING:0x8d8562,BOOT:0x3a2b1d,HELMET:0x3a4428,WEB:0x8e8966,PACK:0x555233,WOOD:0x5a3a22,METAL:0x1d1e1f,BELT:0x7d7a5c};
+const GI={SKIN:0xb98a6a,JACKET:0x93836e,TROUSER:0x7b6d5b,LEGGING:0x796b59,BOOT:0x4b3c33,HELMET:0x505343,WEB:0x6d705d,PACK:0x555233,WOOD:0x5a3a22,METAL:0x1d1e1f,BELT:0x7d7a5c};
 const giOpt={hold:'Pistol_Idle_Loop',dir:[.12,-.04,1],low:.6,up:[0,1,0],grip:[0,0,0]};
-function giBoneColour(n){return/head|neck/.test(n)?GI.SKIN:/hand|f_|thumb/.test(n)?GI.SKIN:/foot|toe/.test(n)?GI.BOOT:/shin/.test(n)?GI.LEGGING:/thigh|hips/.test(n)?GI.TROUSER:GI.JACKET}
+function giBoneColour(n){return/head|neck/.test(n)?GI.SKIN:/forearm|hand|f_|thumb/.test(n)?GI.SKIN:/foot|toe/.test(n)?GI.BOOT:/shin/.test(n)?GI.LEGGING:/thigh|hips/.test(n)?GI.TROUSER:GI.JACKET}
 // Turns any geometry into one rigidly skinned to a single bone, with a flat vertex colour, so the whole soldier is one draw call.
 function giPart(geo,bone,hex,m){if(m)geo.applyMatrix4(m);const n=geo.attributes.position.count,c=new Float32Array(n*3),si=new Uint16Array(n*4),sw=new Float32Array(n*4),col=new THREE.Color(hex);
  for(let i=0;i<n;i++){c[i*3]=col.r;c[i*3+1]=col.g;c[i*3+2]=col.b;si[i*4]=bone;sw[i*4]=1}
@@ -986,23 +987,27 @@ function buildGI(g,opt=giOpt){
  const r=Math.max(hs.x,hs.z)*.6,hy=hb.max.y-r*.74;
  const shell=new THREE.SphereGeometry(r,16,9,0,Math.PI*2,0,Math.PI*.55);shell.scale(1,.9,1.1);parts.push(giPart(shell,B('DEF-head'),GI.HELMET,T(hc.x,hy,hc.z+.012)));
  const rim=new THREE.CylinderGeometry(r*.985,r*1.07,.028,16,1,true);rim.scale(1,1,1.1);parts.push(giPart(rim,B('DEF-head'),GI.HELMET,T(hc.x,hy-r*.9*Math.sin(.05*Math.PI)-.012,hc.z+.012)));
- const strap=new THREE.TorusGeometry(Math.max(hs.x,hs.z)*.5,.006,4,14,Math.PI);strap.rotateZ(Math.PI);strap.rotateY(Math.PI/2);parts.push(giPart(strap,B('DEF-head'),0x4a442c,T(hc.x,hy-.02,hc.z+.02)));
- // A plain face: nose, and the shadow the helmet rim throws over the eyes.
- const fy=hb.min.y+hs.y*(opt.eye??.52),fz=hb.max.z;const nose=new THREE.ConeGeometry(.016,.045,4);nose.rotateX(-.5);parts.push(giPart(nose,B('DEF-head'),0xa87b5d,T(hc.x,fy-.035,fz-.006)));
- for(const sx of[-1,1]){const eye=new THREE.BoxGeometry(.034,.012,.02);parts.push(giPart(eye,B('DEF-head'),0x3a2a22,T(hc.x+sx*.034,fy,fz-.022)))}
- // Haversack with rolled blanket and entrenching tool, on the upper back.
+ // Chin web follows the jaw, not a hoop perpendicular to the face.
+ const chin=[[0,1.552,.064],[.035,1.564,.059],[.058,1.607,.045],[.076,1.656,.031],[.09,1.728,.022]];
+ for(const side of [-1,1])for(let i=1;i<chin.length;i++){const v=p=>new THREE.Vector3(side*p[0],p[1],p[2]),a=v(chin[i-1]),b=v(chin[i]),d=b.clone().sub(a),g=new THREE.BoxGeometry(.009,d.length()+.004,.014);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()));parts.push(giPart(g,B('DEF-head'),0x565946,T(...a.lerp(b,.5).toArray())))}
+ // Recessed eyes, projecting nose bridge, ears and lips follow the head in bind space.
+ const face=(x,y,z,w,h,d,color,slant=0)=>{const g=new THREE.SphereGeometry(1,10,6).scale(w,h,d);g.rotateZ(slant);parts.push(giPart(g,B('DEF-head'),color,T(x,y,z)))};
+ face(0,1.663,.115,.012,.029,.017,GI.SKIN);face(0,1.645,.129,.015,.010,.012,0xb4876b);
+ face(0,1.605,.109,.023,.003,.005,0x996c59);
+ // Hair peeking from the rear rim gives the nape a clean neckline.
+ const hair=new THREE.SphereGeometry(1,16,8,Math.PI*.98,Math.PI*1.04,.38,Math.PI*.56).scale(.091,.116,.113);
+ parts.push(giPart(hair,B('DEF-head'),0x514239,T(0,1.721,-.001)));
+ for(const side of [-1,1]){face(side*.081,1.648,.009,.013,.027,.017,GI.SKIN);face(side*.034,1.677,.109,.018,.007,.006,0x897562);face(side*.033,1.676,.115,.010,.0035,.0025,0xbbb09b);face(side*.032,1.676,.117,.0036,.0038,.002,0x4a4136);face(side*.034,1.688,.108,.021,.004,.006,0x614e40,-side*.11)}
+ tailorUniform(THREE,giPart,B,parts,GI);
+ // Shared bind landmarks for belt, extra kit and far LOD.
  const s3=wp('DEF-spine003'),s1=wp('DEF-spine001'),hip=wp('DEF-hips'),bz=ch.min.z;
- parts.push(giPart(new THREE.BoxGeometry(.3,.36,.13),B('DEF-spine003'),GI.PACK,T(0,s3.y+.04,bz-.045)));
- const roll=new THREE.CylinderGeometry(.06,.06,.4,8);roll.rotateZ(Math.PI/2);parts.push(giPart(roll,B('DEF-spine003'),0x65623f,T(0,s3.y+.25,bz-.04)));
- parts.push(giPart(new THREE.BoxGeometry(.13,.2,.025),B('DEF-spine003'),0x2c2f25,T(.03,s3.y-.02,bz-.12)));
- // Shoulder straps down the chest.
- for(const sx of[-1,1]){const st=new THREE.BoxGeometry(.04,.34,.012);st.rotateX(-.12);parts.push(giPart(st,B('DEF-spine003'),GI.WEB,T(sx*.1,s3.y+.06,ch.max.z-.012)))}
+ const tool=new THREE.CylinderGeometry(.012,.014,.47,8);tool.rotateZ(-.10);parts.push(giPart(tool,B('DEF-spine003'),0x2c2f25,T(.105,1.234,-.268)));
  // Inflatable life belt worn round the waist by the assault waves.
  const wr=(ws.max.x-ws.min.x)*.5,wd=(ws.max.z-ws.min.z)*.5,wcz=(ws.max.z+ws.min.z)/2;
  const lb=new THREE.TorusGeometry(1,.3,6,16);lb.rotateX(Math.PI/2);lb.scale(wr*.98,.13,wd*1.02);parts.push(giPart(lb,B('DEF-spine001'),0x8a845f,T(0,s1.y+.1,wcz)));
  // Cartridge belt with ten clip pockets, canteen on the right hip, first-aid pouch on the left.
- const by=hip.y+.07,belt=new THREE.CylinderGeometry(1,1,.055,16,1,true);belt.scale(wr*1.03,1,wd*1.06);parts.push(giPart(belt,B('DEF-hips'),GI.BELT,T(0,by,wcz)));
- for(let i=0;i<10;i++){const a=(i<5?-1:1)*(.22+(i%5)*.3),px=Math.sin(a)*wr*1.07,pz=Math.cos(a)*wd*1.12;const p=new THREE.BoxGeometry(.05,.075,.028);p.rotateY(a);parts.push(giPart(p,B('DEF-hips'),GI.WEB,T(px,by,wcz+pz)))}
+ const by=hip.y+.155,belt=new THREE.CylinderGeometry(1,1,.053,16,1,true);belt.scale(wr*1.26,1,wd*1.27);parts.push(giPart(belt,B('DEF-hips'),GI.BELT,T(0,by,wcz)));
+ for(let i=0;i<10;i++){const a=(i<5?-1:1)*(.22+(i%5)*.3),px=Math.sin(a)*wr*1.27,pz=Math.cos(a)*wd*1.33;const p=new THREE.BoxGeometry(.05,.075,.028);p.rotateY(a);parts.push(giPart(p,B('DEF-hips'),GI.WEB,T(px,by,wcz+pz)))}
  const can=new THREE.CylinderGeometry(.05,.05,.17,8);can.scale(1,1,.6);parts.push(giPart(can,B('DEF-hips'),0x55553a,T(-wr*.75,by-.09,wcz-wd*1.1)));
  parts.push(giPart(new THREE.BoxGeometry(.08,.1,.035),B('DEF-hips'),GI.WEB,T(wr*.8,by-.07,wcz-wd*.95)));
  // M1 Garand built along +X (muzzle), then set into the right hand.
@@ -1027,9 +1032,7 @@ function buildGI(g,opt=giOpt){
  // Fingers are closed once and never animated; arms come from the carrying pose, legs and trunk from the movement clip.
  // Keep authored leg transforms: scaling the thigh to widen trousers also scales
  // the bent shin's travel, pushing the boots up to 17 cm through the deck or sand.
- const fat=(n,k,kz=k)=>{const b=bone(n);if(b)b.scale.set(k,1,kz)};const F=opt.fat??1;
- for(const s of['L','R']){fat('DEF-upper_arm'+s,1+.24*F);fat('DEF-hand'+s,1/(1+.2*F))}
- fat('DEF-spine001',1+.1*F,1+.14*F);fat('DEF-neck',1/(1+.1*F),1/(1+.14*F));
+ // Garments supply the bulk rather than enlarging rig joints and their children.
  for(const b of bones)if(fingers[b.name])b.quaternion.fromArray(fingers[b.name]);
  if(out.Kneel)out.Kneel=THREE.AnimationUtils.subclip(out.Kneel,'Kneel',50,105,30);
  info.tris=geo.index.count/3;info.clips=Object.keys(out);return{root,clips:out,info}}
@@ -1072,7 +1075,7 @@ function updateModels(dt){if(!soldierProto)return;modelFrame++;RZ.tick(dt);
 // German defenders: a two-man MG crew behind each embrasure, built from the GI model recoloured in field grey.
 // The gunner works the gun; shoot him and the gun stops until the loader takes it over (or, with both down, a
 // replacement comes up from the rear). Only head and shoulders show through the slit, and he ducks under fire.
-const DE=[[0x6b6646,0x5a5e52],[0x5d5438,0x4f5349],[0x8d8562,0x24211d],[0x3a4428,0x4a514b],[0x8e8966,0x2b2722],[0x555233,0x4a4a3c],[0x7d7a5c,0x2b2722],[0x8a845f,0x5a5e52],[0x65623f,0x55584c],[0x4a442c,0x2b2722],[0x55553a,0x3d3a30]].map(([a,b])=>[new THREE.Color(a),new THREE.Color(b)]);
+const DE=[[GI.JACKET,0x5a5e52],[GI.TROUSER,0x4f5349],[GI.LEGGING,0x24211d],[GI.HELMET,0x4a514b],[GI.WEB,0x2b2722],[0x555233,0x4a4a3c],[0x7d7a5c,0x2b2722],[0x8a845f,0x5a5e52],[0x65623f,0x55584c],[0x4a442c,0x2b2722],[0x55553a,0x3d3a30]].map(([a,b])=>[new THREE.Color(a),new THREE.Color(b)]);
 let germanProto=null,germanKills=0,hitmarkT=0;const FPSX=/[?&]fps=1/.test(location.search)?$('fpsx'):null;if(FPSX)FPSX.style.display='block';
 function buildGerman(){const r=SkeletonUtils.clone(soldierProto);r.traverse(o=>{if(!o.isSkinnedMesh)return;const c=o.geometry.attributes.color,out=new Float32Array(c.array.length),col=new THREE.Color();
   for(let i=0;i<c.count;i++){col.setRGB(c.getX(i),c.getY(i),c.getZ(i));let m=col;for(const[a,b]of DE)if(Math.abs(a.r-col.r)+Math.abs(a.g-col.g)+Math.abs(a.b-col.b)<.004){m=b;break}m.toArray(out,i*3)}
@@ -1378,7 +1381,7 @@ const APPEARANCE={on:rzFlag('appearance'),
  PART:{body:0,helmet:1,pack:2,roll:3,shovel:4,skin:5,lifebelt:6,canteen:7,gasmask:8,bandolier:9},
  pivot:new THREE.Vector3(0,1.7,0),
  onProto(root){const hi=root.getObjectByName('GI'),lo=root.getObjectByName('GI_LOD');if(!hi)return;
-  const P=this.PART,byCol=[[GI.HELMET,P.helmet],[0x4a442c,P.helmet],[GI.PACK,P.pack],[0x65623f,P.roll],[0x2c2f25,P.shovel],[GI.SKIN,P.skin],[0xa87b5d,P.skin],[0x8a845f,P.lifebelt],[0x55553a,P.canteen],[0x4f5236,P.gasmask],[0x857f5a,P.bandolier]].map(([h,p])=>[new THREE.Color(h),p]);
+  const P=this.PART,byCol=[[GI.HELMET,P.helmet],[0x4a442c,P.helmet],[GI.PACK,P.pack],[0x73745f,P.pack],[0x494c40,P.pack],[0x68604c,P.roll],[0x65623f,P.roll],[0x2c2f25,P.shovel],[GI.SKIN,P.skin],[0xa87b5d,P.skin],[0x8a845f,P.lifebelt],[0x55553a,P.canteen],[0x4f5236,P.gasmask],[0x857f5a,P.bandolier]].map(([h,p])=>[new THREE.Color(h),p]);
   const tag=geo=>{const c=geo.attributes.color,n=c.count,a=new Float32Array(n);for(let i=0;i<n;i++){const r=c.getX(i),g=c.getY(i),b=c.getZ(i);for(const[k,p]of byCol)if(Math.abs(k.r-r)+Math.abs(k.g-g)+Math.abs(k.b-b)<.003){a[i]=p;break}}geo.setAttribute('rzPart',new THREE.BufferAttribute(a,1));return geo};
   // Extra kit: the assault gas-mask bag worn on the chest and a cloth bandolier, both optional per man.
   const geo=hi.geometry,bones=hi.skeleton.bones,B=n=>Math.max(0,bones.findIndex(b=>b.name===n)),pos=geo.attributes.position,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,chest=new THREE.Box3(),s3=B('DEF-spine003'),s2=B('DEF-spine002');
@@ -1399,19 +1402,30 @@ const APPEARANCE={on:rzFlag('appearance'),
   const u=r.u={rzPivot:{value:this.pivot},rzTilt:{value:new THREE.Vector2(rzR(this.HELMET_PITCH),rzR(this.HELMET_ROLL))},rzHide:{value:hide},rzFeetY:{value:0},rzWetH:{value:0},rzSandH:{value:0},rzSandFront:{value:0},rzCloth:{value:cloth},rzSkin:{value:skin},rzHelm:{value:helm}};
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
    sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
-attribute float rzPart;uniform vec3 rzPivot;uniform vec2 rzTilt;uniform float rzHide;uniform float rzFeetY;varying float vRzPart;varying float vRzH;varying float vRzNy;varying vec3 vRzW;`)
+attribute float rzPart;varying vec3 vTailor;uniform vec3 rzPivot;uniform vec2 rzTilt;uniform float rzHide;uniform float rzFeetY;varying float vRzPart;varying float vRzH;varying float vRzNy;varying vec3 vRzW;`)
     .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
 mat3 rzRot=mat3(1.);if(abs(rzPart-1.)<.5){float cp=cos(rzTilt.x),sp=sin(rzTilt.x),cr=cos(rzTilt.y),sr=sin(rzTilt.y);rzRot=mat3(cr,sr,0.,-sr,cr,0.,0.,0.,1.)*mat3(1.,0.,0.,0.,cp,sp,0.,-sp,cp);objectNormal=rzRot*objectNormal;}`)
     .replace('#include <begin_vertex>',`#include <begin_vertex>
-if(abs(rzPart-1.)<.5)transformed=rzRot*(transformed-rzPivot)+rzPivot;if(rzPart>1.5&&mod(floor((rzHide+.5)/exp2(rzPart)),2.)>.5)transformed=rzPivot;`)
+vTailor=position;if(abs(rzPart-1.)<.5)transformed=rzRot*(transformed-rzPivot)+rzPivot;if(rzPart>1.5&&mod(floor((rzHide+.5)/exp2(rzPart)),2.)>.5)transformed=rzPivot;`)
     .replace('#include <skinning_vertex>',`#include <skinning_vertex>
 vec4 rzWp=modelMatrix*vec4(transformed,1.);vRzW=rzWp.xyz;vRzH=rzWp.y-rzFeetY;vRzPart=rzPart;vRzNy=normalize(mat3(modelMatrix)*objectNormal).y;`);
    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform float rzWetH;uniform float rzSandH;uniform float rzSandFront;uniform vec3 rzCloth;uniform vec3 rzSkin;uniform vec3 rzHelm;varying float vRzPart;varying float vRzH;varying float vRzNy;varying vec3 vRzW;
+varying vec3 vTailor;uniform float rzWetH;uniform float rzSandH;uniform float rzSandFront;uniform vec3 rzCloth;uniform vec3 rzSkin;uniform vec3 rzHelm;varying float vRzPart;varying float vRzH;varying float vRzNy;varying vec3 vRzW;
 float rzHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}`)
     .replace('#include <color_fragment>',`#include <color_fragment>
 float rzSk=step(4.5,vRzPart)*step(vRzPart,5.5),rzHm=1.-step(.5,abs(vRzPart-1.));
 diffuseColor.rgb*=mix(mix(rzCloth,rzHelm,rzHm),rzSkin,rzSk);
+// Directional cloth mottling stays fixed to the garment, not the beach. Filter
+// out the fine grain when the fabric falls below screen resolution.
+vec3 weavePos=vTailor*410.;float weaveAA=max(fwidth(weavePos.x),max(fwidth(weavePos.y),fwidth(weavePos.z)));
+float grain=(rzHash(floor(weavePos))-.5)*(1.-smoothstep(.55,2.,weaveAA));
+float nap=sin(dot(vTailor,vec3(53.,81.,32.))+1.2*sin(vTailor.y*107.));
+diffuseColor.rgb*=1.+(1.-rzSk)*(.13*grain+.026*nap*(1.-smoothstep(2.,8.,weaveAA)));
+// Object-space knit stays attached under skinning. Fade the grid below pixel resolution.
+if(rzHm>.5 && vTailor.y>1.709){vec2 p=vec2(atan(vTailor.x,vTailor.z-.015)*3.81972,(vTailor.y-1.70)*53.);
+ vec2 uv=vec2(p.x+p.y,p.x-p.y),aa=min(fwidth(uv),vec2(1.));vec2 edge=abs(fract(uv+.5)-.5);
+ vec2 cord=(1.-smoothstep(vec2(.035)-aa*.35,vec2(.09)+aa*.45,edge))*(1.-smoothstep(.24,.8,aa));
+ diffuseColor.rgb*=1.-.40*max(cord.x,cord.y);}
 float rzN=rzHash(floor(vRzW*22.))*.45+rzHash(floor(vRzW*6.))*.55;
 float rzWet=(1.-smoothstep(rzWetH-.05,rzWetH+.05,vRzH+(rzN-.5)*.07))*step(.01,rzWetH);
 diffuseColor.rgb*=mix(1.,mix(.5,.82,rzSk),rzWet);
@@ -1421,7 +1435,7 @@ rzSand*=smoothstep(.2,.7,rzN+.25)*(1.-.6*rzSk);
 diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.36,.27,.15),vec3(.16,.12,.07),rzWet),clamp(rzSand,0.,1.)*.65);`)
     .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 roughnessFactor=mix(roughnessFactor,.42,rzWet*(1.-.7*clamp(rzSand,0.,1.)));`)};
-  m.customProgramCacheKey=()=>'rz-appearance-1';return m},
+  m.customProgramCacheKey=()=>'rz-field-uniform-2';return m},
  onAttach(s,r){if(!this.ready)return;const m=this.makeMaterial(s,r);if(s.hi)s.hi.material=m;if(s.lo)s.lo.material=m;r.wetH=0;r.sandH=0;r.sandFront=0},
  update(s,r,dt,v){if(!r.u)return;const u=r.u,depth=waterDepth(s.z),lying=s.down||s.wounded||r.st==='prone'||r.st==='crawl';
   let wetTo=s.boat?0:depth>0?depth+.12+(s.z<60?this.SURF_SPLASH:0):0;if(lying&&s.z>-42&&!s.boat)wetTo=Math.max(wetTo,.35);

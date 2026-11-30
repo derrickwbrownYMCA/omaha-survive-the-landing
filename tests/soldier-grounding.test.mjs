@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { tailorUniform } from '../field-uniform.mjs';
 import { createCrowdRig } from '../crowd-rig.mjs';
 
 // Exercise the game's actual terrain mesh and instance transforms without a WebGL context.
@@ -12,7 +13,7 @@ const section=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end,html.
 test('the authored GI keeps a planted boot during crouch and kneeling clips',async()=>{
   const data=readFileSync(new URL('../assets/models/gi.glb',import.meta.url));
   const asset=await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'');
-  const build=new Function('THREE','mergeGeometries','grip',section('const GI=','let soldierProto')+';return buildGI')(THREE,mergeGeometries,{calibrate(){}});
+  const build=new Function('THREE','mergeGeometries','tailorUniform','grip',section('const GI=','let soldierProto')+';return buildGI')(THREE,mergeGeometries,tailorUniform,{calibrate(){}});
   const {root,clips}=build(asset), m=root.getObjectByName('GI'), si=m.geometry.attributes.skinIndex, boots=[];
   for(let i=0;i<si.count;i++)if(/DEF-(foot|toe)/.test(m.skeleton.bones[si.getX(i)].name))boots.push(i);
   assert.ok(boots.length);const mixer=new THREE.AnimationMixer(root),v=new THREE.Vector3();

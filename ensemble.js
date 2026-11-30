@@ -42,17 +42,10 @@ function createLandingEnsemble(T) {
     if(box.isEmpty())return;
     const center = box.getCenter(new T.Vector3()), size=box.getSize(new T.Vector3());
     const rx=size.x*.49, rz=size.z*.495, high=size.y*.81, brim=box.max.y-high;
-    const pts=[];
     const point=(a,p)=>[center.x+rx*Math.cos(a)*Math.sin(p),brim+high*Math.cos(p),center.z+rz*Math.sin(a)*Math.sin(p)];
-    // Diamond mesh fashioned from two sets of cords, and a few short cloth tabs
-    // breaking the rim: the outline still reads when individual cords are subpixel.
-    for(let i=0;i<12;i++)for(const dir of [-1,1])for(let j=0;j<9;j++) {
-      const sample=k=>point(i*Math.PI/6+dir*k*.096,.12+k*.164);
-      pts.push(...sample(j),...sample(j+1));
-    }
-    const geo=new T.BufferGeometry(); geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
-    parent.add(new T.LineSegments(geo,new T.LineBasicMaterial({color:0xb6a781})));
-    const tabs=new T.InstancedMesh(new T.BoxGeometry(.029,.079,.015),new T.MeshStandardMaterial({color:0x857f58,roughness:1}),7);
+    // The shared shell material carries the mesh; this man's short scrim strips
+    // still distinguish him from the blanket carrier in the opening exchange.
+    const tabs=new T.InstancedMesh(new T.BoxGeometry(.016,.037,.008),new T.MeshStandardMaterial({color:0x696c56,roughness:1}),7);
     const tmp=new T.Object3D();
     for(let i=0;i<7;i++){const a=i*.898+.4;tmp.position.fromArray(point(a,1.38));tmp.rotation.set(.21,a+.96,(i%3-1)*.46);tmp.updateMatrix();tabs.setMatrixAt(i,tmp.matrix)}
     parent.add(tabs);
@@ -75,7 +68,7 @@ function createLandingEnsemble(T) {
       if(frame&&!pack.isEmpty()) wool(frame,-.045,pack.max.y+.09,pack.min.z+.045);
       if(s.rz?.u) s.rz.u.rzHide.value=(s.rz.u.rzHide.value & ~(1<<2)) | (1<<3);
     }else{
-      const frame=mount(s.hi,'DEF-head'),box=paintBounds(s.hi.geometry,0x3a4428);
+      const frame=mount(s.hi,'DEF-head'),box=paintBounds(s.hi.geometry,0x505343);
       if(!frame||box.isEmpty())return;
       // Match the vertex shader's tilt about its bind-space pivot.
       const u=s.rz?.u, net=new T.Group(); net.name='Helmet net'; frame.add(net);
