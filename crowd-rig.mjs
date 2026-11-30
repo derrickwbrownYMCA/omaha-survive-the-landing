@@ -32,16 +32,27 @@ export function createCrowdRig(THREE, mergeGeometries, scene, capacity) {
   }
   return {meshes,boots,thighs,shins,body, count(n){for(const m of meshes)m.count=n*m.userData.copies},
     pose(i,s,time,floor) {
-      const low=s.state==='cover',down=s.down>0,cycle=time*3.5*s.speed+s.seed;
-      const hip=down?.83:low?.57:.91-.023*Math.cos(cycle*2),lean=down?0:low?.21:.09;
-      const yaw=Math.PI-s.heading,ground=floor(s.x,s.z);
+      const low=s.state==='cover',down=s.down>0;
+      let g=s.crowdGait;
+      if(!g)g=s.crowdGait={x:s.x,z:s.z,time,phase:(s.seed%1+1)%1,crouch:+low,yaw:Math.PI-s.heading};
+      const dx=s.x-g.x,dz=s.z-g.z,d=Math.hypot(dx,dz),dt=Math.max(0,time-g.time);
+      // Advance on travelled metres, not elapsed time. Ignore wave-recycling teleports.
+      const stride=1.16, moving=!down&&d>1e-6&&d<2;
+      if(moving){g.phase=(g.phase+d/stride)%1;const heading=Math.atan2(dx,dz),angle=heading-g.yaw;
+        g.yaw+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-14*dt));}
+      g.crouch+=(+low-g.crouch)*(1-Math.exp(-9*dt));g.x=s.x;g.z=s.z;g.time=time;
+      const cycle=g.phase*Math.PI*2,hip=down?.83:.87-.30*g.crouch-.018*Math.cos(cycle*2),lean=down?0:.09+.12*g.crouch;
+      const yaw=g.yaw,ground=floor(s.x,s.z);
       root.rotation.set(down?Math.PI/2:0,yaw,0,'YXZ');root.position.set(s.x,down?Math.max(ground,-.12)+.22:ground,s.z);root.updateMatrix();
       dummy.position.set(0,hip,0);dummy.scale.setScalar(1);dummy.rotation.set(lean,0,0);place(body,i);
       for(let k=0;k<2;k++){
         const side=k?1:-1,wave=Math.sin(cycle)*side;
-        const footZ=down?side*.06:low?side*.11:.24*wave,legX=side*.105;
+        const p=(g.phase+k*.5)%1,u=(p-.5)*2;
+        // Stance travels backwards exactly as far as the root travels forwards.
+        // Swing reverses smoothly with the same velocity at both contact boundaries.
+        const footZ=down?side*.06:stride*(p<.5?.25-p:-.25+.5*u-Math.sin(2*Math.PI*u)/(2*Math.PI)),legX=side*.105;
         point.set(legX,0,footZ).applyMatrix4(root.matrix);
-        const sole=down?0:floor(point.x,point.z)-ground+(low?0:.12*Math.max(0,side*Math.cos(cycle)));
+        const sole=down?0:floor(point.x,point.z)-ground+(p>.5?.13*Math.sin(Math.PI*u)**2*(1-g.crouch):0);
         a.set(legX,hip,0);c.set(legX,sole+.085,footZ);
         // Equal-length segments hinge forwards at the knee instead of shortening a standing leg.
         const dy=a.y-c.y,dz=a.z-c.z,span=Math.hypot(dy,dz),bend=Math.sqrt(Math.max(0,.423**2-(span/2)**2));
