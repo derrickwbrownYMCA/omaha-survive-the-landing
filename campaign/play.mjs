@@ -18,23 +18,28 @@ const el=id=>document.getElementById(id);
 let s=location.hash==='#rally'?fresh():load()||fresh();
 if(location.hash==='#rally')history.replaceState(null,'',location.pathname+location.search);
 let world=null, worldChapter=null, revision=0, unavailable=false;
-function select(a){const {villagePosition,roadPosition,...story}=s;s=advance(story,a);render(true)}
+function select(a){const {villagePosition,roadPosition,rollPosition,...story}=s;s=advance(story,a);render(true)}
 async function showGreen(page,version){
  const host=el('green');
- const mode=s.chapter===1?'village':s.chapter===2?'road':null;
- if(!mode||unavailable){world?.destroy();world=null;worldChapter=null;host.hidden=true;document.body.classList.remove('in-village');return}
- const posKey=mode==='village'?'villagePosition':'roadPosition';
- if(world&&worldChapter===s.chapter){world.update(s,page,s[posKey]);return}
- function fallback(){unavailable=true;world?.destroy();world=null;worldChapter=null;host.hidden=true;document.body.classList.remove('in-village');el('plateNo').textContent='Field sketch · 3D unavailable'}
+ const modes={
+  1:{name:'village',posKey:'villagePosition',label:'Alder Hollow village',mod:'./village.mjs',fn:'explore'},
+  2:{name:'road',posKey:'roadPosition',label:'The Long Road crossing',mod:'./road.mjs',fn:'exploreRoad'},
+  3:{name:'roll',posKey:'rollPosition',label:'The schoolhouse and misty orchard',mod:'./roll.mjs',fn:'exploreRoll'}
+ };
+ const cfg=modes[s.chapter];
+ if(!cfg||unavailable){world?.destroy();world=null;worldChapter=null;host.hidden=true;delete host.dataset.mode;document.body.classList.remove('in-village');return}
+ if(world&&worldChapter===s.chapter){world.update(s,page,s[cfg.posKey]);return}
+ function fallback(){unavailable=true;world?.destroy();world=null;worldChapter=null;host.hidden=true;delete host.dataset.mode;document.body.classList.remove('in-village');el('plateNo').textContent='Field sketch · 3D unavailable'}
  try{
-  const mod=await import(mode==='village'?'./village.mjs':'./road.mjs');if(version!==revision)return;
+  const mod=await import(cfg.mod);if(version!==revision)return;
   if(world&&worldChapter!==s.chapter){world.destroy();world=null;worldChapter=null}
-  host.setAttribute('aria-label',mode==='village'?'Alder Hollow village':'The Long Road crossing');
+  host.setAttribute('aria-label',cfg.label);
+  host.dataset.mode=cfg.name;
   host.hidden=false;document.body.classList.add('in-village');
-  world=(mode==='village'?mod.explore:mod.exploreRoad)(host,{choose:select,checkpoint:pos=>{s={...s,[posKey]:pos};save(s)},onLost:fallback});
+  world=mod[cfg.fn](host,{choose:select,checkpoint:pos=>{s={...s,[cfg.posKey]:pos};save(s)},onLost:fallback});
   worldChapter=s.chapter;
-  world.update(s,page,s[posKey]);
- }catch(error){if(version===revision){console.warn(`${mode} view unavailable`,error);fallback()}}
+  world.update(s,page,s[cfg.posKey]);
+ }catch(error){if(version===revision){console.warn(`${cfg.name} view unavailable`,error);fallback()}}
 }
 function render(focus=false){
  const version=++revision;

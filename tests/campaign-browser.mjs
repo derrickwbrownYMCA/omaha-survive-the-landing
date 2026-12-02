@@ -45,9 +45,18 @@ try {
       return route.fulfill({ path: file, contentType: mime[file.slice(file.lastIndexOf('.'))] || 'application/octet-stream' });
     });
   }
-  async function context(name, mobile = false) {
-    const ctx = await browser.newContext({ ...((process.env.RECORD_VILLAGE || process.env.RECORD_ROAD) && !mobile ? {recordVideo:{dir:output,size:{width:960,height:600}}}:{}), viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
+  async function context(name, mobile = false, extra = {}) {
+    const ctx = await browser.newContext({ ...((process.env.RECORD_VILLAGE || process.env.RECORD_ROAD || process.env.RECORD_ROLL) && !mobile && !extra.noVideo ? {recordVideo:{dir:output,size:{width:960,height:600}}}:{}), viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
     const page = await ctx.newPage();
+    if (extra.disableWebGL) {
+      await page.addInitScript(() => {
+        const orig = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+          if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') return null;
+          return orig.call(this, type, ...args);
+        };
+      });
+    }
     await fixture(page);
     page.setDefaultTimeout(15000);
     page.on('pageerror', error => { throw error; });
@@ -116,21 +125,47 @@ try {
     await t.page.keyboard.up('KeyW');
   }
   await t.page.keyboard.press('KeyE'); await place(t, 'The schoolhouse');
+  // Chapter 3 (Roll Call) 3D scene: verify branch state, walk checkpoint reload, orchard rescue, and slate checks.
+  const rollField = t.page.locator('#green[data-mode="roll"][data-squad="rigged"][data-companion="Bell"][data-route="together"]');
+  await rollField.waitFor({ timeout: 60000 });
+  assert.equal(await rollField.getAttribute('data-lane'), 'missing');
+  await t.page.screenshot({ path: join(output, 'desktop-roll-entry.png'), timeout: 60000 });
+  await t.page.keyboard.down('KeyW');
+  try {
+    await t.page.waitForFunction(() => {
+      const pos = document.querySelector('#green')?.getAttribute('data-position');
+      return pos && Number(pos.split(',')[1]) < 5.2;
+    }, { timeout: 60000 });
+  } finally {
+    await t.page.keyboard.up('KeyW');
+  }
+  await t.page.waitForFunction(() => JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).rollPosition?.z < 5.2);
+  const rollWalked = await rollField.getAttribute('data-position');
+  await t.page.reload({ waitUntil: 'networkidle' });
+  await rollField.waitFor({ timeout: 60000 });
+  assert.equal(await rollField.getAttribute('data-position'), rollWalked, 'Chapter 3 free-walk position resumes');
   await action(t, 'Follow the orchard path and call Lane’s name'); await place(t, 'The orchard path');
+  await t.page.screenshot({ path: join(output, 'desktop-roll-orchard.png'), timeout: 60000 });
   await action(t, 'Walk Lane back to the schoolhouse'); await place(t, 'The schoolhouse');
+  assert.equal(await rollField.getAttribute('data-lane'), 'found');
   for (const [name, phrase] of [['Ellis', 'Call Ellis and check the name'], ['Bell', 'Call Bell and check the name'], ['Lane', 'Hear Lane answer and check the name']]) {
     assert.match(await t.page.locator('#body').innerText(), new RegExp(`${name} (?:has not answered yet|has returned)`));
     await action(t, phrase);
     assert.match(await t.page.locator('#body').innerText(), new RegExp(`${name} is checked present`));
+    assert.ok((await rollField.getAttribute('data-checked')).split(',').includes(name), `3D slate tracks ${name} checked`);
     await snap(t, `desktop-rollcall-${name.toLowerCase()}.png`);
   }
   await action(t, 'Close the completed roll call'); await place(t, 'The schoolhouse');
+  await t.page.screenshot({ path: join(output, 'desktop-roll-complete.png'), timeout: 60000 });
   await action(t, 'Continue'); await place(t, 'All present.');
+  await t.page.locator('#green').waitFor({ state: 'hidden' });
   await snap(t, 'desktop-all-present.png');
   await t.ctx.close();
 
   // Mobile: skip help, split route with explicit signal, then reload/resume from landing menu.
   t = await context('mobile', true);
+  let glbRequests = 0;
+  t.page.on('request', req => { if (req.url().endsWith('/gi.glb')) glbRequests++; });
   await action(t, 'Walk straight to the rally'); await place(t, 'Under the water tower');
   await action(t, 'Follow the sign into the village'); await place(t, 'Alder Hollow');
   const mobileField=t.page.locator('#green[data-squad="rigged"]');await mobileField.waitFor({timeout:60000});
@@ -161,13 +196,35 @@ try {
   }
   await t.page.screenshot({ path: join(output, 'touch-road-split.png'), timeout: 60000 });
   await action(t, 'Continue along the bank to the old gate'); await place(t, 'The old gate');
-  await snap(t, 'mobile-split-rendezvous.png');
+  await t.page.screenshot({ path: join(output, 'mobile-split-rendezvous.png'), timeout: 60000 });
   await action(t, 'Raise a clear signal toward the far bank'); await place(t, 'Beside the old gate');
   assert.match(await t.page.locator('#body').innerText(), /lifts a hand in reply/);
   await t.page.screenshot({ path: join(output, 'touch-road-signal.png'), timeout: 60000 });
   await action(t, /Wait by the gate for .* to reach you/); await place(t, 'Beyond the crossing');
   await action(t, 'Set out together'); await place(t, 'The schoolhouse');
+  const mobileRoll = t.page.locator('#green[data-mode="roll"][data-squad="rigged"][data-companion="Ellis"][data-route="split"]');
+  await mobileRoll.waitFor({ timeout: 60000 });
+  assert.equal(glbRequests, 1, 'gi.glb prototype is cached across Chapters 1, 2, and 3');
+  const rollStick = mobileRoll.locator('.stick');
+  await rollStick.waitFor({ state: 'visible', timeout: 15000 });
+  const rollPad = await rollStick.boundingBox(); assert.ok(rollPad);
+  const mrx = rollPad.x + rollPad.width / 2, mry = rollPad.y + rollPad.height / 2;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: mrx, y: mry }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: mrx, y: mry - 30 }] });
+  try {
+    await t.page.waitForFunction(() => {
+      const pos = document.querySelector('#green')?.getAttribute('data-position');
+      return pos && Number(pos.split(',')[1]) < 5.4;
+    }, { timeout: 60000 });
+  } finally {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+  await t.page.waitForFunction(() => JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).rollPosition?.z < 5.4);
+  const mobileRollWalked = await mobileRoll.getAttribute('data-position');
+  await t.page.screenshot({ path: join(output, 'touch-roll-walk.png'), timeout: 60000 });
   await t.page.reload({ waitUntil: 'networkidle' }); await place(t, 'The schoolhouse');
+  await mobileRoll.waitFor({ timeout: 60000 });
+  assert.equal(await mobileRoll.getAttribute('data-position'), mobileRollWalked, 'Chapter 3 touch free-walk position resumes');
   await snap(t, 'mobile-reloaded-rollcall.png');
   await t.page.goto(new URL('../index.html', campaignURL).href, { waitUntil: 'commit', timeout: 30000 });
   const resume = t.page.getByRole('link', { name: 'OPEN INLAND CHECKPOINT' });
@@ -180,6 +237,21 @@ try {
   await t.page.waitForURL(url => url.pathname.endsWith('/campaign/'), { waitUntil: 'commit' });
   await place(t, 'The schoolhouse');
   await snap(t, 'mobile-landing-resume.png');
-  console.log(JSON.stringify({ source: campaignURL.href, mode: live ? 'live (no fixture substitutions)' : `checkout fixture: ${subject}`, screenshots: ['desktop-prologue.png', 'desktop-village-entry.png', 'touch-village-walk.png', 'desktop-village-checkpoint.png', 'desktop-road-entry.png', 'desktop-road-ridge.png', 'desktop-together-route.png', 'desktop-rollcall-ellis.png', 'desktop-rollcall-bell.png', 'desktop-rollcall-lane.png', 'touch-road-split.png', 'mobile-split-rendezvous.png', 'touch-road-signal.png', 'mobile-reloaded-rollcall.png', 'mobile-landing-resume.png', 'desktop-all-present.png'].map(name => join(output, name)) }, null, 2));
   await t.ctx.close();
+
+  // Fallback: verify SVG field-book fallback works cleanly on Chapter 3 when WebGL is unavailable.
+  t = await context('fallback', false, { disableWebGL: true, noVideo: true });
+  await t.page.evaluate(() => {
+    localStorage.setItem('omaha.fieldbook.v1', JSON.stringify({ chapter: 3, node: 'start', helped: true, companion: 'Bell', route: 'together' }));
+  });
+  await t.page.reload({ waitUntil: 'networkidle' });
+  await place(t, 'The schoolhouse');
+  await t.page.locator('#green').waitFor({ state: 'hidden' });
+  assert.match(await t.page.locator('#plateNo').innerText(), /3D unavailable/);
+  assert.ok(await t.page.locator('#art').isVisible(), 'SVG field sketch is visible in fallback');
+  await action(t, 'Follow the orchard path and call Lane’s name');
+  await place(t, 'The orchard path');
+  await t.ctx.close();
+
+  console.log(JSON.stringify({ source: campaignURL.href, mode: live ? 'live (no fixture substitutions)' : `checkout fixture: ${subject}`, screenshots: ['desktop-prologue.png', 'desktop-village-entry.png', 'touch-village-walk.png', 'desktop-village-checkpoint.png', 'desktop-road-entry.png', 'desktop-road-ridge.png', 'desktop-together-route.png', 'desktop-roll-entry.png', 'desktop-roll-orchard.png', 'desktop-rollcall-ellis.png', 'desktop-rollcall-bell.png', 'desktop-rollcall-lane.png', 'desktop-roll-complete.png', 'touch-road-split.png', 'mobile-split-rendezvous.png', 'touch-road-signal.png', 'touch-roll-walk.png', 'mobile-reloaded-rollcall.png', 'mobile-landing-resume.png', 'desktop-all-present.png'].map(name => join(output, name)) }, null, 2));
 } finally { await browser.close(); }
