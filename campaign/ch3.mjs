@@ -13,8 +13,8 @@ export default function scene(s) {
       body: `${together ? `The longer road cost you the morning. ${other} has already lit the stove when you and ${companion} push open the schoolhouse door together.` : `Fresh from the rendezvous, you and ${companion} beat the rain to the schoolhouse. Just as you hang up your coats, ${other} arrives from the village.`} ${helped ? 'The soldier you helped with his blanket roll has reached shelter too, and leaves it folded by the door.' : 'The soldier’s blanket roll rests by the door, damp from the walk.'} The bell gives one thin note. A slate lists Ellis, Bell, and Lane. Lane is still missing; the orchard path vanishes into the mist.`,
       art: `<rect width="800" height="360" fill="#b8c7c2"/><path d="M0 218Q160 168 310 214T800 202V360H0Z" fill="#718b79"/><path d="M80 190L400 52 720 190Z" fill="#6b4d43"/><path d="M125 178V326H675V178L400 62Z" fill="#c5a779" stroke="#4a443b" stroke-width="7"/><path d="M353 326V229Q400 186 447 229V326Z" fill="#43534d"/><rect x="180" y="212" width="82" height="69" fill="#a9c7c0" stroke="#554c42" stroke-width="6"/><path d="M221 212V281M180 246H262" stroke="#554c42" stroke-width="5"/><rect x="540" y="212" width="82" height="69" fill="#a9c7c0" stroke="#554c42" stroke-width="6"/><path d="M581 212V281M540 246H622" stroke="#554c42" stroke-width="5"/><path d="M389 20V66M372 20H406" stroke="#51463c" stroke-width="6"/><circle cx="400" cy="16" r="9" fill="#bd9d62"/><path d="M0 330H800" stroke="#485c4f" stroke-width="9"/><path d="M80 344Q180 316 300 344M520 344Q640 314 760 344" fill="none" stroke="#d7c39a" stroke-width="8"/>`,
       actions: [
-        { label: 'Follow the orchard path and call Lane’s name', to: 'orchard' },
-        { label: 'Check the schoolhouse and gather the roll', to: 'roll' },
+        { label: 'Follow the orchard path and call Lane’s name', to: 'orchard', set: { rollEntry: 'orchard' } },
+        { label: 'Check the schoolhouse and gather the roll', to: 'roll', set: { rollEntry: 'roll' } },
       ],
     },
     orchard: {

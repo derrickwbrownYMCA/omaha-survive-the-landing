@@ -80,10 +80,47 @@ try {
   const villageActions = await t.page.locator('#actions button').allTextContents();
   assert.deepEqual(villageActions.slice(0, 3), ['Visit the farmhouse', 'Visit the church', 'Investigate the old pump'], 'village choices are in expected order');
   const field=t.page.locator('#green[data-squad="rigged"]');await field.waitFor({timeout:60000});
+  // Verify compact mute button toggles omahaMute in localStorage.
+  const muteBtn = t.page.locator('#soundToggle');
+  await muteBtn.waitFor({ state: 'visible' });
+  await muteBtn.click();
+  assert.equal(await t.page.evaluate(() => localStorage.getItem('omahaMute')), 'true', 'mute toggle persists omahaMute');
+  assert.equal(await muteBtn.getAttribute('data-muted'), 'true');
+  await muteBtn.click();
+  assert.equal(await t.page.evaluate(() => localStorage.getItem('omahaMute')), 'false', 'unmute persists omahaMute');
+
   await t.page.screenshot({path:join(output,'desktop-village-entry.png'),timeout:60000});
+  // Verify Shift-to-jog on desktop sets data-gait="jog" while advancing toward the old pump.
+  await t.page.keyboard.down('ShiftLeft');
   await t.page.keyboard.down('KeyW');
-  try{await t.page.getByRole('button',{name:'Interact · Investigate the old pump'}).waitFor({timeout:60000})}catch(e){console.error('Walk ended at',await field.getAttribute('data-position'));throw e}finally{await t.page.keyboard.up('KeyW')}
+  try{
+    await t.page.waitForFunction(() => document.querySelector('#green')?.getAttribute('data-gait') === 'jog', { timeout: 15000 });
+    await t.page.getByRole('button',{name:'Interact · Investigate the old pump'}).waitFor({timeout:60000});
+  }catch(e){console.error('Walk ended at',await field.getAttribute('data-position'));throw e}finally{await t.page.keyboard.up('KeyW');await t.page.keyboard.up('ShiftLeft');}
   await t.page.waitForFunction(()=>JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).villagePosition?.z<6);
+  // Verify off-screen edge-clamped compass indicator appears when turning camera toward the west stone wall.
+  const canvasBox = await field.locator('canvas').boundingBox();
+  assert.ok(canvasBox);
+  await t.page.mouse.move(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
+  await t.page.mouse.down();
+  await t.page.mouse.move(canvasBox.x + canvasBox.width / 2 - 200, canvasBox.y + canvasBox.height / 2, { steps: 10 });
+  await t.page.mouse.up();
+  await t.page.waitForFunction(() => document.querySelectorAll('#green .field-marker.offscreen[data-offscreen="true"]').length > 0, { timeout: 15000 });
+  // Collect the Ch1 SCR-300 Field Radio dispatch visible near the stone wall.
+  const radioPin = t.page.locator('#green button.dispatch-marker[data-dispatch="ch1-radio"]');
+  await radioPin.waitFor({ state: 'visible', timeout: 15000 });
+  await t.page.screenshot({ path: join(output, 'desktop-dispatch-radio.png'), timeout: 60000 });
+  await radioPin.click();
+  await t.page.waitForFunction(() => (JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).dispatches || []).includes('ch1-radio'));
+  // Open Field Book Index drawer and verify discovered dispatch appears.
+  await t.page.locator('#indexToggle').click();
+  const drawer = t.page.locator('#fieldbookDrawer');
+  await drawer.waitFor({ state: 'visible' });
+  assert.match(await t.page.locator('#fbDispatchHeading').innerText(), /1 \/ 3/);
+  await t.page.screenshot({ path: join(output, 'desktop-fieldbook-index.png'), timeout: 60000 });
+  await t.page.locator('#closeDrawer').click();
+  await drawer.waitFor({ state: 'hidden' });
+
   const walked=await field.getAttribute('data-position');await t.page.reload();await field.waitFor();assert.equal(await field.getAttribute('data-position'),walked,'free-walk position resumes');
   await t.page.keyboard.press('KeyE');await place(t,'Alder Hollow · Village green');
   await action(t, 'Visit the church'); await place(t, 'Alder Hollow · Hill lane');
@@ -159,6 +196,28 @@ try {
   await t.page.screenshot({ path: join(output, 'desktop-roll-complete.png'), timeout: 60000 });
   await action(t, 'Continue'); await place(t, 'All present.');
   await t.page.locator('#green').waitFor({ state: 'hidden' });
+  // Verify Chapter 4 Frontline Dispatch postcard preview + download and branch persistence.
+  const postcardCanvas = t.page.locator('#dispatchPostcard');
+  await postcardCanvas.waitFor({ state: 'visible' });
+  const postcardDims = await postcardCanvas.evaluate((c) => ({
+    w: c.width,
+    h: c.height,
+    nonEmpty: c.toDataURL('image/png').length > 5000,
+  }));
+  assert.equal(postcardDims.w, 1200);
+  assert.equal(postcardDims.h, 760);
+  assert.equal(postcardDims.nonEmpty, true, 'Frontline Dispatch postcard renders non-empty PNG');
+  const [download] = await Promise.all([
+    t.page.waitForEvent('download'),
+    t.page.locator('#downloadPostcard').click(),
+  ]);
+  assert.match(download.suggestedFilename(), /^omaha-frontline-dispatch-.*\.png$/);
+  await postcardCanvas.screenshot({ path: join(output, 'desktop-frontline-postcard.png') });
+  assert.equal(
+    await t.page.evaluate(() => (JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).completedBranches || []).length),
+    1,
+    'completed branch is persisted in omaha.fieldbook.v1',
+  );
   await snap(t, 'desktop-all-present.png');
   await t.ctx.close();
 
@@ -199,6 +258,7 @@ try {
   await t.page.screenshot({ path: join(output, 'mobile-split-rendezvous.png'), timeout: 60000 });
   await action(t, 'Raise a clear signal toward the far bank'); await place(t, 'Beside the old gate');
   assert.match(await t.page.locator('#body').innerText(), /lifts a hand in reply/);
+  assert.equal(await mobileRoad.getAttribute('data-waving'), 'true', 'companion performs real rig arm-wave signal');
   await t.page.screenshot({ path: join(output, 'touch-road-signal.png'), timeout: 60000 });
   await action(t, /Wait by the gate for .* to reach you/); await place(t, 'Beyond the crossing');
   await action(t, 'Set out together'); await place(t, 'The schoolhouse');
@@ -249,9 +309,14 @@ try {
   await t.page.locator('#green').waitFor({ state: 'hidden' });
   assert.match(await t.page.locator('#plateNo').innerText(), /3D unavailable/);
   assert.ok(await t.page.locator('#art').isVisible(), 'SVG field sketch is visible in fallback');
+  // Fallback mode also allows collecting the chapter dispatch cleanly.
+  const fallbackDispatch = t.page.locator('#dispatchStrip button.dispatch-btn');
+  await fallbackDispatch.waitFor({ state: 'visible' });
+  await fallbackDispatch.click();
+  await t.page.waitForFunction(() => (JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).dispatches || []).includes('ch3-roster'));
   await action(t, 'Follow the orchard path and call Lane’s name');
   await place(t, 'The orchard path');
   await t.ctx.close();
 
-  console.log(JSON.stringify({ source: campaignURL.href, mode: live ? 'live (no fixture substitutions)' : `checkout fixture: ${subject}`, screenshots: ['desktop-prologue.png', 'desktop-village-entry.png', 'touch-village-walk.png', 'desktop-village-checkpoint.png', 'desktop-road-entry.png', 'desktop-road-ridge.png', 'desktop-together-route.png', 'desktop-roll-entry.png', 'desktop-roll-orchard.png', 'desktop-rollcall-ellis.png', 'desktop-rollcall-bell.png', 'desktop-rollcall-lane.png', 'desktop-roll-complete.png', 'touch-road-split.png', 'mobile-split-rendezvous.png', 'touch-road-signal.png', 'touch-roll-walk.png', 'mobile-reloaded-rollcall.png', 'mobile-landing-resume.png', 'desktop-all-present.png'].map(name => join(output, name)) }, null, 2));
+  console.log(JSON.stringify({ source: campaignURL.href, mode: live ? 'live (no fixture substitutions)' : `checkout fixture: ${subject}`, screenshots: ['desktop-prologue.png', 'desktop-village-entry.png', 'desktop-dispatch-radio.png', 'desktop-fieldbook-index.png', 'touch-village-walk.png', 'desktop-village-checkpoint.png', 'desktop-road-entry.png', 'desktop-road-ridge.png', 'desktop-together-route.png', 'desktop-roll-entry.png', 'desktop-roll-orchard.png', 'desktop-rollcall-ellis.png', 'desktop-rollcall-bell.png', 'desktop-rollcall-lane.png', 'desktop-roll-complete.png', 'touch-road-split.png', 'mobile-split-rendezvous.png', 'touch-road-signal.png', 'touch-roll-walk.png', 'mobile-reloaded-rollcall.png', 'mobile-landing-resume.png', 'desktop-frontline-postcard.png', 'desktop-all-present.png'].map(name => join(output, name)) }, null, 2));
 } finally { await browser.close(); }
