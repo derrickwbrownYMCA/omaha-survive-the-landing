@@ -1,6 +1,55 @@
+import * as T from 'three';
 import { buildGreen } from './village-art.mjs';
 import { figure } from './village-squad.mjs';
 import { createExplorer, stepFollower } from './explorer.mjs';
+import { DISPATCH_BY_ID } from './dispatches.mjs';
+
+function buildRadioProp(scene, x, z) {
+  const g = new T.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = 0.42;
+  const body = new T.Mesh(
+    new T.BoxGeometry(0.32, 0.42, 0.18),
+    new T.MeshStandardMaterial({ color: 0x4b5642, roughness: 0.88 }),
+  );
+  body.position.y = 0.21;
+  body.castShadow = true;
+  g.add(body);
+  const dial = new T.Mesh(
+    new T.BoxGeometry(0.18, 0.08, 0.03),
+    new T.MeshStandardMaterial({ color: 0x262b24, roughness: 0.6 }),
+  );
+  dial.position.set(0, 0.34, 0.09);
+  g.add(dial);
+  const antenna = new T.Mesh(
+    new T.CylinderGeometry(0.008, 0.011, 1.05, 6),
+    new T.MeshStandardMaterial({ color: 0x3b3e39, metalness: 0.4, roughness: 0.5 }),
+  );
+  antenna.position.set(0.11, 0.92, -0.02);
+  antenna.rotation.z = -0.06;
+  g.add(antenna);
+  const handset = new T.Mesh(
+    new T.BoxGeometry(0.06, 0.24, 0.06),
+    new T.MeshStandardMaterial({ color: 0x2a2d28, roughness: 0.75 }),
+  );
+  handset.position.set(-0.21, 0.14, 0.06);
+  handset.rotation.z = 0.45;
+  g.add(handset);
+  scene.add(g);
+
+  const beacon = new T.Mesh(
+    new T.OctahedronGeometry(0.09, 0),
+    new T.MeshStandardMaterial({
+      color: 0xf4cf7b,
+      emissive: 0xc28a2e,
+      emissiveIntensity: 0.85,
+      roughness: 0.35,
+    }),
+  );
+  beacon.position.set(x, 0.72, z);
+  scene.add(beacon);
+  return { group: g, beacon };
+}
 
 const sites = {
   farm: [-6.6, -2.9, 'Farmhouse'],
@@ -46,6 +95,7 @@ export function explore(host, callbacks) {
     cameraStep: 0.25,
     setup({ scene }) {
       const valid = buildGreen(scene);
+      const radioProp = buildRadioProp(scene, -8.55, 4.2);
       const [hero, ellis, bell] = [
         figure(scene, -1, 8, 0x938976),
         figure(scene, -6.6, -3.3, 0x878574),
@@ -59,6 +109,17 @@ export function explore(host, callbacks) {
         hero,
         actors: [hero, ellis, bell],
         valid,
+        dispatches: [
+          {
+            ...DISPATCH_BY_ID['ch1-radio'],
+            x: -8.55,
+            z: 4.2,
+            baseY: 0,
+            markerOffset: 1.2,
+            label: 'Field Radio',
+            beacon: radioProp.beacon,
+          },
+        ],
         cameraBlocked: (xx, zz) =>
           Math.abs(xx) < 10 && zz <= 11 && zz >= -16 && !valid(xx, zz),
         siteForAction: (a) => site(a.to),
@@ -110,7 +171,7 @@ export function explore(host, callbacks) {
             (follower ? `With ${s.companion} · ` : '') + page.objective,
           );
         },
-        onTick(dt, { moved, p }) {
+        onTick(dt, { moved, jogging, p }) {
           if (
             moved > 0.0001 &&
             follower &&
@@ -121,8 +182,11 @@ export function explore(host, callbacks) {
           }
           for (const a of [ellis, bell]) {
             const speed =
-              a === follower ? stepFollower(a, trail, dt, () => 0, 4.0, 0.2) : 0;
-            if (a.group.visible) a.animate(dt, speed);
+              a === follower
+                ? stepFollower(a, trail, dt, () => 0, jogging ? 6.0 : 4.2, 0.2)
+                : 0;
+            if (a.group.visible)
+              a.animate(dt, speed, { jogging: speed > 4.15 });
           }
         },
       };

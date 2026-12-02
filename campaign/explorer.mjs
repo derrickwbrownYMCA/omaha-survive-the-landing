@@ -1,6 +1,11 @@
 import * as T from 'three';
 import { dressSquad } from './village-squad.mjs';
 
+export function lerpAngle(a, b, t) {
+  const diff = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  return a + diff * t;
+}
+
 export function stepFollower(
   actor,
   trail,
@@ -20,7 +25,12 @@ export function stepFollower(
       v.x += ((target.x - v.x) / d) * speed * dt;
       v.z += ((target.z - v.z) / d) * speed * dt;
       v.y = groundY(v.x, v.z);
-      actor.group.rotation.y = Math.atan2(target.x - v.x, target.z - v.z);
+      const targetYaw = Math.atan2(target.x - v.x, target.z - v.z);
+      actor.group.rotation.y = lerpAngle(
+        actor.group.rotation.y,
+        targetYaw,
+        1 - Math.exp(-12 * Math.max(dt, 0.001)),
+      );
     }
   }
   return speed;
@@ -37,6 +47,7 @@ export function createExplorer(host, config) {
     hemiLight = [0xfff4da, 0x918468, 1.68],
     sunLight = {},
     moveSpeed = 3.35,
+    jogMultiplier = 1.55,
     interactRadius = 2.0,
     markerHeight = 2.18,
     pitchMin = -0.06,
@@ -51,6 +62,8 @@ export function createExplorer(host, config) {
     cameraStep = 0.25,
     choose,
     checkpoint,
+    collectDispatch,
+    audio,
     onLost,
     setup,
   } = config;
@@ -92,7 +105,7 @@ export function createExplorer(host, config) {
   sun.shadow.normalBias = sunLight.bias ?? 0.023;
   scene.add(sun, sun.target);
 
-  host.innerHTML = `<div class="land-caption"><small>${chapterLabel}</small><b>${title}</b><span class="mission"></span></div><div class="markers"></div><p class="field-note" aria-live="polite" hidden></p><div class="field-keys">WASD or arrows · Drag to look · E to interact</div><div class="stick" aria-label="Movement joystick"><i></i></div><button class="encounter" hidden></button>`;
+  host.innerHTML = `<div class="land-caption"><small>${chapterLabel}</small><b>${title}</b><span class="mission"></span></div><div class="markers"></div><p class="field-note" aria-live="polite" hidden></p><div class="field-keys">WASD or arrows · Shift to jog · Drag to look · E to interact</div><div class="stick" aria-label="Movement joystick"><i></i></div><button class="encounter" hidden></button>`;
   const canvas = renderer.domElement;
   canvas.tabIndex = 0;
   canvas.ariaLabel = ariaLabel;
@@ -114,6 +127,7 @@ export function createExplorer(host, config) {
     groundY = () => 0,
     cameraBlocked,
     siteForAction,
+    dispatches = [],
     onUpdate,
     onTick,
     onDestroy,
@@ -128,7 +142,9 @@ export function createExplorer(host, config) {
     frame = 0,
     dirty = false,
     nearest = null,
+    nearestDispatch = null,
     pins = [],
+    dispatchPins = [],
     actions = [],
     state;
 
@@ -140,7 +156,8 @@ export function createExplorer(host, config) {
     noteEl = host.querySelector('.field-note'),
     missionEl = host.querySelector('.mission'),
     keys = new Set(),
-    tmp = new T.Vector3();
+    tmp = new T.Vector3(),
+    camSpace = new T.Vector3();
   let stickID = null,
     sx = 0,
     sy = 0,
@@ -181,23 +198,66 @@ export function createExplorer(host, config) {
     missionEl.textContent = text || '';
   }
 
+  function makePinElement(label, ariaLabel, titleText, extraClass, onClick) {
+    const el = document.createElement('button');
+    el.className = extraClass ? `field-marker ${extraClass}` : 'field-marker';
+    el.type = 'button';
+    el.ariaLabel = ariaLabel;
+    el.title = titleText;
+    const arrow = document.createElement('span');
+    arrow.className = 'compass-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    text.className = 'marker-label';
+    text.textContent = label;
+    el.append(arrow, text);
+    el.onclick = onClick;
+    markerBox.append(el);
+    return el;
+  }
+
+  function triggerAction(a) {
+    audio?.playCue('landmark');
+    choose(a);
+  }
+
+  function triggerDispatch(d) {
+    audio?.playCue(d.cue || 'paper');
+    if (collectDispatch) collectDispatch(d.id);
+    if (d.excerpt) setNote(`${d.title} — ${d.excerpt}`);
+  }
+
   function update(s, page, saved) {
     state = s;
     actions = page.actions;
     dirty = false;
     nearest = null;
+    nearestDispatch = null;
     engage.hidden = true;
     onUpdate(s, page, saved, { placeHero, setNote, setMission });
     markerBox.replaceChildren();
-    pins = actions.map((a) => {
-      const el = document.createElement('button');
-      el.className = 'field-marker';
-      el.type = 'button';
-      el.textContent = siteForAction(a, s)[2];
-      el.ariaLabel = `Map: ${a.label}`;
-      el.title = a.label;
-      el.onclick = () => choose(a);
-      markerBox.append(el);
+    pins = actions.map((a) =>
+      makePinElement(
+        siteForAction(a, s)[2],
+        `Map: ${a.label}`,
+        a.label,
+        '',
+        () => triggerAction(a),
+      ),
+    );
+    const found = new Set(s.dispatches || []);
+    dispatchPins = dispatches.map((d) => {
+      const collected = found.has(d.id);
+      if (d.beacon) d.beacon.visible = !collected;
+      const el = makePinElement(
+        d.label,
+        `Inspect dispatch: ${d.title}`,
+        d.title,
+        'dispatch-marker',
+        () => triggerDispatch(d),
+      );
+      el.dataset.dispatch = d.id;
+      el.hidden = collected;
       return el;
     });
     draw(0);
@@ -208,6 +268,7 @@ export function createExplorer(host, config) {
     joyX = joyY = 0;
     stickID = look = null;
     thumb.style.transform = '';
+    stick.classList.remove('jogging');
     commit();
   }
 
@@ -233,13 +294,21 @@ export function createExplorer(host, config) {
         host.getBoundingClientRect().bottom < 80
       )
         return;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        keys.add(e.code);
+      }
       if (handled.includes(e.code)) {
         e.preventDefault();
         keys.add(e.code);
       }
-      if (!e.repeat && e.code === 'KeyE' && nearest) {
-        e.preventDefault();
-        choose(nearest);
+      if (!e.repeat && e.code === 'KeyE') {
+        if (nearest) {
+          e.preventDefault();
+          triggerAction(nearest);
+        } else if (nearestDispatch) {
+          e.preventDefault();
+          triggerDispatch(nearestDispatch);
+        }
       }
     },
     opts,
@@ -288,10 +357,12 @@ export function createExplorer(host, config) {
     const r = stick.clientWidth * 0.34,
       dx = e.clientX - sx,
       dy = e.clientY - sy,
-      k = Math.max(r, Math.hypot(dx, dy));
+      dist = Math.hypot(dx, dy),
+      k = Math.max(r, dist);
     joyX = dx / k;
     joyY = dy / k;
     thumb.style.transform = `translate(${joyX * r}px,${joyY * r}px)`;
+    stick.classList.toggle('jogging', dist > r * 0.85);
   }
   stick.addEventListener(
     'pointerdown',
@@ -319,14 +390,61 @@ export function createExplorer(host, config) {
       stickID = null;
       joyX = joyY = 0;
       thumb.style.transform = '';
+      stick.classList.remove('jogging');
       commit();
     },
     opts,
   );
 
   engage.onclick = () => {
-    if (nearest) choose(nearest);
+    if (nearest) triggerAction(nearest);
+    else if (nearestDispatch) triggerDispatch(nearestDispatch);
   };
+
+  function placePin(pin, wx, wy, wz, hideWhenClose) {
+    if (hideWhenClose) {
+      pin.hidden = true;
+      pin.classList.remove('offscreen');
+      delete pin.dataset.offscreen;
+      return;
+    }
+    tmp.set(wx, wy, wz).project(camera);
+    const onScreen =
+      tmp.z >= 0 &&
+      tmp.z <= 1 &&
+      Math.abs(tmp.x) <= 0.9 &&
+      Math.abs(tmp.y) <= 0.84;
+    pin.hidden = false;
+    if (onScreen) {
+      pin.classList.remove('offscreen');
+      delete pin.dataset.offscreen;
+      pin.style.left = `${50 + tmp.x * 50}%`;
+      pin.style.top = `${50 - tmp.y * 50}%`;
+      pin.style.removeProperty('--dir');
+    } else {
+      // Off-screen edge-clamped directional compass indicator.
+      camSpace.set(wx, wy, wz).applyMatrix4(camera.matrixWorldInverse);
+      let sx = camSpace.x,
+        sy = camSpace.y;
+      if (Math.hypot(sx, sy) < 0.001) {
+        sx = 0;
+        sy = -1;
+      }
+      const hw = Math.max(host.clientWidth / 2, 120),
+        hh = Math.max(host.clientHeight / 2, 120);
+      const mx = Math.max(0.52, Math.min(0.86, 1 - 74 / hw)),
+        my = Math.max(0.62, Math.min(0.78, 1 - 42 / hh));
+      const scale = 1 / Math.max(Math.abs(sx) / mx, Math.abs(sy) / my, 1e-6);
+      const cx = sx * scale,
+        cy = sy * scale;
+      const deg = (Math.atan2(-cy, cx) * 180) / Math.PI;
+      pin.classList.add('offscreen');
+      pin.dataset.offscreen = 'true';
+      pin.style.left = `${50 + cx * 50}%`;
+      pin.style.top = `${50 - cy * 50}%`;
+      pin.style.setProperty('--dir', `${deg.toFixed(1)}deg`);
+    }
+  }
 
   function draw(dt) {
     if (!state) return;
@@ -342,26 +460,41 @@ export function createExplorer(host, config) {
         joyY +
         Number(keys.has('KeyS') || keys.has('ArrowDown')) -
         Number(keys.has('KeyW') || keys.has('ArrowUp')),
-      n = Math.max(1, Math.hypot(x, z));
+      mag = Math.hypot(x, z),
+      n = Math.max(1, mag);
+    const shiftHeld = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const joyOuter = Math.hypot(joyX, joyY) > 0.85;
+    const jogging = mag > 0.05 && (shiftHeld || joyOuter);
+    const activeSpeed = moveSpeed * (jogging ? jogMultiplier : 1);
     const c = Math.cos(yaw),
       s = Math.sin(yaw),
-      dx = ((x * c + z * s) * dt * moveSpeed) / n,
-      dz = ((z * c - x * s) * dt * moveSpeed) / n;
+      dx = ((x * c + z * s) * dt * activeSpeed) / n,
+      dz = ((z * c - x * s) * dt * activeSpeed) / n;
     if (valid(p.x + dx, p.z)) p.x += dx;
     if (valid(p.x, p.z + dz)) p.z += dz;
     p.y = groundY(p.x, p.z);
 
     const moved = Math.hypot(p.x - oldX, p.z - oldZ);
+    const speed = dt ? moved / dt : 0;
     if (moved > 0.0001) {
-      hero.group.rotation.y = Math.atan2(p.x - oldX, p.z - oldZ);
+      const targetYaw = Math.atan2(p.x - oldX, p.z - oldZ);
+      hero.group.rotation.y = lerpAngle(
+        hero.group.rotation.y,
+        targetYaw,
+        1 - Math.exp(-12 * Math.max(dt, 0.001)),
+      );
       dirty = true;
       noteEl.hidden = true;
     } else if (!look) {
       commit();
     }
-    hero.animate(dt, dt ? moved / dt : 0);
+    const effectiveJog = jogging && speed > moveSpeed * 1.15;
+    hero.animate(dt, speed, { jogging: effectiveJog });
+    audio?.tick(dt, { speed, jogging: effectiveJog });
+    host.dataset.gait =
+      speed <= 0.15 ? 'idle' : effectiveJog ? 'jog' : 'walk';
 
-    onTick?.(dt, { moved, p, yaw, pitch, clock });
+    onTick?.(dt, { moved, speed, jogging: effectiveJog, p, yaw, pitch, clock });
 
     const distance =
         camera.aspect < 0.9 ? cameraDistance.mobile : cameraDistance.desktop,
@@ -391,6 +524,7 @@ export function createExplorer(host, config) {
     camera.updateMatrixWorld();
 
     nearest = null;
+    nearestDispatch = null;
     let best = interactRadius;
     actions.forEach((a, i) => {
       const [wx, wz] = siteForAction(a, state),
@@ -400,20 +534,42 @@ export function createExplorer(host, config) {
         nearest = a;
         best = d;
       }
-      tmp.set(wx, wy + markerHeight, wz).project(camera);
-      const pin = pins[i];
-      pin.hidden =
-        tmp.z < 0 ||
-        tmp.z > 1 ||
-        Math.abs(tmp.x) > 0.9 ||
-        Math.abs(tmp.y) > 0.84 ||
-        d < interactRadius;
-      pin.style.left = `${50 + tmp.x * 50}%`;
-      pin.style.top = `${50 - tmp.y * 50}%`;
+      placePin(pins[i], wx, wy + markerHeight, wz, d < interactRadius);
     });
 
-    engage.hidden = !nearest;
+    const foundSet = new Set(state.dispatches || []);
+    let bestDispatch = interactRadius;
+    dispatches.forEach((d, i) => {
+      const pin = dispatchPins[i];
+      if (!pin) return;
+      if (foundSet.has(d.id)) {
+        pin.hidden = true;
+        if (d.beacon) d.beacon.visible = false;
+        return;
+      }
+      if (d.beacon) {
+        d.beacon.visible = true;
+        d.beacon.position.y =
+          (d.baseY ?? groundY(d.x, d.z)) + 0.72 + Math.sin(clock * 2.6) * 0.08;
+      }
+      const dist = Math.hypot(d.x - p.x, d.z - p.z);
+      if (!nearest && dist < bestDispatch) {
+        nearestDispatch = d;
+        bestDispatch = dist;
+      }
+      placePin(
+        pin,
+        d.x,
+        (d.baseY ?? groundY(d.x, d.z)) + (d.markerOffset ?? 1.25),
+        d.z,
+        dist < interactRadius,
+      );
+    });
+
+    engage.hidden = !nearest && !nearestDispatch;
     if (nearest) engage.textContent = 'Interact · ' + nearest.label;
+    else if (nearestDispatch)
+      engage.textContent = 'Inspect · ' + nearestDispatch.title;
     host.dataset.position = `${p.x.toFixed(2)},${p.z.toFixed(2)}`;
     renderer.render(scene, camera);
   }
@@ -481,6 +637,7 @@ export function createExplorer(host, config) {
       host.replaceChildren();
       delete host.dataset.squad;
       delete host.dataset.position;
+      delete host.dataset.gait;
       for (const key of datasetKeys) delete host.dataset[key];
     },
   };

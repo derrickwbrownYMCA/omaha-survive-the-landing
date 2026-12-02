@@ -5,6 +5,14 @@ import chapter1 from '../campaign/ch1.mjs';
 import chapter2 from '../campaign/ch2.mjs';
 import chapter3 from '../campaign/ch3.mjs';
 import { advance, fresh } from '../campaign/state.mjs';
+import {
+  DISPATCHES,
+  allBranches,
+  branchKey,
+  collectDispatchInState,
+  recordCompletedBranch,
+} from '../campaign/dispatches.mjs';
+import { createCampaignAudio } from '../campaign/audio.mjs';
 
 const chapters = [rally, chapter1, chapter2, chapter3];
 
@@ -173,4 +181,61 @@ test('Chapter 3 roll-call gate stays closed until each person is accounted for',
   assert.ok(view.actions.some(action => action.to === 'complete'));
   const complete = advance(state, view.actions.find(action => action.to === 'complete'));
   assert.equal(chapter3(complete).actions[0].to, '@next');
+});
+
+test('all 16 campaign branches produce unique keys and persist with dispatches across restarts', () => {
+  const branches = allBranches();
+  assert.equal(branches.length, 16);
+  const seen = new Set(branches.map((b) => b.key));
+  assert.equal(seen.size, 16, 'each branch combination has a unique key');
+
+  let state = fresh();
+  for (const d of DISPATCHES) {
+    state = collectDispatchInState(state, d.id);
+  }
+  assert.equal(state.dispatches.length, 3);
+  state = collectDispatchInState(state, DISPATCHES[0].id);
+  assert.equal(state.dispatches.length, 3, 'duplicate dispatch collection is idempotent');
+
+  state = recordCompletedBranch({
+    ...state,
+    chapter: 4,
+    helped: true,
+    companion: 'Bell',
+    route: 'split',
+    rollEntry: 'orchard',
+  });
+  assert.deepEqual(state.completedBranches, ['helped:Bell:split:orchard']);
+  assert.equal(branchKey(state), 'helped:Bell:split:orchard');
+
+  const restarted = fresh(state);
+  assert.equal(restarted.chapter, 0);
+  assert.equal(restarted.node, 'start');
+  assert.deepEqual(restarted.dispatches, state.dispatches, 'restarting preserves discovered dispatches');
+  assert.deepEqual(restarted.completedBranches, state.completedBranches, 'restarting preserves completed branches');
+});
+
+test('campaign audio engine shares omahaMute and omahaVolume localStorage preferences', () => {
+  const store = new Map([
+    ['omahaMute', 'true'],
+    ['omahaVolume', '40'],
+  ]);
+  const prevStorage = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+  };
+  try {
+    const audio = createCampaignAudio();
+    assert.equal(audio.isMuted(), true);
+    assert.ok(Math.abs(audio.getVolume() - 0.4) < 1e-6);
+    audio.toggleMute();
+    assert.equal(audio.isMuted(), false);
+    assert.equal(store.get('omahaMute'), 'false');
+    audio.setMuted(true);
+    assert.equal(store.get('omahaMute'), 'true');
+  } finally {
+    if (prevStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = prevStorage;
+  }
 });

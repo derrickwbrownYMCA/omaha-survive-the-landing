@@ -1,7 +1,47 @@
 import * as T from 'three';
 import { buildRoad, streamCenterZ } from './road-art.mjs';
 import { figure } from './village-squad.mjs';
-import { createExplorer, stepFollower } from './explorer.mjs';
+import { createExplorer, lerpAngle, stepFollower } from './explorer.mjs';
+import { DISPATCH_BY_ID } from './dispatches.mjs';
+
+function buildMapCaseProp(scene, x, y, z) {
+  const g = new T.Group();
+  g.position.set(x, y + 0.05, z);
+  g.rotation.set(0.08, 0.62, -0.12);
+  const leather = new T.Mesh(
+    new T.BoxGeometry(0.4, 0.08, 0.29),
+    new T.MeshStandardMaterial({ color: 0x5c3f2b, roughness: 0.92 }),
+  );
+  leather.castShadow = true;
+  g.add(leather);
+  const mapEdge = new T.Mesh(
+    new T.BoxGeometry(0.24, 0.02, 0.22),
+    new T.MeshStandardMaterial({ color: 0xe7d9b5, roughness: 0.85 }),
+  );
+  mapEdge.position.set(0.14, 0.045, 0.04);
+  mapEdge.rotation.y = 0.25;
+  g.add(mapEdge);
+  const clasp = new T.Mesh(
+    new T.BoxGeometry(0.06, 0.03, 0.04),
+    new T.MeshStandardMaterial({ color: 0xb79958, metalness: 0.5, roughness: 0.4 }),
+  );
+  clasp.position.set(0, 0.045, 0.14);
+  g.add(clasp);
+  scene.add(g);
+
+  const beacon = new T.Mesh(
+    new T.OctahedronGeometry(0.09, 0),
+    new T.MeshStandardMaterial({
+      color: 0xf4cf7b,
+      emissive: 0xc28a2e,
+      emissiveIntensity: 0.85,
+      roughness: 0.35,
+    }),
+  );
+  beacon.position.set(x, y + 0.72, z);
+  scene.add(beacon);
+  return { group: g, beacon };
+}
 
 const sites = {
   start: [0, 11.2, 'Flooded lane'],
@@ -65,24 +105,16 @@ export function exploreRoad(host, callbacks) {
     cameraStep: 0.3,
     setup({ scene }) {
       const { valid, groundY, updateWater } = buildRoad(scene);
+      const mapX = -3.35,
+        mapZ = 2.6,
+        mapY = groundY(mapX, mapZ);
+      const mapProp = buildMapCaseProp(scene, mapX, mapY, mapZ);
       const [hero, ellis, bell] = [
         figure(scene, 0, 10.2, 0x938976),
         figure(scene, -1.0, 9.6, 0x878574),
         figure(scene, 1.0, 9.6, 0x777961),
       ];
       hero.group.rotation.y = Math.PI;
-
-      // Signal cloth held up by the companion when answering across the flooded valley.
-      const waveCloth = new T.Mesh(
-        new T.BoxGeometry(0.1, 0.42, 0.32),
-        new T.MeshStandardMaterial({
-          color: 0xf4ebd2,
-          emissive: 0x3b3526,
-          roughness: 0.9,
-        }),
-      );
-      waveCloth.visible = false;
-      scene.add(waveCloth);
 
       let companionActor = ellis,
         companionMode = 'follow',
@@ -98,7 +130,18 @@ export function exploreRoad(host, callbacks) {
         actors: [hero, ellis, bell],
         valid,
         groundY,
-        datasetKeys: ['companion', 'route'],
+        datasetKeys: ['companion', 'route', 'waving'],
+        dispatches: [
+          {
+            ...DISPATCH_BY_ID['ch2-mapcase'],
+            x: mapX,
+            z: mapZ,
+            baseY: mapY,
+            markerOffset: 1.15,
+            label: 'Map Case',
+            beacon: mapProp.beacon,
+          },
+        ],
         cameraBlocked: (xx, zz) =>
           xx > -21 &&
           xx < 19 &&
@@ -126,7 +169,8 @@ export function exploreRoad(host, callbacks) {
           placeHero(px, pz, yaw, restore ? saved.pitch : undefined);
 
           trail = [];
-          waveCloth.visible = false;
+          ellis.setWaving(false);
+          bell.setWaving(false);
 
           const splitAlone = ['split-path', 'meeting-place'].includes(s.node);
           const splitAnswering = ['signal', 'lookout'].includes(s.node);
@@ -141,13 +185,14 @@ export function exploreRoad(host, callbacks) {
               cz = -11.2;
             const face = Math.atan2(px - cx, pz - cz);
             placeOnGround(companionActor, cx, cz, face);
-            waveCloth.visible = true;
+            companionActor.setWaving(true);
           } else {
             companionMode = 'follow';
             const ox = valid(px + 1.05, pz + 0.85) ? px + 1.05 : px - 1.05;
             const oz = valid(ox, pz + 0.85) ? pz + 0.85 : pz;
             placeOnGround(companionActor, ox, oz, hero.group.rotation.y);
           }
+          host.dataset.waving = String(companionMode === 'far-wave');
 
           const notes = {
             start: `The bridge is washed out. ${companionName} waits for your call: inland together or split to the far gate.`,
@@ -171,8 +216,18 @@ export function exploreRoad(host, callbacks) {
               : `With ${companionName} · `;
           setMission(statusPrefix + page.objective);
         },
-        onTick(dt, { moved, p, clock }) {
+        onTick(dt, { moved, jogging, p, yaw, clock }) {
           updateWater(dt);
+          if (callbacks.audio) {
+            const sz = streamCenterZ(p.x);
+            const dzStream = sz - p.z;
+            const streamDist = Math.abs(dzStream);
+            // Camera right vector is (cos(yaw), -sin(yaw)); dot with (0, sign(dzStream)) gives stereo pan.
+            const dirZ = streamDist > 0.01 ? dzStream / streamDist : 0;
+            const streamPan = -Math.sin(yaw) * dirZ;
+            callbacks.audio.updateSpatial({ streamDist, streamPan });
+          }
+
           if (
             moved > 0.0001 &&
             companionMode === 'follow' &&
@@ -185,40 +240,38 @@ export function exploreRoad(host, callbacks) {
           let cSpeed = 0;
           const cv = companionActor.group.position;
           if (companionMode === 'follow') {
-            cSpeed = stepFollower(companionActor, trail, dt, groundY, 4.1, 0.22);
+            cSpeed = stepFollower(
+              companionActor,
+              trail,
+              dt,
+              groundY,
+              jogging ? 6.2 : 4.2,
+              0.22,
+            );
           } else if (companionMode === 'far-walk') {
             const t = 0.5 - 0.5 * Math.cos(clock * 0.22);
             const nx = T.MathUtils.lerp(-13.2, -14.8, t),
               nz = T.MathUtils.lerp(-1.2, -9.2, t);
             const step = Math.hypot(nx - cv.x, nz - cv.z);
             if (step > 0.0001) {
-              companionActor.group.rotation.y = Math.atan2(
-                nx - cv.x,
-                nz - cv.z,
+              const targetYaw = Math.atan2(nx - cv.x, nz - cv.z);
+              companionActor.group.rotation.y = lerpAngle(
+                companionActor.group.rotation.y,
+                targetYaw,
+                1 - Math.exp(-12 * Math.max(dt, 0.001)),
               );
               cSpeed = dt ? Math.min(2.2, step / dt) : 0;
             }
             cv.set(nx, groundY(nx, nz), nz);
           } else if (companionMode === 'far-wave') {
-            companionActor.group.rotation.y = Math.atan2(
-              p.x - cv.x,
-              p.z - cv.z,
-            );
-            const sway = Math.sin(clock * 4.4);
-            waveCloth.position.set(
-              cv.x +
-                Math.cos(companionActor.group.rotation.y) * 0.42 +
-                sway * 0.16,
-              cv.y + 2.02 + Math.abs(sway) * 0.14,
-              cv.z - Math.sin(companionActor.group.rotation.y) * 0.42,
-            );
-            waveCloth.rotation.set(
-              0,
+            const targetYaw = Math.atan2(p.x - cv.x, p.z - cv.z);
+            companionActor.group.rotation.y = lerpAngle(
               companionActor.group.rotation.y,
-              sway * 0.55,
+              targetYaw,
+              1 - Math.exp(-12 * Math.max(dt, 0.001)),
             );
           }
-          companionActor.animate(dt, cSpeed);
+          companionActor.animate(dt, cSpeed, { jogging: cSpeed > 4.15 });
         },
       };
     },

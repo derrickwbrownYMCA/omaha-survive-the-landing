@@ -99,10 +99,45 @@ body.in-village main {
   pointer-events: auto;
   position: absolute;
   transform: translate(-50%, -100%);
-  min-height: 38px;
-  padding: 6px 10px;
+  min-height: 36px;
+  padding: 5px 10px;
   white-space: nowrap;
   border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.field-marker .compass-arrow {
+  display: none;
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid #f5db9e;
+  transform: rotate(var(--dir, 0deg));
+  flex: none;
+}
+.field-marker.offscreen {
+  transform: translate(-50%, -50%);
+  background: #1f2a23f0;
+  border-color: #e4c67d;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.74rem;
+}
+.field-marker.offscreen .compass-arrow {
+  display: inline-block;
+}
+.field-marker.offscreen:after {
+  display: none;
+}
+.field-marker.dispatch-marker {
+  border-color: #f0c975;
+  background: #2f2a1ee8;
+  color: #fff2c2;
+}
+.field-marker.dispatch-marker:after {
+  border-top-color: #f0c975;
 }
 .field-marker:after {
   content: '';
@@ -148,6 +183,10 @@ body.in-village main {
   border-radius: 50%;
   align-items: center;
   justify-content: center;
+}
+.stick.jogging {
+  border-color: #f5db9e;
+  box-shadow: 0 0 0 2px #f5db9e55 inset;
 }
 .stick i {
   background: #f2ead7aa;

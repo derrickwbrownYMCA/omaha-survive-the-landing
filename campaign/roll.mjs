@@ -1,6 +1,50 @@
+import * as T from 'three';
 import { buildRollScene } from './roll-art.mjs';
 import { figure } from './village-squad.mjs';
-import { createExplorer, stepFollower } from './explorer.mjs';
+import { createExplorer, lerpAngle, stepFollower } from './explorer.mjs';
+import { DISPATCH_BY_ID } from './dispatches.mjs';
+
+function buildRosterProp(scene) {
+  // Placed directly on the east schoolhouse bench (x=4.05, y=0.52, z=0.8).
+  const g = new T.Group();
+  g.position.set(4.05, 0.52, 0.8);
+  g.rotation.y = -0.35;
+  const sheet = new T.Mesh(
+    new T.BoxGeometry(0.28, 0.024, 0.36),
+    new T.MeshStandardMaterial({ color: 0xede2c3, roughness: 0.9 }),
+  );
+  sheet.castShadow = true;
+  g.add(sheet);
+  const fold = new T.Mesh(
+    new T.BoxGeometry(0.26, 0.014, 0.17),
+    new T.MeshStandardMaterial({ color: 0xdfd1ae, roughness: 0.92 }),
+  );
+  fold.position.set(0.01, 0.018, -0.07);
+  fold.rotation.y = 0.08;
+  g.add(fold);
+  const pencil = new T.Mesh(
+    new T.CylinderGeometry(0.008, 0.008, 0.16, 6),
+    new T.MeshStandardMaterial({ color: 0x3b5872, roughness: 0.7 }),
+  );
+  pencil.rotation.z = Math.PI / 2;
+  pencil.rotation.y = 0.35;
+  pencil.position.set(0.04, 0.025, 0.1);
+  g.add(pencil);
+  scene.add(g);
+
+  const beacon = new T.Mesh(
+    new T.OctahedronGeometry(0.085, 0),
+    new T.MeshStandardMaterial({
+      color: 0xf4cf7b,
+      emissive: 0xc28a2e,
+      emissiveIntensity: 0.85,
+      roughness: 0.35,
+    }),
+  );
+  beacon.position.set(4.05, 1.12, 0.8);
+  scene.add(beacon);
+  return { group: g, beacon };
+}
 
 const nodeSpawns = {
   start: [0, 7.6, 0],
@@ -61,6 +105,7 @@ export function exploreRoll(host, callbacks) {
     setup({ scene }) {
       const { valid, groundY, updateSlate, updateProps, updateAtmosphere } =
         buildRollScene(scene);
+      const rosterProp = buildRosterProp(scene);
 
       // Five squad figures: player, Ellis, Bell, Lane, and the blanket-roll soldier.
       const [hero, ellis, bell, lane, straggler] = [
@@ -87,6 +132,17 @@ export function exploreRoll(host, callbacks) {
         valid,
         groundY,
         datasetKeys: ['companion', 'route', 'lane', 'checked', 'helped'],
+        dispatches: [
+          {
+            ...DISPATCH_BY_ID['ch3-roster'],
+            x: 2.95,
+            z: 0.8,
+            baseY: 0.52,
+            markerOffset: 0.95,
+            label: 'Company Roster',
+            beacon: rosterProp.beacon,
+          },
+        ],
         cameraBlocked: (xx, zz) =>
           xx > -22.2 && xx < 12.2 && zz <= 13.2 && zz >= -15.4 && !valid(xx, zz),
         siteForAction: actionSite,
@@ -178,8 +234,21 @@ export function exploreRoll(host, callbacks) {
               page.objective,
           );
         },
-        onTick(dt, { moved, p }) {
+        onTick(dt, { moved, jogging, p, yaw }) {
           updateAtmosphere(dt);
+          if (callbacks.audio) {
+            // Cast-iron stove sits at (-1.6, -1.05) inside the schoolhouse.
+            const dxStove = -1.6 - p.x;
+            const dzStove = -1.05 - p.z;
+            const stoveDist = Math.hypot(dxStove, dzStove);
+            const stovePan =
+              stoveDist > 0.01
+                ? (dxStove * Math.cos(yaw) - dzStove * Math.sin(yaw)) /
+                  stoveDist
+                : 0;
+            callbacks.audio.updateSpatial({ stoveDist, stovePan });
+          }
+
           if (
             moved > 0.0001 &&
             follower &&
@@ -192,13 +261,25 @@ export function exploreRoll(host, callbacks) {
           for (const a of [ellis, bell, lane, straggler]) {
             let speed = 0;
             if (a === follower) {
-              speed = stepFollower(a, trail, dt, groundY, 4.0, 0.22);
+              speed = stepFollower(
+                a,
+                trail,
+                dt,
+                groundY,
+                jogging ? 6.0 : 4.2,
+                0.22,
+              );
             } else if (a === lane && laneInHollow) {
               // Lane turns toward the approaching player in the orchard hollow.
               const lv = lane.group.position;
-              lane.group.rotation.y = Math.atan2(p.x - lv.x, p.z - lv.z);
+              const targetYaw = Math.atan2(p.x - lv.x, p.z - lv.z);
+              lane.group.rotation.y = lerpAngle(
+                lane.group.rotation.y,
+                targetYaw,
+                1 - Math.exp(-12 * Math.max(dt, 0.001)),
+              );
             }
-            a.animate(dt, speed);
+            a.animate(dt, speed, { jogging: speed > 4.15 });
           }
         },
       };
