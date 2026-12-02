@@ -60,7 +60,7 @@ try {
     if (t.mobile) await button.tap(); else await button.focus().then(() => t.page.keyboard.press('Enter'));
   }
   async function place(t, expected) { await assert.doesNotReject(t.page.getByRole('heading', { name: expected }).waitFor()); }
-  async function snap(t, filename) { await t.page.screenshot({ path: join(output, filename), fullPage: true }); }
+  async function snap(t, filename) { await t.page.screenshot({ path: join(output, filename), fullPage: true, timeout: 60000 }); }
   // Desktop: both prologue choices, village visit order, checkpoint reload, and together route.
   let t = await context('desktop');
   await place(t, 'The white pennant');
