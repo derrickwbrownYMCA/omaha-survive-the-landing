@@ -63,6 +63,7 @@ export function createExplorer(host, config) {
     choose,
     checkpoint,
     collectDispatch,
+    onPhoto,
     audio,
     onLost,
     setup,
@@ -75,6 +76,7 @@ export function createExplorer(host, config) {
   const renderer = new T.WebGLRenderer({
     antialias: true,
     powerPreference: 'low-power',
+    preserveDrawingBuffer: true,
   });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
   renderer.shadowMap.enabled = true;
@@ -105,7 +107,7 @@ export function createExplorer(host, config) {
   sun.shadow.normalBias = sunLight.bias ?? 0.023;
   scene.add(sun, sun.target);
 
-  host.innerHTML = `<div class="land-caption"><small>${chapterLabel}</small><b>${title}</b><span class="mission"></span></div><div class="markers"></div><p class="field-note" aria-live="polite" hidden></p><div class="field-keys">WASD or arrows · Shift to jog · Drag to look · E to interact</div><div class="stick" aria-label="Movement joystick"><i></i></div><button class="encounter" hidden></button>`;
+  host.innerHTML = `<div class="land-caption"><small>${chapterLabel}</small><b>${title}</b><span class="mission"></span></div><button type="button" class="field-camera-btn" aria-label="Take Field Camera photo (P)">Field Camera [P]</button><div class="camera-flash" aria-hidden="true"></div><div class="markers"></div><p class="field-note" aria-live="polite" hidden></p><div class="field-keys">WASD or arrows · Shift to jog · Drag to look · E to interact · P for photo</div><div class="stick" aria-label="Movement joystick"><i></i></div><button class="encounter" hidden></button>`;
   const canvas = renderer.domElement;
   canvas.tabIndex = 0;
   canvas.ariaLabel = ariaLabel;
@@ -152,6 +154,8 @@ export function createExplorer(host, config) {
     stick = host.querySelector('.stick'),
     thumb = stick.firstChild,
     engage = host.querySelector('.encounter'),
+    cameraBtn = host.querySelector('.field-camera-btn'),
+    flashEl = host.querySelector('.camera-flash'),
     markerBox = host.querySelector('.markers'),
     noteEl = host.querySelector('.field-note'),
     missionEl = host.querySelector('.mission'),
@@ -225,6 +229,95 @@ export function createExplorer(host, config) {
     audio?.playCue(d.cue || 'paper');
     if (collectDispatch) collectDispatch(d.id);
     if (d.excerpt) setNote(`${d.title} — ${d.excerpt}`);
+  }
+
+  function captureSnapshot() {
+    if (!active) return null;
+    // Synchronous render-before-capture guarantees we never snapshot a cleared WebGL buffer.
+    renderer.render(scene, camera);
+    const srcW = canvas.width || host.clientWidth || 640;
+    const srcH = canvas.height || host.clientHeight || 480;
+    const outW = 468;
+    const outH = 496;
+    const off = document.createElement('canvas');
+    off.width = outW;
+    off.height = outH;
+    const ctx = off.getContext('2d');
+    if (!ctx) return null;
+
+    // Cover-crop the live 3D frame into the postcard plate aspect ratio.
+    const srcAspect = srcW / Math.max(1, srcH);
+    const dstAspect = outW / outH;
+    let sx = 0,
+      sy = 0,
+      sw = srcW,
+      sh = srcH;
+    if (srcAspect > dstAspect) {
+      sw = srcH * dstAspect;
+      sx = (srcW - sw) * 0.5;
+    } else {
+      sh = srcW / dstAspect;
+      sy = (srcH - sh) * 0.5;
+    }
+    ctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, outW, outH);
+
+    // Subtle 1944 vintage sepia / Kodachrome warmth + fine deterministic film grain.
+    try {
+      const imgData = ctx.getImageData(0, 0, outW, outH);
+      const data = imgData.data;
+      let seed = 19440606 ^ (Math.round(clock * 1000) & 0xffff);
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i],
+          g = data[i + 1],
+          b = data[i + 2];
+        const sr = Math.min(255, r * 0.393 + g * 0.769 + b * 0.189);
+        const sg = Math.min(255, r * 0.349 + g * 0.686 + b * 0.168);
+        const sb = Math.min(255, r * 0.272 + g * 0.534 + b * 0.131);
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const grain = ((seed >>> 24) / 255 - 0.5) * 18;
+        // Blend 58% sepia + 42% natural Kodachrome color so dawn gold & foliage stay rich.
+        data[i] = Math.max(0, Math.min(255, r * 0.42 + sr * 0.58 + grain));
+        data[i + 1] = Math.max(0, Math.min(255, g * 0.42 + sg * 0.58 + grain * 0.9));
+        data[i + 2] = Math.max(0, Math.min(255, b * 0.4 + sb * 0.6 + grain * 0.8));
+      }
+      ctx.putImageData(imgData, 0, 0);
+    } catch {
+      // Fallback sepia tint if getImageData is unavailable.
+      ctx.fillStyle = 'rgba(112, 82, 46, 0.22)';
+      ctx.fillRect(0, 0, outW, outH);
+    }
+
+    // Subtle dark-sepia vignette around the frame edges.
+    const vig = ctx.createRadialGradient(
+      outW / 2,
+      outH / 2,
+      outW * 0.24,
+      outW / 2,
+      outH / 2,
+      outW * 0.78,
+    );
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(34,24,14,0.48)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, outW, outH);
+
+    const dataUrl = off.toDataURL('image/jpeg', 0.86);
+    const caption = `FIELD CAMERA · ${title.toUpperCase()}`;
+    const photo = { dataUrl, caption, title, capturedAt: Date.now() };
+    audio?.playCue('camera');
+    if (flashEl) {
+      flashEl.classList.remove('active');
+      void flashEl.offsetWidth;
+      flashEl.classList.add('active');
+    }
+    host.dataset.photoCaptured = 'true';
+    setNote('Field Camera: snapshot saved for the Chapter 4 Frontline Dispatch postcard.');
+    if (onPhoto) onPhoto(photo);
+    return photo;
+  }
+
+  if (cameraBtn) {
+    cameraBtn.onclick = () => captureSnapshot();
   }
 
   function update(s, page, saved) {
@@ -309,6 +402,10 @@ export function createExplorer(host, config) {
           e.preventDefault();
           triggerDispatch(nearestDispatch);
         }
+      }
+      if (!e.repeat && e.code === 'KeyP') {
+        e.preventDefault();
+        captureSnapshot();
       }
     },
     opts,
@@ -625,6 +722,7 @@ export function createExplorer(host, config) {
 
   return {
     update,
+    captureSnapshot,
     destroy() {
       active = false;
       cancelAnimationFrame(frame);
@@ -638,6 +736,7 @@ export function createExplorer(host, config) {
       delete host.dataset.squad;
       delete host.dataset.position;
       delete host.dataset.gait;
+      delete host.dataset.photoCaptured;
       for (const key of datasetKeys) delete host.dataset[key];
     },
   };

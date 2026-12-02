@@ -1,5 +1,73 @@
-// Collectible field dispatches, 16-branch ledger helpers, and Chapter 4
-// Frontline Dispatch wartime postcard renderer.
+// Collectible field dispatches, 16-branch ledger helpers, Field Camera storage,
+// and Chapter 4 Frontline Dispatch wartime postcard renderer.
+
+import { formatBeachRunSummary } from './beach-continuity.mjs';
+
+export const FIELD_PHOTO_KEY = 'omaha.fieldPhoto.v1';
+
+export function loadFieldPhoto() {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(FIELD_PHOTO_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      typeof parsed.dataUrl !== 'string' ||
+      !parsed.dataUrl.startsWith('data:image/')
+    ) {
+      return null;
+    }
+    return {
+      dataUrl: parsed.dataUrl,
+      caption:
+        typeof parsed.caption === 'string' && parsed.caption.trim()
+          ? parsed.caption.trim().slice(0, 64)
+          : 'FIELD CAMERA · NORMANDY 1944',
+      title: typeof parsed.title === 'string' ? parsed.title : '',
+      capturedAt:
+        typeof parsed.capturedAt === 'number' ? parsed.capturedAt : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveFieldPhoto(photo) {
+  if (
+    !photo ||
+    typeof photo.dataUrl !== 'string' ||
+    !photo.dataUrl.startsWith('data:image/')
+  ) {
+    return false;
+  }
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    localStorage.setItem(
+      FIELD_PHOTO_KEY,
+      JSON.stringify({
+        dataUrl: photo.dataUrl,
+        caption: photo.caption || 'FIELD CAMERA · NORMANDY 1944',
+        title: photo.title || '',
+        capturedAt: photo.capturedAt || Date.now(),
+      }),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearFieldPhoto() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(FIELD_PHOTO_KEY);
+    }
+  } catch {
+    // Ignore storage unavailability.
+  }
+}
 
 export const DISPATCHES = [
   {
@@ -133,8 +201,9 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
 }
 
 // Renders a gritty sepia / Kodachrome wartime Frontline Dispatch postcard
-// onto an HTML5 Canvas (1200x760). Pure 2D canvas with deterministic grain.
-export function renderFrontlinePostcard(canvas, state) {
+// onto an HTML5 Canvas (1200x760). Pure 2D canvas with deterministic grain,
+// optional embedded 3D Field Camera snapshot, and optional Beach-to-Bluff log.
+export function renderFrontlinePostcard(canvas, state, options = {}) {
   const W = 1200;
   const H = 760;
   canvas.width = W;
@@ -157,6 +226,13 @@ export function renderFrontlinePostcard(canvas, state) {
       : 'Searched the misty orchard hollow first, then called the full roll';
   const { dispatches, completedBranches } = normalizeArchive(state);
   const foundItems = DISPATCHES.filter((d) => dispatches.includes(d.id));
+  const beachRun = options.beachRun ?? state.beachRun ?? null;
+  const beachSummary = formatBeachRunSummary(beachRun);
+  const photoImage =
+    options.photoImage &&
+    (options.photoImage.naturalWidth || options.photoImage.width) > 0
+      ? options.photoImage
+      : null;
 
   // Aged Kodachrome / sepia stock base.
   const bg = ctx.createLinearGradient(0, 0, W, H);
@@ -232,7 +308,7 @@ export function renderFrontlinePostcard(canvas, state) {
   ctx.stroke();
   ctx.restore();
 
-  // Left Kodachrome illustrated plate (470 x 490).
+  // Left Kodachrome plate (468 x 496): live 3D Field Camera photo or procedural illustration.
   const px = 56,
     py = 144,
     pw = 468,
@@ -242,99 +318,135 @@ export function renderFrontlinePostcard(canvas, state) {
   ctx.rect(px, py, pw, ph);
   ctx.clip();
 
-  // Kodachrome muted morning sky gradient.
-  const sky = ctx.createLinearGradient(px, py, px, py + ph);
-  sky.addColorStop(0, '#6e817d');
-  sky.addColorStop(0.42, '#b8b69b');
-  sky.addColorStop(0.68, '#d9c698');
-  sky.addColorStop(1, '#4c5746');
-  ctx.fillStyle = sky;
-  ctx.fillRect(px, py, pw, ph);
+  if (photoImage) {
+    const iw = photoImage.naturalWidth || photoImage.width;
+    const ih = photoImage.naturalHeight || photoImage.height;
+    const srcAspect = iw / Math.max(1, ih);
+    const dstAspect = pw / ph;
+    let sx = 0,
+      sy = 0,
+      sw = iw,
+      sh = ih;
+    if (srcAspect > dstAspect) {
+      sw = ih * dstAspect;
+      sx = (iw - sw) * 0.5;
+    } else {
+      sh = iw / dstAspect;
+      sy = (ih - sh) * 0.5;
+    }
+    ctx.drawImage(photoImage, sx, sy, sw, sh, px, py, pw, ph);
+    // Subtle aged-print edge vignette over photo.
+    const vig = ctx.createRadialGradient(
+      px + pw / 2,
+      py + ph / 2,
+      pw * 0.28,
+      px + pw / 2,
+      py + ph / 2,
+      pw * 0.78,
+    );
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(34,26,18,0.34)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(px, py, pw, ph);
+  } else {
+    // Kodachrome muted morning sky gradient.
+    const sky = ctx.createLinearGradient(px, py, px, py + ph);
+    sky.addColorStop(0, '#6e817d');
+    sky.addColorStop(0.42, '#b8b69b');
+    sky.addColorStop(0.68, '#d9c698');
+    sky.addColorStop(1, '#4c5746');
+    ctx.fillStyle = sky;
+    ctx.fillRect(px, py, pw, ph);
 
-  // Pale morning sun disc.
-  ctx.fillStyle = 'rgba(245,231,191,0.72)';
-  ctx.beginPath();
-  ctx.arc(px + 356, py + 116, 46, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Distant hedgerow ridge.
-  ctx.fillStyle = '#5c6b58';
-  ctx.beginPath();
-  ctx.moveTo(px, py + 315);
-  ctx.quadraticCurveTo(px + 130, py + 245, px + 260, py + 278);
-  ctx.quadraticCurveTo(px + 370, py + 298, px + pw, py + 248);
-  ctx.lineTo(px + pw, py + ph);
-  ctx.lineTo(px, py + ph);
-  ctx.closePath();
-  ctx.fill();
-
-  // Flooded creek sheen.
-  ctx.fillStyle = 'rgba(128,154,148,0.62)';
-  ctx.beginPath();
-  ctx.moveTo(px, py + 372);
-  ctx.quadraticCurveTo(px + 220, py + 336, px + pw, py + 362);
-  ctx.lineTo(px + pw, py + 402);
-  ctx.quadraticCurveTo(px + 210, py + 378, px, py + 412);
-  ctx.closePath();
-  ctx.fill();
-
-  // Schoolhouse silhouette with warm stove window glow.
-  ctx.fillStyle = '#3c362e';
-  ctx.fillRect(px + 148, py + 240, 174, 108);
-  ctx.beginPath();
-  ctx.moveTo(px + 128, py + 244);
-  ctx.lineTo(px + 235, py + 172);
-  ctx.lineTo(px + 342, py + 244);
-  ctx.closePath();
-  ctx.fill();
-  // Bell cupola.
-  ctx.fillRect(px + 226, py + 150, 18, 26);
-  // Warm amber schoolhouse windows.
-  ctx.fillStyle = '#e5a957';
-  ctx.fillRect(px + 174, py + 268, 34, 40);
-  ctx.fillRect(px + 262, py + 268, 34, 40);
-  ctx.fillStyle = '#2c2721';
-  ctx.fillRect(px + 222, py + 276, 26, 72);
-
-  // Foreground silhouettes (player, Ellis, Bell, Lane).
-  ctx.fillStyle = '#252a23';
-  ctx.fillRect(px, py + 412, pw, 92);
-  const figs = [132, 198, 268, 332];
-  figs.forEach((fx, i) => {
-    const fy = py + 414 + (i % 2) * 5;
+    // Pale morning sun disc.
+    ctx.fillStyle = 'rgba(245,231,191,0.72)';
     ctx.beginPath();
-    ctx.arc(px + fx, fy - 42, 9, 0, Math.PI * 2);
+    ctx.arc(px + 356, py + 116, 46, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillRect(px + fx - 9, fy - 32, 18, 34);
-  });
 
-  // Mist bands & film vignette inside plate.
-  ctx.fillStyle = 'rgba(235,227,204,0.22)';
-  ctx.fillRect(px, py + 318, pw, 22);
-  ctx.fillRect(px, py + 354, pw, 14);
-  const vig = ctx.createRadialGradient(
-    px + pw / 2,
-    py + ph / 2,
-    pw * 0.25,
-    px + pw / 2,
-    py + ph / 2,
-    pw * 0.78,
-  );
-  vig.addColorStop(0, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(34,26,18,0.44)');
-  ctx.fillStyle = vig;
-  ctx.fillRect(px, py, pw, ph);
+    // Distant hedgerow ridge.
+    ctx.fillStyle = '#5c6b58';
+    ctx.beginPath();
+    ctx.moveTo(px, py + 315);
+    ctx.quadraticCurveTo(px + 130, py + 245, px + 260, py + 278);
+    ctx.quadraticCurveTo(px + 370, py + 298, px + pw, py + 248);
+    ctx.lineTo(px + pw, py + ph);
+    ctx.lineTo(px, py + ph);
+    ctx.closePath();
+    ctx.fill();
+
+    // Flooded creek sheen.
+    ctx.fillStyle = 'rgba(128,154,148,0.62)';
+    ctx.beginPath();
+    ctx.moveTo(px, py + 372);
+    ctx.quadraticCurveTo(px + 220, py + 336, px + pw, py + 362);
+    ctx.lineTo(px + pw, py + 402);
+    ctx.quadraticCurveTo(px + 210, py + 378, px, py + 412);
+    ctx.closePath();
+    ctx.fill();
+
+    // Schoolhouse silhouette with warm stove window glow.
+    ctx.fillStyle = '#3c362e';
+    ctx.fillRect(px + 148, py + 240, 174, 108);
+    ctx.beginPath();
+    ctx.moveTo(px + 128, py + 244);
+    ctx.lineTo(px + 235, py + 172);
+    ctx.lineTo(px + 342, py + 244);
+    ctx.closePath();
+    ctx.fill();
+    // Bell cupola.
+    ctx.fillRect(px + 226, py + 150, 18, 26);
+    // Warm amber schoolhouse windows.
+    ctx.fillStyle = '#e5a957';
+    ctx.fillRect(px + 174, py + 268, 34, 40);
+    ctx.fillRect(px + 262, py + 268, 34, 40);
+    ctx.fillStyle = '#2c2721';
+    ctx.fillRect(px + 222, py + 276, 26, 72);
+
+    // Foreground silhouettes (player, Ellis, Bell, Lane).
+    ctx.fillStyle = '#252a23';
+    ctx.fillRect(px, py + 412, pw, 92);
+    const figs = [132, 198, 268, 332];
+    figs.forEach((fx, i) => {
+      const fy = py + 414 + (i % 2) * 5;
+      ctx.beginPath();
+      ctx.arc(px + fx, fy - 42, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(px + fx - 9, fy - 32, 18, 34);
+    });
+
+    // Mist bands & film vignette inside plate.
+    ctx.fillStyle = 'rgba(235,227,204,0.22)';
+    ctx.fillRect(px, py + 318, pw, 22);
+    ctx.fillRect(px, py + 354, pw, 14);
+    const vig = ctx.createRadialGradient(
+      px + pw / 2,
+      py + ph / 2,
+      pw * 0.25,
+      px + pw / 2,
+      py + ph / 2,
+      pw * 0.78,
+    );
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(34,26,18,0.44)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(px, py, pw, ph);
+  }
   ctx.restore();
 
   // Plate border & caption strip.
   ctx.strokeStyle = '#4e4232';
   ctx.lineWidth = 2;
   ctx.strokeRect(px, py, pw, ph);
-  ctx.fillStyle = '#2e271f';
-  ctx.fillRect(px + 10, py + ph - 36, 232, 26);
-  ctx.fillStyle = '#f2e6c8';
+  const captionLabel = photoImage
+    ? (options.photoCaption || 'FIELD CAMERA · NORMANDY 1944').slice(0, 38)
+    : 'PLATE IV · THE MORNING ROLL';
   ctx.font = '600 12px monospace';
-  ctx.fillText('PLATE IV · THE MORNING ROLL', px + 20, py + ph - 19);
+  const capW = Math.min(pw - 20, Math.max(232, ctx.measureText(captionLabel).width + 24));
+  ctx.fillStyle = '#2e271f';
+  ctx.fillRect(px + 10, py + ph - 36, capW, 26);
+  ctx.fillStyle = '#f2e6c8';
+  ctx.fillText(captionLabel, px + 20, py + ph - 19);
 
   // Vertical postcard divider between plate and dispatch ledger.
   const rx = 562;
@@ -347,35 +459,39 @@ export function renderFrontlinePostcard(canvas, state) {
   ctx.stroke();
 
   // Right column: structured wartime dispatch ledger.
-  let y = 172;
+  let y = 166;
   ctx.fillStyle = '#2c251c';
-  ctx.font = '700 34px Georgia, serif';
+  ctx.font = '700 32px Georgia, serif';
   ctx.fillText('All present.', rx, y);
-  y += 30;
+  y += 26;
 
   ctx.fillStyle = '#534535';
-  ctx.font = 'italic 17px Georgia, serif';
+  ctx.font = 'italic 16px Georgia, serif';
   y = wrapText(
     ctx,
     `Ellis, Bell, and Lane answered the morning roll. ${companion} folded the slate tally and placed it in your hand beside ${other}.`,
     rx,
     y,
     rw,
-    24,
+    21,
   );
-  y += 16;
+  y += 12;
 
+  const gap = beachSummary ? 9 : 13;
   function section(label, value) {
     ctx.fillStyle = '#7c5b34';
     ctx.font = '700 11px system-ui, sans-serif';
     ctx.fillText(label, rx, y);
-    y += 20;
+    y += 18;
     ctx.fillStyle = '#27221b';
-    ctx.font = '600 16px Georgia, serif';
-    y = wrapText(ctx, value, rx, y, rw, 22);
-    y += 14;
+    ctx.font = '600 15px Georgia, serif';
+    y = wrapText(ctx, value, rx, y, rw, 20);
+    y += gap;
   }
 
+  if (beachSummary) {
+    section('BEACH LANDING', beachSummary);
+  }
   section('COMPANION & RALLY', `${companion} · ${rallyText}`);
   section('CROSSING ROUTE', routeText);
   section('ROLL CALL', `Ellis · Bell · Lane — Present (${rollText})`);

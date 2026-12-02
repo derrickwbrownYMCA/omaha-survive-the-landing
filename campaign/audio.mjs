@@ -79,6 +79,8 @@ export function createCampaignAudio() {
     streamPan: 0,
     stoveDist: 20,
     stovePan: 0,
+    jeepDist: 20,
+    jeepPan: 0,
   };
   const listeners = new Set();
 
@@ -249,6 +251,44 @@ export function createCampaignAudio() {
       extra.stovePanner = stovePanner;
       eventTimer = 6.5;
       crackleTimer = 0.15;
+    } else if (mode === 'dawn') {
+      // Warm Normandy dawn breeze across hedgerows.
+      const breeze = makeLoopNoise(pinkBuf, 'bandpass', 420, 0.85, 0.13);
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.value = 0.11;
+      lfoGain.gain.value = 95;
+      lfo.connect(lfoGain);
+      lfoGain.connect(breeze.filter.frequency);
+      lfo.start();
+      nodes.push(lfo, lfoGain);
+
+      // Subtle spatialized idling Jeep engine thrum.
+      const jeepOsc = ctx.createOscillator();
+      jeepOsc.type = 'sawtooth';
+      jeepOsc.frequency.value = 46;
+      const jeepFilter = ctx.createBiquadFilter();
+      jeepFilter.type = 'lowpass';
+      jeepFilter.frequency.value = 115;
+      const jeepGain = ctx.createGain();
+      jeepGain.gain.value = 0.008;
+      const jeepPanner = ctx.createStereoPanner
+        ? ctx.createStereoPanner()
+        : null;
+      jeepOsc.connect(jeepFilter);
+      jeepFilter.connect(jeepGain);
+      if (jeepPanner) {
+        jeepGain.connect(jeepPanner);
+        jeepPanner.connect(bedGain);
+        nodes.push(jeepPanner);
+      } else {
+        jeepGain.connect(bedGain);
+      }
+      jeepOsc.start();
+      nodes.push(jeepOsc, jeepFilter, jeepGain);
+      extra.jeepGain = jeepGain;
+      extra.jeepPanner = jeepPanner;
+      eventTimer = 1.8;
     }
 
     bed = { mode, gain: bedGain, nodes, ...extra };
@@ -288,6 +328,21 @@ export function createCampaignAudio() {
           clamp(spatialState.stovePan, -0.85, 0.85),
           now,
           0.09,
+        );
+      }
+    }
+    if (bed.mode === 'dawn' && bed.jeepGain) {
+      const prox = clamp(1 - spatialState.jeepDist / 16, 0.04, 1);
+      bed.jeepGain.gain.setTargetAtTime(
+        0.004 + prox * prox * 0.045,
+        now,
+        0.1,
+      );
+      if (bed.jeepPanner) {
+        bed.jeepPanner.pan.setTargetAtTime(
+          clamp(spatialState.jeepPan, -0.85, 0.85),
+          now,
+          0.1,
         );
       }
     }
@@ -411,6 +466,26 @@ export function createCampaignAudio() {
   function playCue(kind = 'landmark') {
     if (!ensureContext() || muted || !whiteBuf) return;
     const now = ctx.currentTime;
+    if (kind === 'camera') {
+      // Crisp 1944 mechanical leaf-shutter click (double transient).
+      for (const offset of [0, 0.045]) {
+        const src = ctx.createBufferSource();
+        src.buffer = whiteBuf;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'bandpass';
+        hp.frequency.value = offset === 0 ? 3200 : 2100;
+        hp.Q.value = 1.6;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now + offset);
+        g.gain.linearRampToValueAtTime(offset === 0 ? 0.14 : 0.09, now + offset + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.032);
+        src.connect(hp);
+        hp.connect(g);
+        g.connect(master);
+        src.start(now + offset, Math.random() * 0.5, 0.05);
+      }
+      return;
+    }
     if (kind === 'radio') {
       // Short SCR-300 static burst + soft squelch click.
       const src = ctx.createBufferSource();
@@ -545,6 +620,13 @@ export function createCampaignAudio() {
             playStoveCrackle(prox, spatialState.stovePan);
             crackleTimer = 0.09 + Math.random() * 0.28;
           }
+        }
+      } else if (sceneMode === 'dawn') {
+        eventTimer -= dt;
+        if (eventTimer <= 0) {
+          if (Math.random() < 0.82) playBirdsong();
+          else playDistantBell();
+          eventTimer = 3.5 + Math.random() * 6.5;
         }
       }
     },

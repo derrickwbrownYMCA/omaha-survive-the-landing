@@ -170,6 +170,43 @@ body.in-village main {
   padding: 4px 9px;
   font: 0.72rem system-ui;
 }
+.field-camera-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 4;
+  min-height: 36px;
+  padding: 6px 12px;
+  background: #243026e8;
+  color: #fff2cf;
+  border: 1px solid #d4b46a;
+  border-radius: 3px;
+  font: 600 0.78rem system-ui, sans-serif;
+  box-shadow: 0 2px 6px #18201855;
+  cursor: pointer;
+}
+.field-camera-btn:hover {
+  background: #36473a;
+}
+.camera-flash {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #fff4d6;
+  opacity: 0;
+}
+.camera-flash.active {
+  animation: camFlash 0.24s ease-out;
+}
+@keyframes camFlash {
+  0% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 .stick {
   display: none;
   position: absolute;

@@ -1,3 +1,5 @@
+import { formatBeachRunDialogue } from './beach-continuity.mjs';
+
 const villageArt = `
 <defs><linearGradient id="vsky" x2="0" y2="1"><stop stop-color="#83c2d1"/><stop offset="1" stop-color="#f3d8a5"/></linearGradient></defs>
 <rect width="800" height="360" fill="url(#vsky)"/><circle cx="670" cy="68" r="34" fill="#ffe6a0"/>
@@ -72,7 +74,15 @@ export default function scene(s) {
   const node = typeof s?.node === 'string' ? s.node : 'start';
   const selected = scenes[node] || scenes.start;
   const companion = s?.companion === 'Ellis' || s?.companion === 'Bell' ? s.companion : 'your friend';
-  return selected.body.includes('{{companion}}')
-    ? { ...selected, body: selected.body.replace('{{companion}}', companion) }
-    : selected;
+  let body = selected.body.includes('{{companion}}')
+    ? selected.body.replace('{{companion}}', companion)
+    : selected.body;
+  if (s?.beachRun && (node === 'farm' || node === 'church')) {
+    const line = formatBeachRunDialogue(
+      s.beachRun,
+      node === 'church' ? 'Bell' : 'Ellis',
+    );
+    if (line) body = `${body} ${line}`;
+  }
+  return body === selected.body ? selected : { ...selected, body };
 }

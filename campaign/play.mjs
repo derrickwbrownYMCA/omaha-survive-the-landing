@@ -2,7 +2,9 @@ import rally from './rally.mjs';
 import village from './ch1.mjs';
 import road from './ch2.mjs';
 import roll from './ch3.mjs';
+import dawn from './ch4.mjs';
 import { fresh, load, save, advance } from './state.mjs';
+import { loadBeachRun } from './beach-continuity.mjs';
 import { createCampaignAudio } from './audio.mjs';
 import {
   DISPATCHES,
@@ -14,15 +16,17 @@ import {
   collectDispatchInState,
   recordCompletedBranch,
   renderFrontlinePostcard,
+  loadFieldPhoto,
+  saveFieldPhoto,
 } from './dispatches.mjs';
 
-const chapters = [rally, village, road, roll];
+const chapters = [rally, village, road, roll, dawn];
 const names = [
   'Prologue · Above the wall',
   '01 · The Missing Three',
   '02 · The Long Road',
   '03 · Roll Call',
-  'Epilogue · The morning roll',
+  '04 · Dawn Departure',
 ];
 // Coordinates are percentages of the uncropped field sketch. The labeled action list
 // remains a full alternative for anyone who cannot see or select a map marker.
@@ -48,16 +52,82 @@ const landmarks = {
     [10, 71, 'Orchard'],
     [52, 68, 'Schoolhouse'],
   ],
+  '4:start': [
+    [22, 66, 'Ellis'],
+    [36, 70, 'Bell'],
+    [50, 65, 'Lane'],
+    [68, 66, 'Move out'],
+  ],
 };
 
 const el = (id) => document.getElementById(id);
 const audio = createCampaignAudio();
+const beachRun = loadBeachRun();
+let fieldPhoto = loadFieldPhoto();
+let cachedPhotoImg = null;
+let useFieldPhoto = Boolean(fieldPhoto);
 const stored = load();
 let s = location.hash === '#rally' ? fresh(stored) : stored || fresh();
 if (s.chapter === 4) s = recordCompletedBranch(s);
 if (location.hash === '#rally') {
   history.replaceState(null, '', location.pathname + location.search);
 }
+
+function viewState(base = s) {
+  return beachRun ? { ...base, beachRun } : base;
+}
+
+function syncPostcardCanvas() {
+  const canvas = el('dispatchPostcard');
+  const toggleBtn = el('togglePostcardArt');
+  const sourceEl = el('postcardSource');
+  if (!canvas) return;
+  const hasPhoto = Boolean(fieldPhoto?.dataUrl);
+  if (toggleBtn) {
+    toggleBtn.hidden = !hasPhoto;
+    toggleBtn.textContent = useFieldPhoto
+      ? 'Use procedural sketch'
+      : 'Use Field Camera photo';
+  }
+  const activeImg =
+    hasPhoto && useFieldPhoto && cachedPhotoImg?.complete && cachedPhotoImg.naturalWidth > 0
+      ? cachedPhotoImg
+      : null;
+  if (sourceEl) {
+    sourceEl.textContent = activeImg
+      ? `Photo embedded · ${fieldPhoto.caption}`
+      : hasPhoto && !useFieldPhoto
+        ? 'Showing procedural field sketch (Field Camera photo saved)'
+        : 'Procedural wartime field sketch';
+  }
+  canvas.dataset.artMode = activeImg ? 'photo' : 'procedural';
+  renderFrontlinePostcard(canvas, viewState(), {
+    photoImage: activeImg,
+    photoCaption: fieldPhoto?.caption,
+    beachRun,
+  });
+}
+
+function hydrateFieldPhoto(photo) {
+  fieldPhoto = photo;
+  cachedPhotoImg = null;
+  if (!photo?.dataUrl) {
+    useFieldPhoto = false;
+    syncPostcardCanvas();
+    return;
+  }
+  useFieldPhoto = true;
+  const img = new Image();
+  img.onload = () => {
+    if (fieldPhoto?.dataUrl === photo.dataUrl) {
+      cachedPhotoImg = img;
+      if (s.chapter === 4 && s.node === 'complete') syncPostcardCanvas();
+    }
+  };
+  img.src = photo.dataUrl;
+}
+
+if (fieldPhoto) hydrateFieldPhoto(fieldPhoto);
 
 let world = null,
   worldChapter = null,
@@ -158,7 +228,7 @@ if (downloadBtn) {
   downloadBtn.onclick = () => {
     const canvas = el('dispatchPostcard');
     if (!canvas) return;
-    renderFrontlinePostcard(canvas, s);
+    syncPostcardCanvas();
     audio.playCue('paper');
     const url = canvas.toDataURL('image/png');
     const link = document.createElement('a');
@@ -168,6 +238,21 @@ if (downloadBtn) {
     link.click();
     link.remove();
   };
+}
+const toggleArtBtn = el('togglePostcardArt');
+if (toggleArtBtn) {
+  toggleArtBtn.onclick = () => {
+    if (!fieldPhoto) return;
+    useFieldPhoto = !useFieldPhoto;
+    audio.playCue('paper');
+    syncPostcardCanvas();
+  };
+}
+
+function handleFieldPhoto(photo) {
+  saveFieldPhoto(photo);
+  hydrateFieldPhoto(photo);
+  el('status').textContent = `Field Camera snapshot saved (${photo.title || 'Normandy'}). It will embed into your Chapter 4 Frontline Dispatch postcard.`;
 }
 
 function handleCollectDispatch(id) {
@@ -181,9 +266,10 @@ function handleCollectDispatch(id) {
     el('status').textContent = `Field dispatch logged: ${d.title}. Checkpoint saved on this device.`;
   }
   if (world && worldChapter === s.chapter) {
-    const page = chapters[s.chapter](s);
-    const posKeys = { 1: 'villagePosition', 2: 'roadPosition', 3: 'rollPosition' };
-    world.update(s, page, s[posKeys[s.chapter]]);
+    const vs = viewState();
+    const page = chapters[s.chapter](vs);
+    const posKeys = { 1: 'villagePosition', 2: 'roadPosition', 3: 'rollPosition', 4: 'dawnPosition' };
+    world.update(vs, page, s[posKeys[s.chapter]]);
   }
 }
 
@@ -211,7 +297,7 @@ function renderFallbackDispatchStrip() {
 }
 
 function select(a) {
-  const { villagePosition, roadPosition, rollPosition, ...story } = s;
+  const { villagePosition, roadPosition, rollPosition, dawnPosition, ...story } = s;
   s = advance(story, a);
   render(true);
 }
@@ -240,8 +326,16 @@ async function showGreen(page, version) {
       mod: './roll.mjs',
       fn: 'exploreRoll',
     },
+    4: {
+      name: 'dawn',
+      posKey: 'dawnPosition',
+      label: 'Normandy dawn crossroads',
+      mod: './dawn.mjs',
+      fn: 'exploreDawn',
+    },
   };
-  const cfg = modes[s.chapter];
+  const cfg = s.chapter === 4 && s.node === 'complete' ? null : modes[s.chapter];
+  const vs = viewState();
   if (!cfg || unavailable) {
     world?.destroy();
     world = null;
@@ -255,7 +349,7 @@ async function showGreen(page, version) {
   }
   if (world && worldChapter === s.chapter) {
     audio.setScene(cfg.name);
-    world.update(s, page, s[cfg.posKey]);
+    world.update(vs, page, s[cfg.posKey]);
     return;
   }
   function fallback() {
@@ -290,11 +384,12 @@ async function showGreen(page, version) {
         save(s);
       },
       collectDispatch: handleCollectDispatch,
+      onPhoto: handleFieldPhoto,
       audio,
       onLost: fallback,
     });
     worldChapter = s.chapter;
-    world.update(s, page, s[cfg.posKey]);
+    world.update(vs, page, s[cfg.posKey]);
     renderFallbackDispatchStrip();
   } catch (error) {
     if (version === revision) {
@@ -306,18 +401,14 @@ async function showGreen(page, version) {
 
 function render(focus = false) {
   const version = ++revision;
-  const finished = s.chapter === 4;
-  if (finished) s = recordCompletedBranch(s);
-  const page = finished
-    ? {
-        place: 'All present.',
-        body: `Ellis. Bell. Lane. Three names in chalk, three voices in the room. ${s.companion || 'Ellis'} folds the roll and slips it into your hand. This time, nobody has to guess who made it.`,
-        objective: 'The morning roll is complete.',
-        art: roll({ ...s, node: 'complete' }).art,
-        actions: [],
-      }
-    : chapters[s.chapter](s);
-  el('chapter').textContent = names[s.chapter];
+  const inCh4 = s.chapter === 4;
+  const dispatchDone = inCh4 && s.node === 'complete';
+  if (inCh4) s = recordCompletedBranch(s);
+  const vs = viewState();
+  const page = chapters[s.chapter](vs);
+  el('chapter').textContent = dispatchDone
+    ? 'Epilogue · The morning roll'
+    : names[s.chapter];
   el('place').textContent = page.place;
   el('body').textContent = page.body;
   el('objective').textContent = page.objective;
@@ -352,13 +443,12 @@ function render(focus = false) {
   }
   const postcardSec = el('postcardSection');
   if (postcardSec) {
-    postcardSec.hidden = !finished;
-    if (finished) {
-      const canvas = el('dispatchPostcard');
-      if (canvas) renderFrontlinePostcard(canvas, s);
+    postcardSec.hidden = !dispatchDone;
+    if (dispatchDone) {
+      syncPostcardCanvas();
     }
   }
-  if (finished) {
+  if (dispatchDone) {
     button('Return to the landing menu', () => location.assign('../index.html'));
     button('Walk the inland chapters again', () => {
       s = fresh(s);

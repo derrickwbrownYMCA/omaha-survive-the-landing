@@ -4,7 +4,15 @@ import rally from '../campaign/rally.mjs';
 import chapter1 from '../campaign/ch1.mjs';
 import chapter2 from '../campaign/ch2.mjs';
 import chapter3 from '../campaign/ch3.mjs';
+import chapter4, { getBranchDialogue } from '../campaign/ch4.mjs';
 import { advance, fresh } from '../campaign/state.mjs';
+import {
+  BEACH_RUN_KEY,
+  parseBeachRun,
+  loadBeachRun,
+  formatBeachRunDialogue,
+  formatBeachRunSummary,
+} from '../campaign/beach-continuity.mjs';
 import {
   DISPATCHES,
   allBranches,
@@ -238,4 +246,135 @@ test('campaign audio engine shares omahaMute and omahaVolume localStorage prefer
     if (prevStorage === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = prevStorage;
   }
+});
+
+test('omaha.beachRun.v1 parser handles valid, partial, missing, and malformed payloads safely', () => {
+  assert.equal(parseBeachRun(null), null);
+  assert.equal(parseBeachRun(''), null);
+  assert.equal(parseBeachRun('{not-valid-json'), null);
+  assert.equal(parseBeachRun('[]'), null);
+  assert.equal(parseBeachRun('{}'), null);
+
+  const full = parseBeachRun(
+    JSON.stringify({
+      weapon: 'garand',
+      outcome: 'cleared',
+      survivalSeconds: 134.4,
+      soldiersHelped: 3,
+      tookHeavyFire: true,
+      completedAt: '2026-06-06T07:15:00Z',
+    }),
+  );
+  assert.equal(full.weapon, 'garand');
+  assert.equal(full.weaponLabel, 'M1 Garand');
+  assert.equal(full.outcome, 'cleared');
+  assert.equal(full.survivalSeconds, 134);
+  assert.equal(full.soldiersHelped, 3);
+  assert.equal(full.tookHeavyFire, true);
+
+  const partial = parseBeachRun({ weapon: 'bar', soldiersHelped: 0 });
+  assert.equal(partial.weaponLabel, 'BAR');
+  assert.equal(partial.soldiersHelped, 0);
+  assert.equal(partial.survivalSeconds, null);
+  assert.equal(partial.tookHeavyFire, null);
+
+  const store = new Map([[BEACH_RUN_KEY, '{corrupt']]);
+  const prevStorage = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+  };
+  try {
+    assert.equal(loadBeachRun(), null, 'malformed localStorage entry returns null');
+    store.set(
+      BEACH_RUN_KEY,
+      JSON.stringify({ weapon: 'thompson', soldiersHelped: 1, survivalSeconds: 95 }),
+    );
+    const loaded = loadBeachRun();
+    assert.equal(loaded.weaponLabel, 'Thompson');
+    assert.equal(loaded.soldiersHelped, 1);
+  } finally {
+    if (prevStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = prevStorage;
+  }
+});
+
+test('Beach-to-Bluff continuity enriches Chapter 1 companion dialogue and Chapter 4 summary gracefully', () => {
+  const beachRun = parseBeachRun({
+    weapon: 'carbine',
+    outcome: 'cleared',
+    survivalSeconds: 128,
+    soldiersHelped: 2,
+    tookHeavyFire: true,
+  });
+
+  const farmWithBeach = chapter1({ chapter: 1, node: 'farm', companion: 'Ellis', beachRun });
+  assert.match(farmWithBeach.body, /M1 Carbine/);
+  assert.match(farmWithBeach.body, /pulled 2 men off the sand/);
+
+  const churchWithBeach = chapter1({ chapter: 1, node: 'church', companion: 'Bell', beachRun });
+  assert.match(churchWithBeach.body, /M1 Carbine/);
+  assert.match(churchWithBeach.body, /under heavy fire/);
+
+  const farmNoBeach = chapter1({ chapter: 1, node: 'farm', companion: 'Ellis' });
+  assert.doesNotMatch(farmNoBeach.body, /M1 Carbine/);
+  assert.equal(formatBeachRunDialogue(null, 'Ellis'), '');
+
+  const summary = formatBeachRunSummary(beachRun);
+  assert.match(summary, /M1 Carbine/);
+  assert.match(summary, /2 soldiers pulled off the sand/);
+  assert.match(summary, /2m 08s/);
+
+  const ch4Complete = chapter4({
+    chapter: 4,
+    node: 'complete',
+    helped: true,
+    companion: 'Ellis',
+    route: 'together',
+    rollEntry: 'orchard',
+    beachRun,
+  });
+  assert.match(ch4Complete.body, /M1 Carbine/);
+  assert.match(ch4Complete.body, /2 soldiers pulled off the sand/);
+});
+
+test('Chapter 4 state graph is finite and all 16 branches produce distinct squad dialogue', () => {
+  const signatures = new Set();
+  for (const helped of [false, true]) {
+    for (const companion of ['Ellis', 'Bell']) {
+      for (const route of ['together', 'split']) {
+        for (const rollEntry of ['orchard', 'roll']) {
+          let state = {
+            ...fresh(),
+            chapter: 4,
+            node: 'start',
+            helped,
+            companion,
+            route,
+            rollEntry,
+          };
+          const startView = chapter4(state);
+          assert.equal(startView.place, 'The dawn crossroads');
+          assert.ok(startView.art.includes('<svg') || /<rect|<path/i.test(startView.art));
+
+          const eLine = getBranchDialogue(state, 'Ellis');
+          const bLine = getBranchDialogue(state, 'Bell');
+          const lLine = getBranchDialogue(state, 'Lane');
+          signatures.add(`${eLine}||${bLine}||${lLine}`);
+
+          state = choose(chapter4, state, 'ellis', 'ch4 speak with Ellis');
+          assert.equal(state.dawnSpoke?.Ellis, true);
+          state = choose(chapter4, state, 'bell', 'ch4 speak with Bell');
+          assert.equal(state.dawnSpoke?.Bell, true);
+          state = choose(chapter4, state, 'lane', 'ch4 speak with Lane');
+          assert.equal(state.dawnSpoke?.Lane, true);
+          state = choose(chapter4, state, 'complete', 'ch4 move out completes dispatch');
+          assert.equal(state.chapter, 4);
+          assert.equal(state.node, 'complete');
+          assert.equal(chapter4(state).place, 'All present.');
+        }
+      }
+    }
+  }
+  assert.equal(signatures.size, 16, 'all 16 branch combinations yield distinct Chapter 4 squad dialogue');
 });

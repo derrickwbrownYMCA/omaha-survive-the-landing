@@ -70,8 +70,22 @@ try {
   }
   async function place(t, expected) { await assert.doesNotReject(t.page.getByRole('heading', { name: expected }).waitFor()); }
   async function snap(t, filename) { await t.page.screenshot({ path: join(output, filename), fullPage: true, timeout: 60000 }); }
-  // Desktop: both prologue choices, village visit order, checkpoint reload, and together route.
+  // Desktop: seed omaha.beachRun.v1 for Beach-to-Bluff continuity, then walk Prologue through playable 3D Chapter 4.
   let t = await context('desktop');
+  await t.page.evaluate(() => {
+    localStorage.setItem(
+      'omaha.beachRun.v1',
+      JSON.stringify({
+        weapon: 'garand',
+        outcome: 'cleared',
+        survivalSeconds: 134,
+        soldiersHelped: 2,
+        tookHeavyFire: true,
+        completedAt: '2026-06-06T07:12:00Z',
+      }),
+    );
+  });
+  await t.page.reload({ waitUntil: 'networkidle' });
   await place(t, 'The white pennant');
   await snap(t, 'desktop-prologue.png');
   assert.equal(await t.page.locator('#actions button').count(), 2, 'prologue offers help and skip choices');
@@ -125,7 +139,10 @@ try {
   await t.page.keyboard.press('KeyE');await place(t,'Alder Hollow · Village green');
   await action(t, 'Visit the church'); await place(t, 'Alder Hollow · Hill lane');
   await t.page.reload({ waitUntil: 'networkidle' }); await place(t, 'Alder Hollow · Hill lane');
-  assert.match(await t.page.locator('#body').innerText(), /Bell waits beside the church gate/);
+  const churchText = await t.page.locator('#body').innerText();
+  assert.match(churchText, /Bell waits beside the church gate/);
+  assert.match(churchText, /M1 Garand/, 'Chapter 1 companion dialogue reflects beach weapon');
+  assert.match(churchText, /pulled 2 men off the sand/, 'Chapter 1 companion dialogue reflects soldiers helped on the beach');
   await snap(t, 'desktop-village-checkpoint.png');
   await action(t, 'Head for the village green'); await place(t, 'Alder Hollow · The old crossing road');
   await action(t, 'Continue the journey'); await place(t, 'The flooded lane');
@@ -194,19 +211,60 @@ try {
   }
   await action(t, 'Close the completed roll call'); await place(t, 'The schoolhouse');
   await t.page.screenshot({ path: join(output, 'desktop-roll-complete.png'), timeout: 60000 });
-  await action(t, 'Continue'); await place(t, 'All present.');
+  await action(t, 'Continue'); await place(t, 'The dawn crossroads');
+  // Chapter 4 (Dawn Departure) 3D scene: verify rigged squad, walk checkpoint reload, squad dialogue, and Field Camera snapshot.
+  const dawnField = t.page.locator('#green[data-mode="dawn"][data-squad="rigged"][data-companion="Bell"][data-route="together"]');
+  await dawnField.waitFor({ timeout: 60000 });
+  assert.equal(await dawnField.getAttribute('data-beach-weapon'), 'garand');
+  await t.page.screenshot({ path: join(output, 'desktop-dawn-entry.png'), timeout: 60000 });
+  await t.page.keyboard.down('KeyW');
+  try {
+    await t.page.waitForFunction(() => {
+      const pos = document.querySelector('#green')?.getAttribute('data-position');
+      return pos && Number(pos.split(',')[1]) < 2.8;
+    }, { timeout: 60000 });
+  } finally {
+    await t.page.keyboard.up('KeyW');
+  }
+  await t.page.waitForFunction(() => JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).dawnPosition?.z < 2.8);
+  const dawnWalked = await dawnField.getAttribute('data-position');
+  await t.page.reload({ waitUntil: 'networkidle' });
+  await dawnField.waitFor({ timeout: 60000 });
+  assert.equal(await dawnField.getAttribute('data-position'), dawnWalked, 'Chapter 4 free-walk position resumes');
+
+  // Speak with Ellis in Chapter 4 and verify branch-specific dialogue persists.
+  await action(t, 'Speak with Ellis by the stone wall');
+  await place(t, 'The stone wall · Ellis');
+  assert.match(await t.page.locator('#body').innerText(), /M1 Garand/);
+  assert.equal(await dawnField.getAttribute('data-spoke'), 'Ellis');
+
+  // Capture a live 3D Field Camera snapshot using the Field Camera button and verify it is non-blank.
+  const cameraBtn = dawnField.locator('.field-camera-btn');
+  await cameraBtn.waitFor({ state: 'visible' });
+  await cameraBtn.click();
+  await t.page.waitForFunction(() => document.querySelector('#green')?.getAttribute('data-photo-captured') === 'true', { timeout: 15000 });
+  const savedPhoto = await t.page.evaluate(() => JSON.parse(localStorage.getItem('omaha.fieldPhoto.v1') || 'null'));
+  assert.ok(savedPhoto && savedPhoto.dataUrl?.startsWith('data:image/jpeg;base64,') && savedPhoto.dataUrl.length > 4000, 'Field Camera saves non-blank sepia JPEG snapshot');
+  await t.page.screenshot({ path: join(output, 'desktop-dawn-camera.png'), timeout: 60000 });
+
+  // Complete Dispatch ("Move Out · Complete Dispatch") and verify Frontline Dispatch postcard embeds the Field Camera photo.
+  await action(t, 'Move Out · Complete Dispatch');
+  await place(t, 'All present.');
   await t.page.locator('#green').waitFor({ state: 'hidden' });
-  // Verify Chapter 4 Frontline Dispatch postcard preview + download and branch persistence.
+  assert.match(await t.page.locator('#body').innerText(), /M1 Garand/);
   const postcardCanvas = t.page.locator('#dispatchPostcard');
   await postcardCanvas.waitFor({ state: 'visible' });
+  await t.page.waitForFunction(() => document.querySelector('#dispatchPostcard')?.dataset.artMode === 'photo', { timeout: 15000 });
   const postcardDims = await postcardCanvas.evaluate((c) => ({
     w: c.width,
     h: c.height,
     nonEmpty: c.toDataURL('image/png').length > 5000,
+    artMode: c.dataset.artMode,
   }));
   assert.equal(postcardDims.w, 1200);
   assert.equal(postcardDims.h, 760);
   assert.equal(postcardDims.nonEmpty, true, 'Frontline Dispatch postcard renders non-empty PNG');
+  assert.equal(postcardDims.artMode, 'photo', 'Frontline Dispatch postcard embeds live Field Camera photo');
   const [download] = await Promise.all([
     t.page.waitForEvent('download'),
     t.page.locator('#downloadPostcard').click(),
@@ -299,7 +357,7 @@ try {
   await snap(t, 'mobile-landing-resume.png');
   await t.ctx.close();
 
-  // Fallback: verify SVG field-book fallback works cleanly on Chapter 3 when WebGL is unavailable.
+  // Fallback: verify SVG field-book fallback works cleanly on Chapters 3 & 4 when WebGL is unavailable.
   t = await context('fallback', false, { disableWebGL: true, noVideo: true });
   await t.page.evaluate(() => {
     localStorage.setItem('omaha.fieldbook.v1', JSON.stringify({ chapter: 3, node: 'start', helped: true, companion: 'Bell', route: 'together' }));
@@ -316,7 +374,24 @@ try {
   await t.page.waitForFunction(() => (JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).dispatches || []).includes('ch3-roster'));
   await action(t, 'Follow the orchard path and call Lane’s name');
   await place(t, 'The orchard path');
+  // Verify Chapter 4 2D SVG fallback and procedural postcard fallback without WebGL.
+  await t.page.evaluate(() => {
+    localStorage.setItem('omaha.fieldbook.v1', JSON.stringify({ chapter: 4, node: 'start', helped: true, companion: 'Ellis', route: 'split', rollEntry: 'orchard' }));
+  });
+  await t.page.reload({ waitUntil: 'networkidle' });
+  await place(t, 'The dawn crossroads');
+  await t.page.locator('#green').waitFor({ state: 'hidden' });
+  assert.match(await t.page.locator('#plateNo').innerText(), /3D unavailable/);
+  assert.ok(await t.page.locator('#art').isVisible(), 'Chapter 4 SVG field sketch is visible in fallback');
+  await action(t, 'Speak with Lane at the signpost');
+  await place(t, 'The crossroads signpost · Lane');
+  await action(t, 'Move Out · Complete Dispatch');
+  await place(t, 'All present.');
+  const fallbackPostcard = t.page.locator('#dispatchPostcard');
+  await fallbackPostcard.waitFor({ state: 'visible' });
+  assert.equal(await fallbackPostcard.getAttribute('data-art-mode'), 'procedural', 'WebGL-disabled fallback uses procedural postcard illustration');
+  await snap(t, 'fallback-dawn-complete.png');
   await t.ctx.close();
 
-  console.log(JSON.stringify({ source: campaignURL.href, mode: live ? 'live (no fixture substitutions)' : `checkout fixture: ${subject}`, screenshots: ['desktop-prologue.png', 'desktop-village-entry.png', 'desktop-dispatch-radio.png', 'desktop-fieldbook-index.png', 'touch-village-walk.png', 'desktop-village-checkpoint.png', 'desktop-road-entry.png', 'desktop-road-ridge.png', 'desktop-together-route.png', 'desktop-roll-entry.png', 'desktop-roll-orchard.png', 'desktop-rollcall-ellis.png', 'desktop-rollcall-bell.png', 'desktop-rollcall-lane.png', 'desktop-roll-complete.png', 'touch-road-split.png', 'mobile-split-rendezvous.png', 'touch-road-signal.png', 'touch-roll-walk.png', 'mobile-reloaded-rollcall.png', 'mobile-landing-resume.png', 'desktop-frontline-postcard.png', 'desktop-all-present.png'].map(name => join(output, name)) }, null, 2));
+  console.log(JSON.stringify({ source: campaignURL.href, mode: live ? 'live (no fixture substitutions)' : `checkout fixture: ${subject}`, screenshots: ['desktop-prologue.png', 'desktop-village-entry.png', 'desktop-dispatch-radio.png', 'desktop-fieldbook-index.png', 'touch-village-walk.png', 'desktop-village-checkpoint.png', 'desktop-road-entry.png', 'desktop-road-ridge.png', 'desktop-together-route.png', 'desktop-roll-entry.png', 'desktop-roll-orchard.png', 'desktop-rollcall-ellis.png', 'desktop-rollcall-bell.png', 'desktop-rollcall-lane.png', 'desktop-roll-complete.png', 'desktop-dawn-entry.png', 'desktop-dawn-camera.png', 'touch-road-split.png', 'mobile-split-rendezvous.png', 'touch-road-signal.png', 'touch-roll-walk.png', 'mobile-reloaded-rollcall.png', 'mobile-landing-resume.png', 'desktop-frontline-postcard.png', 'desktop-all-present.png', 'fallback-dawn-complete.png'].map(name => join(output, name)) }, null, 2));
 } finally { await browser.close(); }
