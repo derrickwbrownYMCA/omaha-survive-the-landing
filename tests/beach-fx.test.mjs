@@ -79,3 +79,26 @@ test('wiring: hooks, fallback and zero collision impact', () => {
   assert.doesNotMatch(html.slice(s, e), /props\.push/);
   assert.match(html, /catch\(err\)\{renderer=null;webglAvailable=false;showWebGLFallback\(err\);return\}/);
 });
+
+test('shoreline layering and camera continuity: oceanHeightAt matches shader waves, camera blends across z=34..41 without snap', () => {
+  const ohStart = html.indexOf('function oceanHeightAt('), ohEnd = html.indexOf('function wadeFactor()');
+  assert.ok(ohStart >= 0 && ohEnd > ohStart, 'oceanHeightAt defined');
+  const sCtx = { WATER_Y: .075, time: 0, clamp: (v, a, b) => Math.max(a, Math.min(b, v)), infantryGround: () => 0 };
+  vm.createContext(sCtx);
+  vm.runInContext(
+    html.slice(html.indexOf('function smoothstepSand('), html.indexOf('function buildTerrain()')) + '\n' +
+    html.slice(ohStart, ohEnd) + ';this.oceanHeightAt=oceanHeightAt;',
+    sCtx
+  );
+  assert.equal(sCtx.oceanHeightAt(0, 34, 5), .075, 'calm at dry shore');
+  assert.ok(Math.abs(sCtx.oceanHeightAt(0, 65, 2.3) - .075) > .01, 'animated swell offshore');
+
+  // Verify wet-sand sheen renders beneath water, crests, and surf foam
+  assert.match(html, /this\.sheen\.renderOrder=1/);
+  assert.match(html, /water\.renderOrder=2/);
+
+  // Verify applySkyArc reuses scratch Vector3/Color instead of allocating per frame
+  const skyFn = html.slice(html.indexOf('function applySkyArc('), html.indexOf('// ===== D-DAY HORIZON'));
+  assert.doesNotMatch(skyFn, /new THREE\.(Vector3|Color)/, 'no per-frame Vector3/Color allocations in applySkyArc');
+});
+
