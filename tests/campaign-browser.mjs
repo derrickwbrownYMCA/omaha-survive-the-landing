@@ -289,8 +289,9 @@ try {
   const pad=await mobileField.locator('.stick').boundingBox();assert.ok(pad);
   const cdp=await t.ctx.newCDPSession(t.page),tx=pad.x+pad.width/2,ty=pad.y+pad.height/2;
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:tx,y:ty}]});
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:tx,y:ty-30}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:tx,y:ty-20}]});
   try{await t.page.getByRole('button',{name:'Interact · Investigate the old pump'}).waitFor({timeout:60000})}finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
+  await t.page.getByRole('button',{name:'Interact · Investigate the old pump'}).waitFor({state:'visible',timeout:15000});
   await t.page.screenshot({path:join(output,'touch-village-walk.png'),timeout:60000});await action(t,'Interact · Investigate the old pump');await place(t,'Alder Hollow · Village green');await action(t,'Visit the farmhouse'); await place(t, 'Alder Hollow · North fields');
   await action(t, 'Check the church on the way'); await place(t, 'Alder Hollow · Hill lane');
   await action(t, 'Leave the village'); await place(t, 'Alder Hollow · The old crossing road');
