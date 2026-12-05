@@ -55,6 +55,7 @@ jobs:
           if [[ "$SOURCE" = head && "$SCREEN" = desktop ]]; then
             node --test harness/tests/*.test.mjs
             GAME_URL="${GAME_URL%/}/campaign/" OUTPUT="$OUTPUT/campaign" node harness/tests/campaign-browser.mjs
+            OUTPUT="$OUTPUT/arc-route" node harness/tests/arc-route.mjs
           fi
           node harness/tests/visual.mjs
           if [[ "$SOURCE" = pages ]]; then

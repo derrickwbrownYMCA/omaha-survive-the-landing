@@ -82,7 +82,16 @@ Use TEST AUDIO if sound isn't playing. Chrome requires a user click to start aud
 
 The game depends on Three.js from an external CDN.
 
+## Draw Ascent and tactical tools
+The Bangalore breach is now the midpoint of the mission. Once the wire blows, a winding **draw** opens in the bluff behind the gap. It is cut into the sand and the bluff face, lined with sandbag cover, and guarded by two sandbagged MG42 nests. Each nest falls to three rounds on its gunner, to a man on top of it, or to being taken from behind. The draw levels out on the crest. From there you can look back over the smoke, the landing craft and the surf, while a cliffside **casemate** shells the beach below. Stay out of its slit's field of fire, work round to its flank or rear, and grenade it (G) to win.
+- **Smoke (X, or SMOKE on touch):** you start with 2 and can carry up to 3. You get one back for a rescued squadmate and one for a cleared nest. The canister blooms into a screen. Any MG42 sight line through it is blinded: the gun drops its lock and its rounds rarely hit. The squad uses a fresh screen to push.
+- **Crouch-peek and sprint-to-dive:** press C while sprinting to dive forward onto the sand. Crouch and aim beside cover to rise over sandbags, the seawall or a crater, or to lean round a hedgehog. Peeking exposes you (cover counts for less).
+- **Squadmate rescue:** up to three times a run, once each on the beach, at the wall and in the draw, a named squadmate goes down under fire. A red cross marks him and the HUD counts down his bleed-out timer. Reach him and press E or HELP, then hold still to patch him up. If you move, dive or get knocked down, the patch stops.
+- The rules live in `tactics.mjs`, which has no DOM or THREE dependencies. Every quality tier uses identical gameplay rules; only the smoke and fire sprite budgets change (8 to 24 puffs per cloud). All sandbags are one instanced draw call.
+- Tests: `tests/tactics.test.mjs` covers smoke blinding, dive and peek state transitions, rescue and draw/objective progression. `tests/arc-route.mjs` plays the whole arc in Chromium and saves screenshots. CI runs it on the head build.
+
 ## Testing status
+- Draw Ascent: `node --test tests/*.test.mjs` passes. `tests/arc-route.mjs` played smoke, dive, peek, rescue, breach, both nests, the overlook and the casemate to the end screen in headless Chromium (SwiftShader). `visual.mjs` and `wall-route.mjs` pass on desktop and touch. Not verified: feel on a real GPU or phone, and audio by ear.
 - v3.8 was syntax-checked and run in a browser through a scripted test hook (`window.__omaha`). A scripted run completed the whole sequence: reached the wall and was stopped by it, suppressed the gun, the wire blew after 17 s of covering fire, climbed through the gap, threw the grenade, got the end screen, and restarted with the wall and wire restored.
 - The crossing difficulty from v3.7 is unchanged (scripted cover-using bot reached the wall 3 times in 8).
 - v4.2 was syntax-checked, viewed in still screenshots (boat, surf, beach, seawall) and run once by script from boat to silenced bunker with no errors. Not verified: how the soldiers look in motion, and frame rate with sixty of them (each is about 14,800 triangles).

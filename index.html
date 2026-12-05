@@ -9,7 +9,7 @@
 </style></head><body>
 <div id="render"></div><div id="grain"></div><div id="underwater"></div><div id="ammo"></div><div id="tmark"></div><div id="sights"><svg viewBox="-100 -100 200 200"><circle r="80" fill="none" stroke="#0a0b0b" stroke-width="28" opacity=".66" style="filter:blur(2.5px)"/><path d="M-17 62 Q-22 22 -11 7" stroke="#101010" stroke-width="4.5" fill="none"/><path d="M17 62 Q22 22 11 7" stroke="#101010" stroke-width="4.5" fill="none"/><rect x="-2.3" y="0" width="4.6" height="62" fill="#101010"/><rect x="-24" y="60" width="48" height="60" fill="#101010"/></svg></div><div id="aerialNote">AERIAL VIEW · GAME FROZEN<br>The yellow ring is you. Dark crosses are steel obstacles. The bluffs are at the top.<br>Press V or the button to go back.</div><div id="vignette"></div>
 <div id="hud"><div id="damage"></div><div id="hitDir" aria-hidden="true"><span id="hdTop"></span><span id="hdBottom"></span><span id="hdLeft"></span><span id="hdRight"></span></div><div id="hitmark"></div><div id="fpsx"></div><div id="top"><div><div class="logo">OMAHA <span style="color:#e6be76">/</span> 1944</div><div class="sub" id="hudVersion">SURVIVE THE LANDING · PROTOTYPE 4.5</div></div><div id="right"><div class="section">JUNE 6, 1944</div><div id="clock">06:31:00</div><div id="weather">SECTOR: DOG GREEN</div></div></div><div id="objective"><div class="section">CURRENT OBJECTIVE</div><div id="objectiveText">Hold steady. Your landing craft is approaching shore.</div></div><button id="pause">PAUSE / MENU</button><button id="aerial">AERIAL VIEW (V)</button><div id="message"></div><div id="eventBanner" aria-live="polite"></div><div id="crosshair">·</div><div id="prompt"></div><div id="bottom"><div class="stat"><div class="stathead"><span>STAMINA</span><span id="stamval">100%</span></div><div class="meter"><div id="staminabar" style="width:100%"></div></div><div class="stathead" style="margin-top:13px"><span>HEALTH</span><span id="healthval">100 / 100</span></div><div class="meter"><div id="healthbar" style="width:100%"></div></div><div id="life">STATUS: STABLE</div><div id="injury">INJURIES: NONE</div><div id="suppression">SUPPRESSION: LOW</div><div id="coverdetail">COVER PROTECTION: 0% · EXPOSED</div></div><div id="status"><div id="squadcount">SQUAD NEARBY: 8</div><div id="coverstatus">COVER: EXPOSED</div><div id="distance">DISTANCE TO SEAWALL: 220 M</div><div id="mission">TASK: REACH SHINGLE</div></div></div></div>
-<div id="mobile"><div id="joystick"><div id="stick"></div></div><div class="mobilebuttons"><button id="mobBandage" type="button" hidden>BANDAGE</button><button id="mobSprint">SPRINT</button><button id="mobCrouch">CROUCH</button><button id="mobHelp">HELP</button><button id="mobFire">FIRE</button><button id="mobAim">AIM</button></div></div><div id="looktip">DRAG TO LOOK</div>
+<div id="mobile"><div id="joystick"><div id="stick"></div></div><div class="mobilebuttons"><button id="mobBandage" type="button" hidden>BANDAGE</button><button id="mobSprint">SPRINT</button><button id="mobCrouch">CROUCH</button><button id="mobSmoke" type="button">SMOKE 2</button><button id="mobHelp">HELP</button><button id="mobFire">FIRE</button><button id="mobAim">AIM</button></div></div><div id="looktip">DRAG TO LOOK</div>
 <div id="cine"><div class="bar t"></div><div class="bar b"></div><div id="cineCap"><div id="cineCap1"></div><div id="cineCap2"></div></div><div id="cineSub"></div><button id="cineSkip" type="button">SKIP INTRO ›<small>SPACE / ENTER</small></button><div id="cineFade"></div></div>
 <div id="overlay"><div class="panel"><div class="eyebrow" id="overlayeyebrow">JUNE 6, 1944 · EASY RED / DOG GREEN</div><div class="title" id="overlaytitle">OMAHA<span>.</span><br>THE LANDING</div><div class="tagline" id="overlaybody">You're not here to win the war. You're trying to survive the landing. The battlefield will keep moving even if you don't.</div><div id="webglBanner" role="alert" hidden><strong>3D WEBGL UNAVAILABLE</strong><p>This browser or device could not start WebGL for the 3D beach landing. Use <b>START AT THE BLUFF</b> below to play the 2D inland campaign instead.</p></div><div class="hero-actions"><button class="play play-hero" id="instantDrop" type="button">JUMP INTO THE SURF<span>HIGGINS BOAT RAMP DROP · INSTANT PLAY</span></button><button class="play play-sec" id="start" type="button">PLAY FULL INTRO</button><a class="play play-inland-win" id="continueInland" href="campaign/#rally" hidden>CONTINUE INLAND TO THE BLUFF ›</a><button class="play play-dispatch" id="downloadDispatch" type="button" hidden>DOWNLOAD DISPATCH CARD</button></div><div class="loadout-head"><div class="gunhead">WEAPON &amp; CAMERA</div><div id="camPicker" role="group" aria-label="Camera View"><span>CAMERA</span><button type="button" class="cam-opt sel" data-cam="first" aria-pressed="true">1ST PERSON</button><button type="button" class="cam-opt" data-cam="third" aria-pressed="false">3RD PERSON</button></div></div><div id="guns"><button type="button" class="gun" data-g="garand"><svg viewBox="0 0 240 64" aria-hidden="true"><path fill="#7a5433" d="M6 30 L60 24 L150 24 L150 34 L70 36 L40 45 L8 47 Z"/><rect fill="#23262a" x="150" y="25" width="72" height="4"/><rect fill="#23262a" x="146" y="30" width="60" height="3"/><rect fill="#23262a" x="70" y="20" width="42" height="5"/><rect fill="#23262a" x="216" y="20" width="3" height="5"/><path d="M78 36 q9 9 18 0" stroke="#23262a" stroke-width="2" fill="none"/></svg><b>M1 GARAND</b><span>Standard rifle. 8-round clip, one shot per pull. Hits hardest at long range.</span></button><button type="button" class="gun" data-g="carbine"><svg viewBox="0 0 240 64" aria-hidden="true"><path fill="#7a5433" d="M26 32 L70 26 L134 26 L134 34 L78 36 L52 45 L28 47 Z"/><rect fill="#23262a" x="134" y="27" width="58" height="3.5"/><rect fill="#23262a" x="78" y="22" width="32" height="5"/><rect fill="#23262a" x="96" y="36" width="8" height="15"/><rect fill="#23262a" x="186" y="22" width="3" height="5"/><path d="M82 36 q7 8 13 0" stroke="#23262a" stroke-width="2" fill="none"/></svg><b>M1 CARBINE</b><span>Light and quick. 15-round magazine, one shot per pull. Less punch.</span></button><button type="button" class="gun" data-g="bar"><svg viewBox="0 0 240 64" aria-hidden="true"><path fill="#7a5433" d="M6 30 L50 24 L70 24 L70 37 L44 41 L8 45 Z"/><rect fill="#23262a" x="70" y="22" width="48" height="15"/><rect fill="#7a5433" x="118" y="25" width="38" height="10"/><rect fill="#23262a" x="156" y="28" width="74" height="4"/><rect fill="#23262a" x="228" y="26" width="8" height="8"/><rect fill="#23262a" x="96" y="37" width="12" height="20"/><path d="M214 32 L204 60 M214 32 L224 60" stroke="#23262a" stroke-width="2.5" fill="none"/></svg><b>BAR</b><span>Automatic rifle. 20-round magazine, hold to fire. Heavy: you move slower.</span></button><button type="button" class="gun" data-g="thompson"><svg viewBox="0 0 240 64" aria-hidden="true"><path fill="#7a5433" d="M24 28 L64 26 L64 36 L32 47 L24 45 Z"/><rect fill="#23262a" x="64" y="22" width="64" height="12"/><path fill="#7a5433" d="M72 34 L83 34 L79 53 L68 53 Z"/><rect fill="#23262a" x="98" y="34" width="9" height="27"/><rect fill="#7a5433" x="128" y="30" width="30" height="8"/><rect fill="#23262a" x="128" y="25" width="60" height="5"/><rect fill="#23262a" x="188" y="23" width="9" height="9"/></svg><b>THOMPSON</b><span>Submachine gun. 30-round magazine, hold to fire. Short range only.</span></button></div><div id="menuSettings" aria-label="Audio and Graphics Settings"><div class="ms-head">AUDIO &amp; GRAPHICS</div><div class="ms-row"><div id="soundControls"><button id="mute" type="button" aria-label="Mute audio">SOUND ON</button><input id="volume" type="range" min="0" max="100" value="55" aria-label="Sound volume"><button id="audioTest" type="button" title="Play a test chime">TEST SOUND</button><span id="audioStatus" role="status" aria-live="polite">NOT STARTED</span></div><div id="qualityControls"><label for="quality">GRAPHICS</label><select id="quality"><option value="low">LOW</option><option value="balanced" selected>BALANCED</option><option value="sharp">SHARP</option><option value="ultra">ULTRA</option></select><span id="perf">-- FPS</span><label title="Adjust quality automatically for smooth gameplay"><input id="adaptive" type="checkbox"> AUTO</label></div></div></div><details id="briefingDetails" class="briefing"><summary>MISSION BRIEFING &amp; CONTROLS</summary><div class="briefing-body"><div class="facts"><div><strong>MISSION</strong><br>Leave the landing craft, cross the exposed beach, and reach the seawall. Cover the engineers while they blow the wire, climb the bluff, and silence the bunker. Stay low, use obstacles for cover, and help someone if you can.</div><div><strong>CONTROLS</strong><br>Full controls are listed below. During the landing press H or Tab (or tap the CONTROLS button) to see them again; the game pauses while they are open.</div></div><button class="play play-sec" id="audioTestMenu" type="button" style="margin-top:12px;padding:10px 14px">TEST AUDIO</button></div></details><div id="serviceRecord" aria-label="Service Record"></div><div class="tiny"><span id="footerVersion">V4.5</span>: Choose your weapon before the landing. Aim with the right mouse button, watch your ammunition, cover the engineers while they blow the wire, climb the bluff, and silence the bunker with a grenade (G). V shows an aerial view. Fictional interactive prototype inspired by the historical Omaha Beach landings. Simplified geography and simulation; not a historically exact reconstruction. Sound and graphics quality can be adjusted here or in the Pause / Menu screen while playing. Auto quality can maintain FPS. Session stats save locally. 100 soldiers total. Rounded, jointed infantry silhouettes. Animated surf, foam, damp sand and shoreline details. Higher settings improve sharpness and lighting but may reduce FPS. Sound starts after clicking Begin Landing. Use TEST SOUND above to check playback; if silent, verify Chrome and system volume settings. Requires an internet connection for the 3D engine.</div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
@@ -27,6 +27,7 @@ labelCheckpoint();addEventListener('pageshow',labelCheckpoint);document.querySel
 import * as THREE from 'three';
 import {tailorUniform} from './field-uniform.mjs';
 import {createCrowdRig} from './crowd-rig.mjs';
+import * as TAC from './tactics.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -59,7 +60,9 @@ function infantryGround(x,z){
  return fx+fz<=1?h.getY(a)*(1-fx-fz)+h.getY(a+1)*fx+h.getY(b)*fz
                  :h.getY(b+1)*(fx+fz-1)+h.getY(a+1)*(1-fz)+h.getY(b)*(1-fx);
 }
-function heightAt(z,x=0){let base;if(z>37){const u=clamp((z-37)/40,0,1);base=-.23-1.1*u*u*(3-2*u)}else if(z>25)base=(37-z)*.007-.23;else if(z>-180)base=.01+Math.sin(z*.055)*.08;else if(z>-220)base=(-180-z)*.16;else base=6.4+(Math.abs(z+220)*.07);return base+beachRelief(x,z)}
+// The draw adds its cut on top of the original sand once the wire is blown (see ARC).
+function heightAt(z,x=0){const h=baseHeight(z,x);return typeof drawLift==='function'?h+drawLift(x,z,h):h}
+function baseHeight(z,x=0){let base;if(z>37){const u=clamp((z-37)/40,0,1);base=-.23-1.1*u*u*(3-2*u)}else if(z>25)base=(37-z)*.007-.23;else if(z>-180)base=.01+Math.sin(z*.055)*.08;else if(z>-220)base=(-180-z)*.16;else base=6.4+(Math.abs(z+220)*.07);return base+beachRelief(x,z)}
 function showWebGLFallback(){const banner=$('webglBanner');if(banner)banner.hidden=false;const startBtn=$('start');if(startBtn){startBtn.disabled=true;startBtn.setAttribute('aria-disabled','true');startBtn.textContent='BEGIN LANDING (WEBGL UNAVAILABLE)'}const dropBtn=$('instantDrop');if(dropBtn){dropBtn.disabled=true;dropBtn.setAttribute('aria-disabled','true')}const inland=$('inlandLink')||document.querySelector('#overlay a[href="campaign/"]');if(inland)inland.classList.add('webgl-highlight')}
 function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x889aa1);scene.fog=new THREE.FogExp2(0x95a5a8,.00145);camera=new THREE.PerspectiveCamera(77,innerWidth/innerHeight,.09,1500);scene.add(camera);try{renderer=new THREE.WebGLRenderer({antialias:!mobile,powerPreference:'high-performance'})}catch(err){renderer=null;webglAvailable=false;showWebGLFallback(err);return}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,qualityProfiles[qualityMode]?.pixel||1.35));renderer.shadowMap.enabled=!mobile&&qualityProfiles[qualityMode]?.shadow;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.outputColorSpace=THREE.SRGBColorSpace;$('render').appendChild(renderer.domElement);clock=new THREE.Clock();hemiLight=new THREE.HemisphereLight(0xc8d6df,0x5b5745,1.6);scene.add(hemiLight);const sun=new THREE.DirectionalLight(0xffe2b8,2.05);sun.position.set(-180,170,-150);sun.castShadow=!mobile&&qualityProfiles[qualityMode]?.shadow;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-105;sun.shadow.camera.right=105;sun.shadow.camera.top=105;sun.shadow.camera.bottom=-105;sun.shadow.bias=-.00025;sunLight=sun;scene.add(sun);buildSky();buildTerrain();buildScenery();buildBoat();spawnSoldiers();createCrowd();buildAtmosphere();if(typeof HORIZON_SPECTACLE!=='undefined')HORIZON_SPECTACLE.init();BEACH_FX.init();setQuality(qualityMode);player={x:0,z:117,y:2.1,health:100,stamina:100,suppression:0,legInjury:0,bleeding:0,crouched:false,alive:true,assisting:0,step:0};camera.position.set(0,2.8,120);camera.rotation.order='YXZ';window.addEventListener('resize',resize);document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')assist();if(e.code==='KeyR')bandage();if(e.code==='Escape'&&started)pauseGame();if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});document.addEventListener('keyup',e=>keys[e.code]=false);renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&!mobile&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock()});document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&!paused){yaw-=e.movementX*.00225*aimSens;pitch=clamp(pitch-e.movementY*.002*aimSens,-1.35,1.35)}});setupMobile();requestAnimationFrame(animate)}
 function buildSky(){
@@ -158,7 +161,7 @@ function buildTerrain(){
  const cap=1900,stoneGeo=new THREE.DodecahedronGeometry(.5,0),stoneMat=mat(0x8d8b80),stones=new THREE.InstancedMesh(stoneGeo,stoneMat,cap),d=new THREE.Object3D();stones.castShadow=false;stones.receiveShadow=true;
  for(let k=0;k<cap;k++){const x=rand(-520,520),z=rand(-207,31);d.position.set(x,infantryGround(x,z)+.045,z);d.scale.set(rand(.09,.65),rand(.05,.20),rand(.13,.75));d.rotation.set(rand(-.3,.3),rand(0,6.28),rand(-.2,.2));d.updateMatrix();stones.setMatrixAt(k,d.matrix);stones.setColorAt(k,new THREE.Color().setHSL(.12,rand(.04,.14),rand(.25,.49)))}scene.add(stones);
  // A receding bluff: the foot disappears into the beach instead of exposing the end of a slab.
- scene.add(coastalBluff());
+ {const bluff=coastalBluff();bluff.name='coastalBluff';scene.add(bluff)}
  for(let i=0;i<65;i++){let x=rand(-560,560),z=rand(-278,-221);const rock=box(rand(2,11),rand(1,8),rand(2,8),Math.random()>.5?sand:sand2,x,heightAt(z)+rand(-.5,2),z);rock.rotation.y=rand(-.28,.28)}
  for(let i=0;i<75;i++){let x=rand(-500,500),z=rand(-209,-171);const log=box(rand(.4,2.8),rand(.13,.34),rand(.3,1),Math.random()<.5?wood:wet,x,heightAt(z)+.09,z);log.rotation.y=rand(0,6.28)}
 }
@@ -601,10 +604,11 @@ $('audioTest').addEventListener('click',async()=>{
 refreshAudioUI();
 function showMsg(m,sec=3){$('message').textContent=m;$('message').style.opacity='1';messageTimer=sec}function objective(t){$('objectiveText').textContent=t}function openOverlay(title,body,button,eyebrow='OMAHA · SURVIVAL REPORT',mode='pause'){$('overlaytitle').innerHTML=title;$('overlaybody').textContent=body;$('start').textContent=button;$('overlayeyebrow').textContent=eyebrow;const dropBtn=$('instantDrop'),dlBtn=$('downloadDispatch'),inlandWin=$('continueInland');if(dropBtn)dropBtn.hidden=mode!=='title';if(dlBtn)dlBtn.hidden=!(mode==='dead'||mode==='won');if(inlandWin)inlandWin.hidden=mode!=='won';if(typeof syncCamPicker==='function')syncCamPicker();$('overlay').classList.remove('hidden')}function hideOverlay(){$('overlay').classList.add('hidden')}function startGame(){if(!webglAvailable){showWebGLFallback();return}audioStart();if(!started){started=true;paused=false;time=0;hideOverlay();startCinematic();runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false;if(!mobile)renderer.domElement.requestPointerLock?.()}else if(phase==='dead'||phase==='won'){resetRun()}else{paused=false;hideOverlay();if(!mobile)renderer.domElement.requestPointerLock?.()}}function instantDropIn(){if(!webglAvailable){showWebGLFallback();return}audioStart();if(!started){started=true;paused=false;buildCinematic();cineCoxswain();const men=soldiers.filter(s=>s.boat);men.forEach((s,i)=>{s.x=[-2.6,-.92,.92,2.6][i%4]+rand(-.12,.12);s.z=110-5.3+Math.floor(i/4)*1.86+rand(-.15,.15);s.g.position.x=s.x});cine.ext.visible=false;for(const s of cine.ships)s.visible=true;phase='boat';time=9.8;ramp.rotation.x=0;camera.fov=77;camera.updateProjectionMatrix();camera.up.set(0,1,0);boat.rotation.set(0,0,0);move(0);for(const s of soldiers)if(s.boat){s.g.rotation.set(0,Math.PI,0);s.g.position.set(s.x,boat.position.y+1.55,s.z+boat.position.z-110)}renderer.domElement.style.filter='';lastFilter='';hideOverlay();runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false;showMsg('RAMP COMING DOWN — BRACE YOURSELF!',3);objective('Hold steady. The Higgins boat ramp is dropping — move into the surf.');if(!mobile)renderer.domElement.requestPointerLock?.()}else{startGame()}}function pauseGame(){if(!started||phase==='dead'||phase==='won')return;paused=!paused;if(paused){document.exitPointerLock?.();openOverlay('PAUSED<span>.</span>','The battlefield is frozen while paused. Resume when ready.','RESUME LANDING','MISSION PAUSED','pause')}else hideOverlay()}
 function resetRun(){deathCount++;runIndex++;if(typeof GRENADE_ARC!=='undefined')GRENADE_ARC.stop();hitDir.top=hitDir.bottom=hitDir.left=hitDir.right=0;updateHitDir(0);player.x=rand(-140,140);player.z=rand(19,37);player.health=100;player.stamina=100;player.suppression=0;player.legInjury=0;player.bleeding=0;player.alive=true;player.crouched=false;mobileSprint=false;mobileCrouch=false;player.assisting=0;player.step=0;yaw=rand(-.28,.28);pitch=0;phase='beach';paused=false;checkpoint=0;score=0;helped=0;hideOverlay();showMsg('ANOTHER SOLDIER. ANOTHER CHANCE.',4);objective('Cross the open beach. Find cover, then reach the seawall.');runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false;if(!mobile)renderer.domElement.requestPointerLock?.()}
-function killPlayer(){if(!player.alive)return;const run=recordRun(false);player.alive=false;phase='dead';paused=true;document.exitPointerLock?.();openOverlay('FALLEN<span>.</span>',`An infantryman has fallen on Omaha Beach after ${run.timeSec} seconds. You assisted ${helped} soldier${helped===1?'':'s'}. ${statsSummary()} ${contextLine()} The landing goes on. Continue as another soldier.`,'CONTINUE AS ANOTHER SOLDIER','THE LANDING CONTINUES','dead')}function win(){if(phase==='won')return;const run=recordRun(true);phase='won';paused=true;document.exitPointerLock?.();openOverlay('REACHED THE BLUFF<span>.</span>',`You crossed the sand and silenced the bluff bunker after ${run.timeSec} seconds. You assisted ${helped} soldier${helped===1?'':'s'}. ${statsSummary()} Download your 1944 Frontline Dispatch card or continue inland above the seawall.`,'PLAY LANDING AGAIN','OMAHA · BLUFF SECURED','won')}
+function killPlayer(){if(!player.alive)return;const run=recordRun(false);player.alive=false;phase='dead';paused=true;document.exitPointerLock?.();openOverlay('FALLEN<span>.</span>',`An infantryman has fallen on Omaha Beach after ${run.timeSec} seconds. You assisted ${helped} soldier${helped===1?'':'s'}. ${statsSummary()} ${contextLine()} The landing goes on. Continue as another soldier.`,'CONTINUE AS ANOTHER SOLDIER','THE LANDING CONTINUES','dead')}function win(){if(phase==='won')return;const run=recordRun(true);phase='won';paused=true;document.exitPointerLock?.();openOverlay('REACHED THE BLUFF<span>.</span>',`You crossed the sand and silenced the ${A.target&&A.target.arc?'cliffside casemate at the head of the draw':'bluff bunker'} after ${run.timeSec} seconds. You assisted ${helped} soldier${helped===1?'':'s'}. ${statsSummary()} Download your 1944 Frontline Dispatch card or continue inland above the seawall.`,'PLAY LANDING AGAIN','OMAHA · BLUFF SECURED','won')}
 function updateSoldiers(dt){for(const s of soldiers){if(!s.alive)continue;
  if(s.down){if(time>s.down&&Math.hypot(s.x-player.x,s.z-player.z)>40)recycleSoldier(s);else{s.fall=Math.min(1,(s.fall||0)+dt*2.6);s.g.rotation.x=-1.45*s.fall;s.g.position.y=Math.max(infantryGround(s.x,s.z),-.25)+.2*s.fall}continue}
  if(s.boat){if(phase!=='boat'&&time>15){s.boat=false;s.x+=rand(-2,2);s.z=rand(87,101);s.g.position.y=infantryGround(s.x,s.z)}else{s.g.position.y=boat.position.y+1.55;s.g.position.z=s.z+boat.position.z-110;continue}}
+ if(s.arcSquad&&!s.wounded)continue; // the draw squad is moved by ARC
  if(RZ.drive(s,dt))continue; // V4.5 realism: reactions move this man themselves
  if(s.wounded){if(s.aided){s.wounded=false;s.kind='runner';s.speed=rand(.85,1.9);s.aided=false;s.g.rotation.z=0}else{s.g.rotation.z=.75;s.g.position.y=infantryGround(s.x,s.z)-.15;continue}}
  s.life+=dt;
@@ -683,12 +687,12 @@ function coverProtection(){
   best=Math.max(best,amount);
  }
  // Lower profile on bare sand helps a little but doesn't block rifle fire.
- return clamp(best,0,.87);
+ return clamp(best,0,.87)*(typeof ARC!=='undefined'&&ARC.built?ARC.exposure():1);
 }
 function nearCover(){return coverProtection()>.25} 
-function move(dt){if(phase==='boat'){boat.position.z=110+70*Math.pow(clamp(1-time/11.5,0,1),1.6);let bob=Math.sin(time*2.1)*.12+Math.sin(time*.75)*.08;camera.position.set(Math.sin(time*.4)*.15,3.42+bob*.7,boat.position.z+2.8);boat.position.y=.25+bob*.7;camera.rotation.set(-.025,Math.sin(time*.4)*.035,Math.sin(time*1.5)*.012);if(time>7.5&&time<7.6)showMsg('RAMP COMING DOWN — BRACE YOURSELF!',3);if(time>12){ramp.rotation.x=clamp((time-12)*.8,0,Math.PI*.48);if(time>15){phase='beach';player.z=99;player.x=0;yaw=0;pitch=0;objective('Get off the landing craft. Reach the open beach.');showMsg('MOVE! FIND COVER!',3)}}return}if(phase!=='beach')return;let ahead=Number(Boolean(keys.KeyW||keys.ArrowUp))-Number(Boolean(keys.KeyS||keys.ArrowDown))-mobileMove.y;let side=Number(Boolean(keys.KeyD||keys.ArrowRight))-Number(Boolean(keys.KeyA||keys.ArrowLeft))+mobileMove.x;let mag=Math.hypot(ahead,side);if(mag>1){ahead/=mag;side/=mag}let sprint=(keys.ShiftLeft||keys.ShiftRight||mobileSprint)&&player.stamina>6&&!player.crouched&&ahead>0;player.crouched=Boolean(keys.KeyC||mobileCrouch);let speed=(player.crouched?2.1:sprint?8.6:4.15)* (player.health<35?.72:1)*(1-player.legInjury*.5);speed*=wadeFactor()*moveFactor;const supp=player.suppression/100;if(!player.crouched)speed*=1-.3*supp;// Match Three.js camera forward (-sin(yaw), -cos(yaw)) and right (cos(yaw), -sin(yaw)).
-const dx=(-Math.sin(yaw)*ahead+Math.cos(yaw)*side)*speed*dt;const dz=(-Math.cos(yaw)*ahead-Math.sin(yaw)*side)*speed*dt;const prevZ=player.z;player.x=clamp(player.x+dx,-480,480);player.z=clamp(player.z+dz,-238,122);assaultGate(prevZ);if(sprint&&mag>.15)player.stamina=clamp(player.stamina-24*dt,0,100);else player.stamina=clamp(player.stamina+(player.crouched?21:13)*(1-.5*supp)*dt,0,100);player.suppression=clamp(player.suppression-12*dt,0,100);player.step+=mag*speed*dt;const gy=(typeof infantryGround==='function'?infantryGround(player.x,player.z):heightAt(player.z,player.x)),y=gy+(player.crouched?1.05:1.75),bounce=mag>.1?Math.sin(player.step*2.8)*(.032+(sprint?.023:0)):0,wSurf=(typeof oceanHeightAt==='function'?oceanHeightAt(player.x,player.z,time):.075)+.30,surfFloor=wSurf-goingUnder*.36-dunkDepth*1.15,wadeBlend=clamp((player.z-34)/7,0,1),baseY=y+bounce-camDrop,camFloor=baseY+(Math.max(baseY,surfFloor)-baseY)*wadeBlend;camera.position.set(player.x+rand(-shake,shake)*.04,camFloor+rand(-shake,shake)*.03,player.z);camera.rotation.set(pitch+rand(-shake,shake)*.015+Math.sin(time*19.3)*.007*supp*supp,yaw+Math.sin(time*23.7+1)*.007*supp*supp,camRoll,'YXZ');shake*=Math.max(0,1-dt*7);if(player.z<34&&checkpoint===0){checkpoint=1;objective('Cross the exposed sand. Use steel obstacles for cover. Left-click or F fires your rifle; hold the right mouse button (or press Q) to aim down the sights. Rounds on a gun slit make that gun duck.');showMsg('THE OPEN BEACH',3)}if(player.z<-90&&checkpoint===1){checkpoint=2;objective(A.stage>=2?'The gap is already open. Find the smoke at the seawall and pass through.':'Reach the seawall at the base of the bluffs.');showMsg('KEEP MOVING. ALMOST THERE.',3)}const protection=coverProtection();const cover=protection>.25;if(protection>.5)runCoverTime+=dt;if(player.bleeding>0){player.health=Math.max(0,player.health-player.bleeding*.45*dt);if(player.health<=0)killPlayer()}if(impactTimer>0){impactTimer-=dt;if(impactTimer<=0)$('damage').style.opacity='0'}if(typeof updateHitDir==='function')updateHitDir(dt);if(typeof updateCoastalFog==='function')updateCoastalFog(dt);const wounded=nearestWounded();$('prompt').style.opacity=wounded&&wounded.dist<3.4?'1':'0';$('prompt').textContent=wounded&&wounded.dist<3.4?'[ E / HELP ] Assist wounded soldier':'';$('staminabar').style.width=player.stamina+'%';$('stamval').textContent=Math.round(player.stamina)+'%';$('life').textContent=player.health>=75?'STATUS: STABLE':player.health>=35?'STATUS: WOUNDED':'STATUS: CRITICAL';$('injury').textContent=player.legInjury>.12?'LEG INJURY: MOBILITY REDUCED':player.bleeding>.1?(typeof mobile!=='undefined'&&mobile?'BLEEDING: TAP BANDAGE':'BLEEDING: PRESS R TO BANDAGE'):'INJURIES: '+(player.health<75?'MINOR':'NONE');if(typeof mobile!=='undefined'&&mobile&&$('mobBandage'))$('mobBandage').hidden=!(player.alive&&player.bleeding>0);$('suppression').textContent='SUPPRESSION: '+(player.suppression>65?'HEAVY · SLOWED, STAY LOW':player.suppression>30?'MODERATE':'LOW');$('healthval').textContent=Math.round(player.health)+' / 100';$('healthbar').style.width=player.health+'%';$('healthbar').classList.toggle('low',player.health<35);$('coverdetail').textContent='COVER PROTECTION: '+Math.round(protection*100)+'% · '+(protection>.5?'GOOD COVER':protection>.25?'PARTIAL COVER':player.crouched?'LOW PROFILE':'EXPOSED');$('life').style.color=player.health>=75?'#a7c4b6':player.health>=35?'#e6be76':'#fa8170';$('coverstatus').textContent='COVER: '+(protection>.5?'GOOD':protection>.25?'PARTIAL':'EXPOSED')+' ('+Math.round(protection*100)+'%)';$('distance').textContent=A.stage<1?'DISTANCE TO SEAWALL: '+Math.max(0,Math.round(player.z+185))+' M':A.stage===1||A.stage===2?'DISTANCE TO THE GAP: '+Math.round(Math.hypot(player.x-A.gapX,player.z-SEAWALL.z))+' M':'DISTANCE TO BUNKER: '+(A.target?Math.round(Math.hypot(player.x-A.target.x,player.z-A.target.z+3)):0)+' M';$('mission').textContent=A.stage===1?'TASK: COVER THE ENGINEERS':A.stage===2?'TASK: THROUGH THE GAP':A.stage>=3?'TASK: SILENCE THE BUNKER':checkpoint<1?'TASK: LEAVE THE SURF':checkpoint<2?'TASK: REACH THE SHINGLE':'TASK: REACH THE SEAWALL';$('squadcount').textContent='SOLDIERS NEARBY: '+(soldiers.filter(s=>s.alive&&!s.boat&&Math.hypot(s.x-player.x,s.z-player.z)<22).length+crowdAgents.slice(0,crowdActive).filter(s=>Math.hypot(s.x-player.x,s.z-player.z)<22).length)}
-function nearestWounded(){let nearest=null;for(const s of soldiers){if(!s.wounded||s.aided||s.boat)continue;const dist=Math.hypot(s.x-player.x,s.z-player.z);if(!nearest||dist<nearest.dist)nearest={soldier:s,dist}}return nearest}function assist(){if(phase!=='beach'||paused)return;let s=nearestWounded();if(s&&s.dist<3.4){s.soldier.aided=true;helped++;showMsg('YOU HELPED A SOLDIER TO HIS FEET',3);player.suppression=clamp(player.suppression+8,0,100)}}
+function move(dt){if(phase==='boat'){boat.position.z=110+70*Math.pow(clamp(1-time/11.5,0,1),1.6);let bob=Math.sin(time*2.1)*.12+Math.sin(time*.75)*.08;camera.position.set(Math.sin(time*.4)*.15,3.42+bob*.7,boat.position.z+2.8);boat.position.y=.25+bob*.7;camera.rotation.set(-.025,Math.sin(time*.4)*.035,Math.sin(time*1.5)*.012);if(time>7.5&&time<7.6)showMsg('RAMP COMING DOWN — BRACE YOURSELF!',3);if(time>12){ramp.rotation.x=clamp((time-12)*.8,0,Math.PI*.48);if(time>15){phase='beach';player.z=99;player.x=0;yaw=0;pitch=0;objective('Get off the landing craft. Reach the open beach.');showMsg('MOVE! FIND COVER!',3)}}return}if(phase!=='beach')return;let ahead=Number(Boolean(keys.KeyW||keys.ArrowUp))-Number(Boolean(keys.KeyS||keys.ArrowDown))-mobileMove.y;let side=Number(Boolean(keys.KeyD||keys.ArrowRight))-Number(Boolean(keys.KeyA||keys.ArrowLeft))+mobileMove.x;let mag=Math.hypot(ahead,side);if(mag>1){ahead/=mag;side/=mag}let sprint=(keys.ShiftLeft||keys.ShiftRight||mobileSprint)&&player.stamina>6&&!player.crouched&&ahead>0;player.crouched=Boolean(keys.KeyC||mobileCrouch);let st=null;if(typeof ARC!=='undefined'&&ARC.built){st=ARC.stanceTick(dt,sprint,mag>.15,-Math.sin(yaw)*ahead+Math.cos(yaw)*side,-Math.cos(yaw)*ahead-Math.sin(yaw)*side);player.crouched=player.crouched||st.mode!=='stand';if(st.mode!=='stand')sprint=false}let speed=(player.crouched?2.1:sprint?8.6:4.15)* (player.health<35?.72:1)*(1-player.legInjury*.5);speed*=wadeFactor()*moveFactor;if(st)speed*=ARC.speedMul();const supp=player.suppression/100;if(!player.crouched)speed*=1-.3*supp;// Match Three.js camera forward (-sin(yaw), -cos(yaw)) and right (cos(yaw), -sin(yaw)).
+let dx=(-Math.sin(yaw)*ahead+Math.cos(yaw)*side)*speed*dt;let dz=(-Math.cos(yaw)*ahead-Math.sin(yaw)*side)*speed*dt;if(st&&st.mode==='dive'){const d=ARC.diveStep(dt);dx=d.dx;dz=d.dz}const prevZ=player.z;player.x=clamp(player.x+dx,-480,480);player.z=clamp(player.z+dz,st&&ARC.L?ARC.minZ(player.x,player.z+dz):-238,122);assaultGate(prevZ);if(st&&ARC.L)ARC.confine();if(sprint&&mag>.15)player.stamina=clamp(player.stamina-24*dt,0,100);else player.stamina=clamp(player.stamina+(player.crouched?21:13)*(1-.5*supp)*dt,0,100);player.suppression=clamp(player.suppression-12*dt,0,100);player.step+=mag*speed*dt;const gy=(typeof infantryGround==='function'?infantryGround(player.x,player.z):heightAt(player.z,player.x)),y=gy+(st?st.eye:player.crouched?1.05:1.75),bounce=mag>.1?Math.sin(player.step*2.8)*(.032+(sprint?.023:0)):0,wSurf=(typeof oceanHeightAt==='function'?oceanHeightAt(player.x,player.z,time):.075)+.30,surfFloor=wSurf-goingUnder*.36-dunkDepth*1.15,wadeBlend=clamp((player.z-34)/7,0,1),baseY=y+bounce-camDrop,camFloor=baseY+(Math.max(baseY,surfFloor)-baseY)*wadeBlend;const lean=st?st.lean:0;camera.position.set(player.x+Math.cos(yaw)*lean+rand(-shake,shake)*.04,camFloor+rand(-shake,shake)*.03,player.z-Math.sin(yaw)*lean);camera.rotation.set(pitch+rand(-shake,shake)*.015+Math.sin(time*19.3)*.007*supp*supp,yaw+Math.sin(time*23.7+1)*.007*supp*supp,camRoll-lean*.14,'YXZ');shake*=Math.max(0,1-dt*7);if(player.z<34&&checkpoint===0){checkpoint=1;objective('Cross the exposed sand. Use steel obstacles for cover. Left-click or F fires your rifle; hold the right mouse button (or press Q) to aim down the sights. Rounds on a gun slit make that gun duck.');showMsg('THE OPEN BEACH',3)}if(player.z<-90&&checkpoint===1){checkpoint=2;objective(A.stage>=2?'The gap is already open. Find the smoke at the seawall and pass through.':'Reach the seawall at the base of the bluffs.');showMsg('KEEP MOVING. ALMOST THERE.',3)}const protection=coverProtection();const cover=protection>.25;if(protection>.5)runCoverTime+=dt;if(player.bleeding>0){player.health=Math.max(0,player.health-player.bleeding*.45*dt);if(player.health<=0)killPlayer()}if(impactTimer>0){impactTimer-=dt;if(impactTimer<=0)$('damage').style.opacity='0'}if(typeof updateHitDir==='function')updateHitDir(dt);if(typeof updateCoastalFog==='function')updateCoastalFog(dt);const wounded=nearestWounded();$('prompt').style.opacity=wounded&&wounded.dist<3.4?'1':'0';$('prompt').textContent=wounded&&wounded.dist<3.4?'[ E / HELP ] Assist wounded soldier':'';$('staminabar').style.width=player.stamina+'%';$('stamval').textContent=Math.round(player.stamina)+'%';$('life').textContent=player.health>=75?'STATUS: STABLE':player.health>=35?'STATUS: WOUNDED':'STATUS: CRITICAL';$('injury').textContent=player.legInjury>.12?'LEG INJURY: MOBILITY REDUCED':player.bleeding>.1?(typeof mobile!=='undefined'&&mobile?'BLEEDING: TAP BANDAGE':'BLEEDING: PRESS R TO BANDAGE'):'INJURIES: '+(player.health<75?'MINOR':'NONE');if(typeof mobile!=='undefined'&&mobile&&$('mobBandage'))$('mobBandage').hidden=!(player.alive&&player.bleeding>0);$('suppression').textContent='SUPPRESSION: '+(player.suppression>65?'HEAVY · SLOWED, STAY LOW':player.suppression>30?'MODERATE':'LOW');$('healthval').textContent=Math.round(player.health)+' / 100';$('healthbar').style.width=player.health+'%';$('healthbar').classList.toggle('low',player.health<35);$('coverdetail').textContent='COVER PROTECTION: '+Math.round(protection*100)+'% · '+(protection>.5?'GOOD COVER':protection>.25?'PARTIAL COVER':player.crouched?'LOW PROFILE':'EXPOSED');$('life').style.color=player.health>=75?'#a7c4b6':player.health>=35?'#e6be76':'#fa8170';$('coverstatus').textContent='COVER: '+(protection>.5?'GOOD':protection>.25?'PARTIAL':'EXPOSED')+' ('+Math.round(protection*100)+'%)';$('distance').textContent=A.stage<1?'DISTANCE TO SEAWALL: '+Math.max(0,Math.round(player.z+185))+' M':A.stage===1||A.stage===2?'DISTANCE TO THE GAP: '+Math.round(Math.hypot(player.x-A.gapX,player.z-SEAWALL.z))+' M':'DISTANCE TO BUNKER: '+(A.target?Math.round(Math.hypot(player.x-A.target.x,player.z-A.target.z+3)):0)+' M';$('mission').textContent=A.stage===1?'TASK: COVER THE ENGINEERS':A.stage===2?'TASK: THROUGH THE GAP':A.stage>=3?'TASK: SILENCE THE BUNKER':checkpoint<1?'TASK: LEAVE THE SURF':checkpoint<2?'TASK: REACH THE SHINGLE':'TASK: REACH THE SEAWALL';$('squadcount').textContent='SOLDIERS NEARBY: '+(soldiers.filter(s=>s.alive&&!s.boat&&Math.hypot(s.x-player.x,s.z-player.z)<22).length+crowdAgents.slice(0,crowdActive).filter(s=>Math.hypot(s.x-player.x,s.z-player.z)<22).length)}
+function nearestWounded(){let nearest=null;for(const s of soldiers){if(!s.wounded||s.aided||s.boat)continue;const dist=Math.hypot(s.x-player.x,s.z-player.z);if(!nearest||dist<nearest.dist)nearest={soldier:s,dist}}return nearest}function assist(){if(phase!=='beach'||paused)return;if(typeof ARC!=='undefined'&&ARC.assist())return;let s=nearestWounded();if(s&&s.dist<3.4){s.soldier.aided=true;helped++;showMsg('YOU HELPED A SOLDIER TO HIS FEET',3);player.suppression=clamp(player.suppression+8,0,100)}}
 function hud(dt){$('clock').textContent=`06:${String(31+Math.floor(time/60)).padStart(2,'0')}:${String(Math.floor(time%60)).padStart(2,'0')}`;if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)$('message').style.opacity='0'}}function animate(){requestAnimationFrame(animate);let now=performance.now(),dt=Math.min((now-prevFrame)/1000,.05);prevFrame=now;sfxLoops();if(started&&!paused&&!aerial&&phase==='cinematic'){updateCinematic(dt);hud(dt)}else if(started&&!paused&&!aerial){time+=dt;move(dt);if(!paused){updateSoldiers(dt);updateCrowd(dt);updateBattle(dt);projectile(dt);updateGuns(dt);updateV35(dt);updateAssault(dt);updateModels(dt);soundTick(dt);hud(dt)}}if(skyDome)skyDome.position.copy(camera.position);if(typeof HORIZON_SPECTACLE!=='undefined'&&!aerial)HORIZON_SPECTACLE.update(dt,started&&!paused);if(started&&!paused){updateWater(dt);BEACH_FX.update(dt,true);if(cine.built)updateFlotilla()}if(renderer){TP.pre(dt);renderer.render(scene,camera);TP.post()}frameAccumulator+=dt;frameSamples++;if(frameAccumulator>=1){const fps=Math.round(frameSamples/frameAccumulator);$('perf').textContent=fps+' FPS';if(FPSX)fpsReadout(fps);adaptiveQuality(fps);frameSamples=0;frameAccumulator=0}}function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,qualityProfiles[qualityMode].pixel))}
 function setupMobile(){if(!mobile)return;let joystick=$('joystick'),stick=$('stick'),jid=null;function joy(e){let r=joystick.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),d=Math.max(1,Math.hypot(x,y)),limit=40;x=x/d*Math.min(d,limit);y=y/d*Math.min(d,limit);stick.style.transform=`translate(${x}px,${y}px)`;mobileMove={x:x/limit,y:y/limit}}joystick.addEventListener('pointerdown',e=>{jid=e.pointerId;joystick.setPointerCapture(jid);joy(e)});joystick.addEventListener('pointermove',e=>{if(e.pointerId===jid)joy(e)});function endJoy(){jid=null;mobileMove={x:0,y:0};stick.style.transform='translate(0,0)'}joystick.addEventListener('pointerup',endJoy);joystick.addEventListener('pointercancel',endJoy);renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.28){touchLook={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)}});renderer.domElement.addEventListener('pointermove',e=>{if(!touchLook||e.pointerId!==touchLook.id||paused)return;const dx=e.clientX-touchLook.x,dy=e.clientY-touchLook.y;yaw-=dx*.004;pitch=clamp(pitch-dy*.003,-1.35,1.35);touchLook.x=e.clientX;touchLook.y=e.clientY});renderer.domElement.addEventListener('pointerup',()=>touchLook=null);// SPRINT, CROUCH and AIM are tap-to-toggle: tap once for on, tap again for off. Sprint and crouch cancel each other.
 // Each button's lit state is redrawn every frame from the real game state, so it can never stay lit after the action ends.
@@ -1316,7 +1320,7 @@ function gunBlocked(g,x,z,low){const vx=x-g.x,vz=z-g.z,L=Math.hypot(vx,vz)||1,re
   const rad=p.r*(p.type==='crate'?.65:.82);if(Math.hypot(p.x-(g.x+t*vx),p.z-(g.z+t*vz))<rad){if(p.type==='crate'&&!low&&Math.random()<.38)continue;return true}}
  return false}
 function dropSoldier(s,kill){runFallen++;if(kill){s.down=time+rand(25,40);s.fall=0}else{s.wounded=true;s.aided=false;s.wT=0;s.g.rotation.z=.7}RZ.onDrop(s,kill)}
-function recycleSoldier(s){s.looted=false;s.boat=false;s.down=0;s.fall=0;s.wounded=false;s.aided=false;s.wT=0;s.wallAt=0;s.kind='runner';s.speed=s.speed>0?s.speed:rand(.85,1.9);s.z=rand(42,85);s.x=rand(-250,250);s.aiState='advance';s.aiUntil=0;s.g.rotation.set(0,0,0);s.g.scale.y=1;RZ.onRecycle(s)}
+function recycleSoldier(s){s.arcSquad=false;s.rescue=false;s.looted=false;s.boat=false;s.down=0;s.fall=0;s.wounded=false;s.aided=false;s.wT=0;s.wallAt=0;s.kind='runner';s.speed=s.speed>0?s.speed:rand(.85,1.9);s.z=rand(42,85);s.x=rand(-250,250);s.aiState='advance';s.aiUntil=0;s.g.rotation.set(0,0,0);s.g.scale.y=1;RZ.onRecycle(s)}
 function roundCasualties(g,ix,iz,chance){
  for(const s of soldiers){if(!s.alive||s.boat||s.down||s.wounded||Math.abs(s.x-ix)>30||Math.abs(s.z-iz)>45)continue;const low=s.aiState==='cover'||s.aiState==='hold';
   if(beatenDist(g,ix,iz,s.x,s.z)<(low?.5:.8)&&Math.random()<chance&&!gunBlocked(g,s.x,s.z,low))dropSoldier(s,Math.random()<.55)}
@@ -1343,7 +1347,7 @@ function startBurst(g){
  else{
   const low=player.crouched||player.down>0||waterDepth(player.z)>.8,inSector=Math.abs(player.x-g.x)<170&&player.alive&&player.z>-192;
   let p=inSector?(low?T.pLow:T.pUp)+(time-rifle.firedAt<3?.2:0):0;if(was&&inSector)p=low?T.stickLow:T.stickUp;if(time<graceUntil)p*=.3;
-  if(Math.random()<p){g.onPlayer=true;g.walk=rand(3.5,6);
+  if(Math.random()<p&&!ARC.blinded(g,player.x,player.z)){g.onPlayer=true;g.walk=rand(3.5,6);
    if(!was||Math.hypot(g.aimX-player.x,g.aimZ-player.z)>14){g.aimX=player.x+rand(5,10)*(Math.random()<.5?-1:1);g.aimZ=player.z+rand(-3,3)}}
   else{let tx=g.x+rand(-150,150),tz=rand(-150,60);const r=Math.random();
    if(r<.45){const s=soldiers[Math.floor(Math.random()*soldiers.length)];if(s&&s.alive&&!s.boat&&!s.down&&!s.wounded&&Math.abs(s.x-g.x)<170&&s.z>-170){tx=s.x+rand(-3,3);tz=s.z+rand(-2,2)}}
@@ -1359,15 +1363,15 @@ function fireRound(g){
  if(g.belt%bunkerFxQuality(qualityMode).tracerEvery===0)fireTracer(g,ix,iy,iz);BUNKER_FX.kick(ix,iz);
  if(phase==='boat'){if(Math.hypot(ix-boat.position.x,iz-boat.position.z)<6&&Math.random()<.35)soundCoverImpact(ix,iz);return}
  if(phase!=='beach')return;
- roundCasualties(g,ix,iz,g.hot||.16);RZ.onRound(g,ix,iz);
+ roundCasualties(g,ix,iz,(g.hot||.16)*ARC.hitScale(g,ix,iz));RZ.onRound(g,ix,iz);
  if(!player.alive)return;
  BUNKER_FX.nearMiss(g,ix,iy,iz);
  const d=beatenDist(g,ix,iz,player.x,player.z);if(d>9)return;
- const low=player.crouched||player.down>0||waterDepth(player.z)>.8,blocked=player.z<-190||(player.z<-181.5&&low)||gunBlocked(g,player.x,player.z,low)||(low&&BUNKER_FX.inCrater());
+ const low=ARC.lowFor(),blocked=player.z<-190||(player.z<-181.5&&low)||gunBlocked(g,player.x,player.z,low)||(low&&BUNKER_FX.inCrater());
  player.suppression=clamp(player.suppression+rand(1.5,4)*(blocked?.6:1),0,100);
  if(Math.random()<.3){if(blocked){if(d<4)soundCoverImpact(player.x+rand(-1,1),player.z-1.5)}else soundBulletPass(player.x+(ix-player.x)*.5,player.z+(iz-player.z)*.5,d)}
  if(blocked){runCoverTime+=.03;return}
- if(d<(low?.75:1.1)&&Math.random()<(time<graceUntil?.06:T.hit))damage(rand(T.dmgLo,T.dmgHi),false,g.x,g.z);
+ if(d<(low?.75:1.1)&&Math.random()<(time<graceUntil?.06:T.hit)*ARC.hitScale(g,player.x,player.z))damage(rand(T.dmgLo,T.dmgHi),false,g.x,g.z);
 }
 function updateGuns(dt){
  if(phase!=='beach'&&phase!=='boat')return;
@@ -1375,6 +1379,7 @@ function updateGuns(dt){
   if(g.dead)continue;if(g.silentUntil){if(time<g.silentUntil){g.onPlayer=false;continue}crewTakeover(g)}if(g.supp>0){g.supp-=dt;g.onPlayer=false;continue}
   if(g.state==='reload'){if(g.t<=0){g.state='pause';g.t=rand(.3,1);g.belt=bfxBeltSize(Math.random())}continue}
   if(g.state==='pause'){if(g.t<=0)startBurst(g);continue}
+  if(g.onPlayer&&ARC.blinded(g,player.x,player.z)){g.onPlayer=false;g.sweep=rand(-6,6)}
   if(g.onPlayer){const dx=player.x-g.aimX,dz=player.z-g.aimZ,m=Math.hypot(dx,dz);if(m>.3){const st=Math.min(m,g.walk*dt);g.aimX+=dx/m*st;g.aimZ+=dz/m*st}}else g.aimX+=g.sweep*dt;
   g.shot-=dt;if(g.shot<=0&&g.left>0){g.shot+=.08;g.left--;g.belt--;fireRound(g)}
   if(g.left<=0){
@@ -1416,7 +1421,7 @@ function onExplosion(x,z,breach=false){
 // Per-frame state that is not gunfire: ramp burst, seawall, wading and drowning, knockdown, limp,
 // tunnel vision, dulled hearing and laboured breathing.
 function updateV35(dt){
- if(runStartedAt!==lastRunMark){lastRunMark=runStartedAt;resetCrews();if(A.done)resetAssault();else if(A.stage>=1&&phase==='beach')player.x=clamp(A.gapX+rand(-30,30),-480,480);BUNKER_FX.reset();rifle.rounds=W.clip;rifle.reserve=W.reserve;rifle.grenades=2;firing=false;rifle.reloadUntil=0;aiming=false;player.down=0;concuss=0;deaf=0;goingUnder=0;runFallen=0;dunk=0;dunkDepth=0;$('underwater').style.opacity='0';camDrop=0;camRoll=0;moveFactor=1;if(phase==='beach')graceUntil=time+4}
+ if(runStartedAt!==lastRunMark){lastRunMark=runStartedAt;ARC.newSoldier();resetCrews();if(A.done)resetAssault();else if(A.stage>=1&&phase==='beach')player.x=clamp(A.gapX+rand(-30,30),-480,480);BUNKER_FX.reset();rifle.rounds=W.clip;rifle.reserve=W.reserve;rifle.grenades=2;firing=false;rifle.reloadUntil=0;aiming=false;player.down=0;concuss=0;deaf=0;goingUnder=0;runFallen=0;dunk=0;dunkDepth=0;$('underwater').style.opacity='0';camDrop=0;camRoll=0;moveFactor=1;if(phase==='beach')graceUntil=time+4}
  BUNKER_FX.update(dt);
  if(phase==='boat'){wasBoat=true;updateOpening();return}
  if(phase!=='beach')return;
@@ -1424,7 +1429,7 @@ function updateV35(dt){
   g.state='burst';g.left=16;g.shot=.6;g.onPlayer=false;g.aimX=rand(-1.5,1.5);g.aimZ=97;g.sweep=0;g.hot=.09;g.belt=Math.max(g.belt,20);gunSound(g,12)}
  for(const s of soldiers){if(!s.alive||s.boat||s.down)continue;const far=Math.hypot(s.x-player.x,s.z-player.z)>45;
   if(s.wounded){if(!s.aided){s.wT=(s.wT||0)+dt;if(s.wT>50&&far)recycleSoldier(s)}continue}
-  if(s.z<-183&&!s.script&&!breachLane(s.x)){s.z=-183;if(A.stage>=2&&Math.abs(s.x-A.gapX)<45)s.x+=Math.sign(A.gapX-s.x)*2.2*dt;s.aiState='hold';s.aiUntil=time+1;if(!s.wallAt)s.wallAt=time+rand(12,30);else if(time>s.wallAt&&far)recycleSoldier(s)}}
+  if(s.z<-183&&!s.script&&!s.arcSquad&&!breachLane(s.x)){s.z=-183;if(A.stage>=2&&Math.abs(s.x-A.gapX)<45)s.x+=Math.sign(A.gapX-s.x)*2.2*dt;s.aiState='hold';s.aiUntil=time+1;if(!s.wallAt)s.wallAt=time+rand(12,30);else if(time>s.wallAt&&far)recycleSoldier(s)}}
  const depth=waterDepth(player.z),moved=Math.hypot(player.x-lastPX,player.z-lastPZ)/Math.max(dt,.001);lastPX=player.x;lastPZ=player.z;
  let drop=0,roll=0;moveFactor=1;
  if(dunk>0){dunk-=dt;const k=clamp(1-dunk/2.8,0,1);dunkDepth=.9*Math.min(1,k*6)*Math.min(1,(1-k)*4);drop+=dunkDepth;moveFactor=.4;if(dunkDepth>.2)deaf=6;
@@ -1459,7 +1464,7 @@ const BUNKER_FX_QUALITY={
  ultra:{tracerEvery:1,tracerCap:36,tracerGlow:true,dust:120,dustPerRound:2,blastDebris:80,blastSmoke:32,squad:10,glow:true}
 };
 function bunkerFxQuality(mode){return BUNKER_FX_QUALITY[mode]||BUNKER_FX_QUALITY.balanced}
-const BFX_LINES={move:'Move up!',low:'Keep low!',reload:'Bunker reloading!',wire:'Bangalore on the wire!',fire:'Fire in the hole!'};
+const BFX_LINES={move:'Move up!',low:'Keep low!',reload:'Bunker reloading!',wire:'Bangalore on the wire!',fire:'Fire in the hole!',medic:'Medic! I\'m hit!',patched:'Thanks, Mac. I\'m with you.',lost:'He\'s gone. Keep moving!',smoke:'Smoke out! Go when it blooms!',nest:'Nest is out! Up the draw!',draw:'Up the draw! Stay on the sandbags!',crest:'We\'re on top! Look at that beach...',casemate:'Casemate\'s silent!'};
 // Belts are short enough that the gun visibly runs dry every few bursts, which opens a readable window to advance.
 function bfxBeltSize(r){return 30+Math.floor(Math.max(0,Math.min(.999,r))*27)}
 // The window is open while a gun reloads, is silenced, or has been put down.
@@ -1513,7 +1518,7 @@ const BUNKER_FX={
  state(){return{vig:this.vig,breath:this.breath,snap:this.snap,calls:this.calls.length,lastCall:this.calls[this.calls.length-1]||null,status:this.shown,bangaloreVisible:!!(this.bang&&this.bang.visible),dust:this.dustP.filter(d=>d.life>0).length,debris:this.debris.filter(d=>d.life>0).length,tracerGlows:this.tglow.filter(m=>m.visible).length}},
  // Shelter from a bunker: obstacle, crater (when low), or the seawall.
  inCrater(){if(typeof BEACH_FX==='undefined')return false;for(const c of BEACH_FX.craters){if(c.g.visible&&c.cr&&Math.hypot(player.x-c.cx,player.z-c.cz)<c.cr*.72)return true}return false},
- sheltered(){return player.z<-181.5||coverProtection()>.25||(this.inCrater()&&player.crouched)},
+ sheltered(){return(player.z<-181.5&&player.z>-196)||coverProtection()>.25||(this.inCrater()&&player.crouched)},
  // Called for every round: spray sand where it lands so the stitch across the beach reads.
  kick(ix,iz){if(!this.built)return;const c=this.cfg();let n=c.dustPerRound;n=Math.floor(n)+(Math.random()<n%1?1:0);if(iz<-205||iz>34)return;const y=infantryGround(ix,iz)+.1,cap=Math.min(c.dust,this.dustP.length);
   for(let k=0;k<n;k++){let p=null;for(let j=0;j<cap;j++){const q=this.dustP[(this.lastKick+j)%cap];if(q.life<=0){p=q;this.lastKick=(this.lastKick+j+1)%cap;break}}if(!p)break;p.life=p.start=rand(.45,.9);p.vx=rand(-2.2,2.2);p.vz=rand(-1.6,1.6);p.vy=rand(2.4,4.6);p.size=rand(.35,.8);p.m.position.set(ix+rand(-.4,.4),y,iz+rand(-.4,.4));p.m.visible=true}},
@@ -1728,8 +1733,8 @@ const GRENADE_ARC={
   this.ensureMesh();
   const d=aimDir(),rx=Math.cos(yaw),rz=-Math.sin(yaw);
   this.start.set(camera.position.x+rx*.24+d.x*.45,camera.position.y-.16,camera.position.z+rz*.24+d.z*.45);
-  if(target){this.land.set(target.x,Math.max(heightAt(target.z-1.6),target.gy+.25),target.z-1.6)}
-  else{const lx=player.x+d.x*14,lz=player.z+d.z*14;this.land.set(lx,heightAt(lz)+.12,lz)}
+  if(target){this.land.set(target.x,Math.max(heightAt(target.z-1.6,target.x),target.gy+.25),target.z-1.6)}
+  else{const lx=player.x+d.x*14,lz=player.z+d.z*14;this.land.set(lx,heightAt(lz,lx)+.12,lz)}
   const dist=this.start.distanceTo(this.land);
   this.arcH=clamp(dist*.28,2.0,5.2);
   this.rollDir.subVectors(this.land,this.start).setY(0).normalize();
@@ -1752,7 +1757,7 @@ const GRENADE_ARC={
    const bu=(this.t-this.flightDur)/(this.dur-this.flightDur);
    const hop=Math.abs(Math.sin(bu*Math.PI*2.2))*.42*(1-bu);
    this.mesh.position.copy(this.land).addScaledVector(this.rollDir,bu*1.1);
-   this.mesh.position.y=Math.max(heightAt(this.mesh.position.z)+.09,this.land.y)+hop;
+   this.mesh.position.y=Math.max(heightAt(this.mesh.position.z,this.mesh.position.x)+.09,this.land.y)+hop;
    this.mesh.rotation.x+=dt*5*(1-bu);
   }
   if(this.spark)this.spark.scale.setScalar(.75+Math.random()*.75);
@@ -1763,7 +1768,7 @@ function selectGun(k){if(!WEAPONS[k])return false;if(started&&phase==='beach'&&p
 function markGuns(){const lock=started&&phase==='beach'&&player.alive;document.querySelectorAll('.gun').forEach(b=>{b.classList.toggle('sel',b.dataset.g===gunKey);b.classList.toggle('locked',lock&&b.dataset.g!==gunKey)})}
 const rifle={rounds:W.clip,reserve:W.reserve,grenades:2,reloadUntil:0,nextShot:0,firedAt:-99};let aiming=false,aimK=0,aimSens=1;const tv=new THREE.Vector3();let ammoShown='';
 function aimDir(){const cp=Math.cos(pitch);return{x:-Math.sin(yaw)*cp,y:Math.sin(pitch),z:-Math.cos(yaw)*cp}}
-function nearBunker(){const g=A.target;return!!g&&Math.hypot(player.x-g.x,player.z-(g.z-3))<12&&player.z<-212}
+function nearBunker(){const g=A.target;if(g&&g.arc)return ARC.canGrenade();return!!g&&Math.hypot(player.x-g.x,player.z-(g.z-3))<12&&player.z<-212}
 function throwGrenade(){if(A.grenadeAt||A.done)return;if(rifle.grenades<=0){showMsg('NO GRENADES LEFT',2);return}rifle.grenades--;A.grenadeAt=time+1.4;if(typeof GRENADE_ARC!=='undefined')GRENADE_ARC.launch(A.target);showMsg('GRENADE!',1.4)}
 function fireRifle(){
  if(phase!=='beach'||paused||aerial||!player.alive||player.down>0){firing=false;return}
@@ -1781,11 +1786,12 @@ function fireRifle(){
  pitch=clamp(pitch+(W.auto?.006:.014),-1.2,1.2);
  // Rounds wander: less when aimed down the sights, more when the shooter is suppressed or tired.
  {const sp=(W.spread||.005)*(aimK>.5?.35:1)*(1+player.suppression/80+(player.stamina<25?.6:0));d.x+=rand(-sp,sp);d.y+=rand(-sp,sp);d.z+=rand(-sp,sp);const n=Math.hypot(d.x,d.y,d.z);d.x/=n;d.y/=n;d.z/=n}
- const ch=crewHit(ex,ey,ez,d);
+ const ch=crewHit(ex,ey,ez,d),ach=ARC.shoot(ex,ey,ez,d);
  for(const g of guns){if(g.dead)continue;const vx=g.x-ex,vy=g.y-ey,vz=g.z-ez,L=Math.hypot(vx,vy,vz);if(L>340)continue;const ang=Math.acos(clamp((vx*d.x+vy*d.y+vz*d.z)/L,-1,1));if(ang<best){if(L>W.range){far=true;continue}best=ang;hit=g}}
  if(!hit&&far&&time>(A.farMsgAt||0)){A.farMsgAt=time+6;showMsg('TOO FAR FOR THE '+W.name+' — GET CLOSER',2)}
  let tx=ex+d.x*260,ty=ey+d.y*260,tz=ez+d.z*260;
- if(ch){tx=ch.x;ty=ch.y;tz=ch.z;killCrew(ch.c,ch.x,ch.y,ch.z);ch.c.gun.supp=Math.max(ch.c.gun.supp||0,1)}
+ if(ach){tx=ach.x;ty=ach.y;tz=ach.z}
+ else if(ch){tx=ch.x;ty=ch.y;tz=ch.z;killCrew(ch.c,ch.x,ch.y,ch.z);ch.c.gun.supp=Math.max(ch.c.gun.supp||0,1)}
  else if(hit){tx=hit.x+rand(-1,1);ty=hit.y+rand(-.3,.3);tz=hit.z;hit.supp=Math.min(6,(hit.supp||0)+W.supp);spawnPuff(tx,ty,tz+.4,0xa9a79c,.45,1.2,.45);
   if(time>A.suppMsgAt){A.suppMsgAt=time+8;showMsg('ROUNDS ON THE SLIT — THAT GUN IS DUCKING',2)}}
  for(const tr of gunTracers)if(tr.t>=1){tr.sx=ex+d.x;tr.sy=ey+d.y;tr.sz=ez+d.z;tr.ex=tx;tr.ey=ty;tr.ez=tz;tr.t=0;tr.dur=.12;tr.line.visible=true;break}
@@ -1837,8 +1843,8 @@ function buildAssault(){
  document.querySelectorAll('.gun').forEach(b=>b.addEventListener('click',()=>{if(!selectGun(b.dataset.g))showMsg('YOU CAN CHANGE WEAPON WITH YOUR NEXT SOLDIER',2)}));markGuns();new MutationObserver(markGuns).observe($('overlay'),{attributes:true,attributeFilter:['class']});window.__omaha.gun=k=>selectGun(k);window.__omaha.weapon=()=>gunKey;
  Object.assign(window.__omaha,{assault:A,rifle,fire:fireRifle,grenade:throwGrenade,aimAt:(x,y,z)=>{const dx=x-camera.position.x,dy=y-camera.position.y+.12,dz=z-camera.position.z;yaw=Math.atan2(-dx,-dz);pitch=Math.atan2(dy,Math.hypot(dx,dz))}});
 }
-function resetAssault(){if(A.rally)A.rally.visible=false;if(A.target)A.target.dead=false;if(A.eng)A.eng.script=false;if(typeof GRENADE_ARC!=='undefined')GRENADE_ARC.stop();Object.assign(A,{stage:0,bang:0,progress:-1,eng:null,done:false,called:false,grenadeAt:0,winAt:0,target:null});setGap(false);if(typeof BUNKER_FX!=='undefined')BUNKER_FX.resetBangalore()}
-function blowWire(){A.stage=2;if(A.rally){const z=-237;A.rally.position.set(A.target.x+14,heightAt(z),z);A.rally.visible=true;}if(A.eng)A.eng.script=false;setGap(true);if(typeof BUNKER_FX!=='undefined')BUNKER_FX.blast(A.gapX,SEAWALL.wireZ);makeExplosion(A.gapX,SEAWALL.wireZ,true);showMsg("WIRE'S BLOWN! THROUGH THE GAP — GO!",4);objective('The gap at the smoke is open. Go through now, then climb toward the bunker on your '+(A.target.x>A.gapX?'right.':'left.'))}
+function resetAssault(){if(typeof ARC!=='undefined')ARC.reset();if(A.rally)A.rally.visible=false;if(A.target)A.target.dead=false;if(A.eng)A.eng.script=false;if(typeof GRENADE_ARC!=='undefined')GRENADE_ARC.stop();Object.assign(A,{stage:0,bang:0,progress:-1,eng:null,done:false,called:false,grenadeAt:0,winAt:0,target:null});setGap(false);if(typeof BUNKER_FX!=='undefined')BUNKER_FX.resetBangalore()}
+function blowWire(){A.stage=2;if(A.rally){const z=-237;A.rally.position.set(A.target.x+14,heightAt(z),z);A.rally.visible=true;}if(A.eng)A.eng.script=false;setGap(true);if(typeof BUNKER_FX!=='undefined')BUNKER_FX.blast(A.gapX,SEAWALL.wireZ);makeExplosion(A.gapX,SEAWALL.wireZ,true);showMsg("WIRE'S BLOWN! THROUGH THE GAP — GO!",4);objective('The gap at the smoke is open. Go through now, then climb toward the bunker on your '+(A.target.x>A.gapX?'right.':'left.'));if(typeof ARC!=='undefined')ARC.open()}
 // Called from move(): the seawall stops you until the wire is blown, then only the gap is open.
 function breachLane(x){return A.stage>=2&&Math.abs(x-A.gapX)<=SEAWALL.halfGap-SEAWALL.radius}
 function assaultGate(prevZ){
@@ -1855,6 +1861,7 @@ function assaultGate(prevZ){
  for(const g of guns){const cx=g.x,cz=g.z-3,px=player.x-cx,pz=player.z-cz,hx=4.4,hz=3.4;if(Math.abs(px)<hx&&Math.abs(pz)<hz){if(hx-Math.abs(px)<hz-Math.abs(pz))player.x=cx+Math.sign(px||1)*hx;else player.z=cz+Math.sign(pz||1)*hz}}
 }
 function updateAssault(dt){
+ if(typeof ARC!=='undefined')ARC.update(dt);
  if(phase!=='beach'){if(ammoShown){ammoShown='';$('ammo').textContent='';$('ammo').style.display='none'}aiming=false;aimK=0;aimSens=1;$('sights').style.opacity='0';$('tmark').style.display='none';if(typeof FP_VM!=='undefined'&&FP_VM.root)FP_VM.root.visible=false;if(typeof GRENADE_ARC!=='undefined')GRENADE_ARC.stop();if(camera.fov!==77){camera.fov=77;camera.updateProjectionMatrix()}return}
  if((A.stage===1||A.stage===2)&&time>A.smokeAt){A.smokeAt=time+.3;spawnPuff(A.gapX+rand(-.6,.6),heightAt(-186)+.5,-186+rand(-.4,.4),0xe9e6dc,1.5,1.5,4.5,0)}
  if(A.stage===1&&time>A.wallAt+SEAWALL.setup){
@@ -1871,7 +1878,7 @@ function updateAssault(dt){
   if(A.bang>=1)blowWire();
  }
  if(A.stage>=2&&!A.done){
-  if(A.stage===2&&player.z<-212){A.stage=3;objective('Get to the side of the bunker on your '+(A.target.x>player.x?'right':'left')+'. Throw a grenade: G or FIRE.');showMsg('THE BUNKER — GET TO ITS SIDE',3)}
+  if(A.stage===2&&player.z<-212&&!(typeof ARC!=='undefined'&&ARC.L)){A.stage=3;objective('Get to the side of the bunker on your '+(A.target.x>player.x?'right':'left')+'. Throw a grenade: G or FIRE.');showMsg('THE BUNKER — GET TO ITS SIDE',3)}
   if(A.grenadeAt&&time>A.grenadeAt){A.grenadeAt=0;if(typeof GRENADE_ARC!=='undefined')GRENADE_ARC.stop();const g=A.target;g.dead=true;g.flash.visible=false;makeExplosion(g.x,g.z-2);A.done=true;A.winAt=time+4;showMsg('THE GUN IS SILENT',4);objective('Rally beneath the white pennant. The squad is taking the roll.')}
  }
  if(typeof GRENADE_ARC!=='undefined')GRENADE_ARC.update(dt);
@@ -1888,9 +1895,284 @@ function updateAssault(dt){
  $('sights').style.opacity=aerial?'0':clamp((aimK-.45)/.45,0,1).toFixed(3);
  let mark=null;if(aimK>.5&&!aerial){const d=aimDir();let best=.5;for(const g of guns){if(g.dead)continue;const vx=g.x-camera.position.x,vy=g.y-camera.position.y,vz=g.z-camera.position.z,L=Math.hypot(vx,vy,vz);if(L>340||L<8)continue;const ang=Math.acos(clamp((vx*d.x+vy*d.y+vz*d.z)/L,-1,1));if(ang<best){best=ang;mark=g}}}
  const tm=$('tmark');if(mark){tv.set(mark.x,mark.y,mark.z).project(camera);tm.style.display='block';tm.style.left=((tv.x+1)/2*innerWidth)+'px';tm.style.top=((1-tv.y)/2*innerHeight)+'px';tm.style.borderColor=mark.supp>0?'#8fd18a':'#ffe27a'}else tm.style.display='none';
- const t=(time<rifle.reloadUntil?'RELOADING…':W.name+'  '+(W.clip<=10?'▮'.repeat(rifle.rounds)+'▯'.repeat(W.clip-rifle.rounds):rifle.rounds+' / '+W.clip))+'   ·   RESERVE '+rifle.reserve+'   ·   GRENADES '+'●'.repeat(rifle.grenades)+'○'.repeat(2-rifle.grenades)+(A.stage>=3&&!A.done&&nearBunker()?'   ·   PRESS G':'');
+ const t=(time<rifle.reloadUntil?'RELOADING…':W.name+'  '+(W.clip<=10?'▮'.repeat(rifle.rounds)+'▯'.repeat(W.clip-rifle.rounds):rifle.rounds+' / '+W.clip))+'   ·   RESERVE '+rifle.reserve+'   ·   GRENADES '+'●'.repeat(rifle.grenades)+'○'.repeat(2-rifle.grenades)+(typeof ARC!=='undefined'&&ARC.built?ARC.ammoTag():'')+(A.stage>=3&&!A.done&&nearBunker()?'   ·   PRESS G':'');
  if(t!==ammoShown){ammoShown=t;$('ammo').textContent=t;$('ammo').style.display='block'}
 }
+// ===== DRAW ASCENT & TACTICAL TOOLS: smoke, crouch-peek and sprint-dive, squadmate rescue, and the draw up to the cliffside casemate. Rules are in tactics.mjs. =====
+var ARC_L=null;function drawLift(x,z,h){return ARC_L?TAC.drawLiftAt(ARC_L,x,z,h):0}
+const ARC={
+ L:null,st:TAC.arcInit(2),inv:TAC.smokeInventory(),stance:TAC.stanceInit(),cv:{kind:null,side:0},pu:0,pd:99,
+ slots:[],cans:[],view:[],nests:[],cm:null,cmGun:null,target:null,squad:[],added:[],terr:null,bluff:null,bags:null,bagN:0,marker:null,el:{},
+ rs:null,rsS:null,rsKey:'',rUsed:[],rCount:0,rLastAt:-1e9,rStart:false,rDoneAt:0,rNextCall:0,rNextTick:0,beachAt:-1,objKey:'',hudT:0,shellQ:[],nextShell:0,said:{},built:false,
+ q(){return TAC.tacticsQuality(qualityMode)},
+ init(){if(this.built||!scene)return;this.built=true;
+  const st=document.createElement('style');st.textContent='#arcStatus{position:fixed;left:50%;top:15.5%;transform:translateX(-50%);pointer-events:none;z-index:12;font-size:12px;letter-spacing:2px;padding:5px 12px;border:1px solid currentColor;background:rgba(10,14,16,.55);opacity:0;transition:opacity .25s;white-space:nowrap}#rescueHud{position:fixed;right:12px;top:150px;pointer-events:none;z-index:12;min-width:250px;max-width:340px;text-align:left;font-size:12px;letter-spacing:1.6px;padding:6px 12px 8px;border:1px solid #e0705a;background:rgba(46,14,10,.66);color:#ffe0d6;opacity:0;transition:opacity .25s}#rescueHud b{color:#ff8a70;letter-spacing:2.4px}#rescueHud .rb{height:4px;margin-top:5px;background:#ffffff22}#rescueHud .rb i{display:block;height:100%;background:#ff8a70}#rescueHud.patch{border-color:#8fd18a;background:rgba(14,36,18,.66)}#rescueHud.patch .rb i{background:#8fd18a}#stanceTag{position:fixed;left:50%;top:57%;transform:translateX(-50%);pointer-events:none;z-index:12;font-size:11px;letter-spacing:3px;color:#f2e9d2;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .15s}#mobSmoke{background:#33403fd9;border-color:#d9dccf}';
+  document.head.appendChild(st);const hud=$('hud')||document.body;
+  for(const id of['arcStatus','rescueHud','stanceTag']){const d=document.createElement('div');d.id=id;d.setAttribute('aria-live','polite');hud.appendChild(d);this.el[id]=d}
+  // Smoke: three cloud slots drawing from one sprite pool, sized for ultra and trimmed per tier.
+  if(!smokeMapHolder.map)smokeMapHolder.map=smokeTexture();
+  for(let k=0;k<TAC.SMOKE.maxActive;k++){const puffs=[];for(let i=0;i<24;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeMapHolder.map,color:i%3?0xd9d7cf:0xbebdb5,transparent:true,opacity:0,depthWrite:false}));m.visible=false;scene.add(m);
+    const a=rand(0,Math.PI*2),r=Math.sqrt(Math.random());puffs.push({m,ox:Math.cos(a)*r,oz:Math.sin(a)*r,oy:Math.random(),ph:rand(0,6.3),sz:rand(.75,1.25)})}
+   this.slots.push({on:false,x:0,y:0,z:0,t0:0,puffs,hiss:0});this.view.push({x:0,y:0,z:0,r:0,density:0})}
+  const canMat=mat(0x4d5640,.6,.2),band=new THREE.MeshBasicMaterial({color:0xe9e4d4});
+  for(let k=0;k<TAC.SMOKE.maxActive;k++){const g=new THREE.Group(),c=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.17,8),canMat),b=new THREE.Mesh(new THREE.CylinderGeometry(.057,.057,.035,8),band);b.position.y=.05;g.add(c,b);g.visible=false;scene.add(g);this.cans.push({g,on:false,t:0,sx:0,sy:0,sz:0,lx:0,ly:0,lz:0,slot:0})}
+  // Rescue marker: a red cross over the downed man, readable through smoke.
+  {const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(255,255,255,.92)';x.beginPath();x.arc(32,32,28,0,Math.PI*2);x.fill();x.fillStyle='#c8281e';x.fillRect(26,12,12,40);x.fillRect(12,26,40,12);
+   this.marker=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false,depthWrite:false,fog:false}));this.marker.renderOrder=20;this.marker.visible=false;scene.add(this.marker)}
+  // One instanced mesh for every sandbag in the draw, the nests and the casemate.
+  this.bags=new THREE.InstancedMesh(new THREE.BoxGeometry(.66,.27,.38),mat(0x8b7d5b),220);this.bags.count=0;this.bags.castShadow=false;this.bags.receiveShadow=true;this.bags.frustumCulled=false;this.bags.visible=false;scene.add(this.bags);
+  const gunMat=mat(0x1d1e1f,.6,.4),tex=BUNKER_FX.glowTex||null;
+  for(let i=0;i<2;i++){const g=new THREE.Group();const body=box(.16,.16,.62,gunMat,0,.08,0,g);body.castShadow=false;const brl=cyl(.03,.03,.7,gunMat,0,.1,.62,g);brl.rotation.x=Math.PI/2;brl.castShadow=false;
+   const fl=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0xffc070,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));fl.visible=false;fl.position.set(0,.1,1.05);g.add(fl);g.visible=false;scene.add(g);this.nests.push({i,g,flash:fl,crew:null})}
+  // The cliffside casemate: a squat concrete gun house with its slit to the sea and a door at the back.
+  {const g=new THREE.Group(),con=mat(0x8a887d,.96,0),dark=mat(0x121315,1,0),W=9,D=7,H=3.4;
+   box(W,H,.7,con,0,H/2,-D/2+.35,g);for(const s of[-1,1])box(.7,H,D,con,s*(W/2-.35),H/2,0,g);
+   box(W,H*.42,.8,con,0,H*.21,D/2-.4,g);box(W,H*.28,.8,con,0,H*.86,D/2-.4,g);for(const s of[-1,1])box(2,H*.3,.8,con,s*(W/2-1),H*.57,D/2-.4,g);
+   box(W-2,H*.3,.1,dark,0,H*.57,D/2-.85,g).castShadow=false;box(W+1.4,.7,D+1.4,con,0,H+.35,0,g);box(W-1,H-.2,.1,dark,0,H/2,0,g).castShadow=false;
+   const door=box(1.3,2.1,.12,dark,0,1.05,-D/2-.02,g);door.castShadow=false;
+   const brl=cyl(.12,.16,3.4,gunMat,0,H*.57,D/2+.9,g);brl.rotation.x=Math.PI/2;
+   const fl=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0xffd08a,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));fl.visible=false;g.add(fl);
+   const mgFl=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0xffc070,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));mgFl.visible=false;mgFl.position.set(2.2,H*.57,D/2+.2);g.add(mgFl);
+   const fire=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0xff6a22,transparent:true,opacity:0,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));fire.visible=false;g.add(fire);
+   g.visible=false;scene.add(g);this.cm={g,W,D,H,brl,fl,fire,mgFl,con,x:0,y:0,z:0,dead:false,nextMg:0}}
+  addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyX'&&started)ARC.throwSmoke()});
+  const mb=$('mobSmoke');if(mb){mb.addEventListener('pointerdown',e=>{e.preventDefault();ARC.throwSmoke()});mb.addEventListener('contextmenu',e=>e.preventDefault())}
+  this.syncSmokeButton()},
+ syncSmokeButton(){const b=$('mobSmoke');if(b){const t='SMOKE '+this.inv.count;if(b.textContent!==t)b.textContent=t}},
+ // ---- stance (called from move) ----
+ coverNear(){let best=null,bd=1e9;for(const p of props){const dz=player.z-p.z;if(dz<-.45||dz>p.r+1.8)continue;const d=Math.hypot(player.x-p.x,dz);if(d>p.r+1.8||d>=bd)continue;bd=d;best=p}
+  if(best)return{kind:best.type==='steel'?'tall':'low',side:player.x>=best.x?1:-1};
+  if(player.z<-182.6&&player.z>-186.6&&!breachLane(player.x))return{kind:'low',side:0};
+  if(BUNKER_FX.inCrater())return{kind:'low',side:0};return{kind:null,side:0}},
+ stanceTick(dt,sprint,moving,fx,fz){this.cv=this.coverNear();
+  const s=this.stance=TAC.stanceStep(this.stance,{crouch:Boolean(keys.KeyC||mobileCrouch),sprint,moving,stamina:player.stamina,aiming:aiming||aimK>.5,cover:this.cv.kind,coverSide:this.cv.side,fwdX:fx,fwdZ:fz,blocked:player.down>0||!player.alive||!!(this.rs&&this.rs.state==='patching')},dt);
+  if(s.started){player.stamina=clamp(player.stamina-TAC.STANCE.dive.cost,0,100);aiming=false;soundNoise(.16,.028,900,0)}
+  if(s.landed){shake=Math.max(shake,.42);soundTone(64,.16,.06,'triangle');soundNoise(.28,.05,380);for(let i=0;i<3;i++)spawnPuff(player.x+rand(-.6,.6),infantryGround(player.x,player.z)+.12,player.z+rand(-.6,.6),0xb9a988,.42,2.6,.6)}
+  return s},
+ diveStep(dt){const s=this.stance,v=TAC.diveSpeed(s.t)*moveFactor;return{dx:s.dirX*v*dt,dz:s.dirZ*v*dt}},
+ speedMul(){return TAC.stanceSpeedMul(this.stance)},
+ exposure(){return TAC.stanceExposure(this.stance)},
+ peeking(){return TAC.stancePeeking(this.stance)},
+ minZ(x,z){return this.L?TAC.drawMinZ(this.L,x,z):-238},
+ confine(){if(!this.L)return;const c=TAC.drawConfine(this.L,player.x,player.z);
+  if(!c.inside){if(Math.hypot(c.x-player.x,c.z-player.z)>1.5)player.z=Math.max(player.z,TAC.DRAW.cutZ);else{player.x=c.x;player.z=c.z}}
+  const m=this.cm,hx=m.W/2+.5,hz=m.D/2+.5,px=player.x-m.x,pz=player.z-m.z;
+  if(Math.abs(px)<hx&&Math.abs(pz)<hz){if(hx-Math.abs(px)<hz-Math.abs(pz))player.x=m.x+Math.sign(px||1)*hx;else player.z=m.z+Math.sign(pz||1)*hz}
+  for(const n of this.nests){if(!n.on)continue;const dx=player.x-n.bx,dz=player.z-n.bz,d=Math.hypot(dx,dz);if(d<1.15&&d>1e-6){player.x=n.bx+dx/d*1.15;player.z=n.bz+dz/d*1.15}}},
+ fogLift(){return camera&&camera.position.y>9?Math.min(.00028,(camera.position.y-9)*.000022):0},
+ // ---- smoke ----
+ clouds(){return this.view},
+ obscure(g,x,y,z){if(!this.slots.some(s=>s.on))return 0;return TAC.smokeObscure(g.x,g.y,g.z,x,y,z,this.view)},
+ blinded(g,x,z){return TAC.smokeBlinds(this.obscure(g,x,infantryGround(x,z)+1.4,z))},
+ hitScale(g,x,z){return TAC.smokeHitScale(this.obscure(g,x,infantryGround(x,z)+1.3,z))},
+ throwSmoke(){if(phase!=='beach'||paused||aerial||!player.alive||player.down>0)return;
+  const r=TAC.smokeTryThrow(this.inv,time);if(!r.ok){if(r.reason==='empty')showMsg('NO SMOKE LEFT — A RESCUED MAN OR A CLEARED NEST MAY HAVE ONE',2.2);return}
+  this.inv=r.inv;this.syncSmokeButton();const land=TAC.smokeLanding(player.x,player.z,yaw,pitch);land.z=clamp(land.z,this.L?this.L.plateau.z-6:-236,70);land.x=clamp(land.x,-470,470);
+  let c=this.cans.find(c=>!c.on)||this.cans.reduce((a,b)=>a.t>b.t?a:b);const d=aimDir();
+  Object.assign(c,{on:true,t:0,sx:camera.position.x+Math.cos(yaw)*.25+d.x*.4,sy:camera.position.y-.15,sz:camera.position.z-Math.sin(yaw)*.25+d.z*.4,lx:land.x,lz:land.z,ly:infantryGround(land.x,land.z)+.09});c.g.position.set(c.sx,c.sy,c.sz);c.g.visible=true;
+  soundGrenadeThrow();showMsg('SMOKE OUT!',1.2);const sq=BUNKER_FX.squadMembers();if(sq.length)this.say('smoke',BUNKER_FX.squadName(sq[0].s),sq[0].s.x,sq[0].s.z)},
+ pour(x,y,z){let s=this.slots.find(s=>!s.on);if(!s){s=this.slots.reduce((a,b)=>a.t0<b.t0?a:b);for(const p of s.puffs)p.m.visible=false}
+  Object.assign(s,{on:true,x,y,z,t0:time,hiss:0});soundNoise(1.4,.035,2600,.7);soundNoise(2.4,.02,1200,.5,.4);
+  // The squad uses a fresh screen to push, the same way it uses a gun's reload.
+  const sq=BUNKER_FX.squadMembers(),n=sq.length;setTimeout(()=>{if(!s.on||phase!=='beach')return;for(let i=0;i<n;i++){const m=sq[i].s;if(Math.hypot(m.x-x,m.z-z)<40&&!m.script){m.waveAt=time+bfxWaveDelay(i,n);m.waveUntil=m.waveAt+4}}},TAC.SMOKE.bloom*900)},
+ updateSmoke(dt){const q=this.q();
+  for(const c of this.cans){if(!c.on)continue;c.t+=dt;const u=Math.min(1,c.t/TAC.SMOKE.fuse);
+   if(u<1){c.g.position.set(c.sx+(c.lx-c.sx)*u,c.sy+(c.ly-c.sy)*u+4*Math.max(2,Math.hypot(c.lx-c.sx,c.lz-c.sz)*.18)*u*(1-u),c.sz+(c.lz-c.sz)*u);c.g.rotation.x+=dt*11;c.g.rotation.z+=dt*7}
+   else if(!c.poured){c.poured=true;c.g.position.set(c.lx,c.ly,c.lz);c.g.rotation.set(Math.PI/2,0,rand(0,6));soundGrenadeBounce(0);this.pour(c.lx,c.ly-.09,c.lz)}
+   else if(c.t>TAC.SMOKE.fuse+TAC.SMOKE.life){c.on=false;c.poured=false;c.g.visible=false}}
+  for(let k=0;k<this.slots.length;k++){const s=this.slots[k],v=this.view[k];if(!s.on){v.r=v.density=0;continue}
+   const age=time-s.t0,cl=TAC.smokeCloud(age);v.x=s.x;v.y=s.y;v.z=s.z;v.r=cl.r;v.density=cl.density;
+   if(age>=TAC.SMOKE.life){s.on=false;for(const p of s.puffs)p.m.visible=false;continue}
+   if(age<10&&time>s.hiss){s.hiss=time+q.smokeSpawn;spawnPuff(s.x+rand(-.2,.2),s.y+.25,s.z+rand(-.2,.2),0xeeeee6,.5,1.6,1.4,0)}
+   for(let i=0;i<s.puffs.length;i++){const p=s.puffs[i];if(i>=q.smokePuffs){p.m.visible=false;continue}const dr=1+.08*Math.sin(time*.4+p.ph);
+    p.m.position.set(s.x+p.ox*cl.r*.85*dr+Math.sin(time*.15+p.ph)*.6,s.y+.6+p.oy*cl.r*.75*(.4+.6*Math.min(1,age/TAC.SMOKE.bloom)),s.z+p.oz*cl.r*.85*dr);
+    const sc=cl.r*.95*p.sz*(1+.15*Math.sin(time*.3+p.ph));p.m.scale.set(sc,sc*.85,1);p.m.material.opacity=cl.density*(.72-.25*p.oy);p.m.visible=cl.density>.01}}},
+ ammoTag(){const n=this.inv.count;return'   ·   SMOKE '+'■'.repeat(n)+'□'.repeat(TAC.SMOKE.max-n)+(typeof mobile!=='undefined'&&mobile?'':' (X)')},
+ say(key,who,x,z,force){if(!force&&time<(this.said[key]||0))return;this.said[key]=time+5;BUNKER_FX.say(key,who,x,z,force)},
+ // ---- the draw opens when the wire blows ----
+ open(){if(this.L||!this.built||!terrain)return;const gx=A.gapX;
+  this.L=TAC.drawLayout(gx,guns.map(g=>g.x),(x,z)=>baseHeight(z,x));const L=this.L;ARC_L=L;this.bluff=this.bluff||scene.getObjectByName('coastalBluff');this.st=TAC.arcReduce(this.st,{type:'open'});
+  // Cut the draw into the baked sand: lift vertices along the route (kept for the next soldier) and push the bluff wall below it.
+  const g=terrain.geometry,P=g.attributes.position;if(!this.terr)this.terr=[];
+  for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i);if(z>-192||z<-300||Math.abs(x-L.xc)>70)continue;const y=P.getY(i),lift=TAC.drawLiftAt(L,x,z,y);if(lift>.005){this.terr.push(i,y);P.setY(i,y+lift)}}
+  P.needsUpdate=true;g.computeVertexNormals();
+  if(this.bluff){const bp=this.bluff.geometry.attributes.position;this.bluffSave=[];
+   for(let i=0;i<bp.count;i++){const x=bp.getX(i),z=bp.getZ(i),f=TAC.drawField(L,x,z);if(f.w<.35)continue;const y=bp.getY(i),want=Math.min(y,f.floor-.6-2*(1-f.w));if(want<y-.01){this.bluffSave.push(i,y);bp.setY(i,want)}}
+   bp.needsUpdate=true;this.bluff.geometry.computeVertexNormals()}
+  // Sandbag positions: cover walls along the route, horseshoes for the two nests, a parapet at the overlook.
+  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),S=new THREE.Vector3(1,1,1),V=new THREE.Vector3();let n=0;
+  const bag=(x,z,rot,y)=>{if(n>=220)return;E.set(rand(-.04,.04),rot+rand(-.08,.08),rand(-.05,.05));Q.setFromEuler(E);M.compose(V.set(x,y,z),Q,S);this.bags.setMatrixAt(n++,M)};
+  const wall=(cx,cz,rot,len,rows)=>{const cs=Math.cos(rot),sn=Math.sin(rot),k=Math.max(2,Math.round(len/.62));for(let r=0;r<rows;r++)for(let j=0;j<k-(r%2);j++){const o=(j-(k-1-(r%2))/2)*.62;const x=cx+cs*o,z=cz-sn*o;bag(x,z,rot,heightAt(z,x)+.13+r*.25)}};
+  this.coverProps=[];
+  for(const c of L.cover){wall(c.x,c.z,c.rot,2.6,3);const p={x:c.x,z:c.z,r:1.5,type:'sandbag'};props.push(p);this.coverProps.push(p)}
+  this.nestProps=[];
+  L.nests.forEach((d,i)=>{const nn=this.nests[i];nn.on=true;nn.dead=false;nn.u=d.u;nn.bx=d.x;nn.bz=d.z;nn.face=d.face;
+   for(let a=-1.2;a<=1.21;a+=.4){const fx=d.x+Math.sin(d.face+a)*1.6,fz=d.z+Math.cos(d.face+a)*1.6;for(let r=0;r<3;r++)bag(fx,fz,d.face+a+Math.PI/2,heightAt(fz,fx)+.13+r*.25)}
+   const gy=heightAt(d.z,d.x);Object.assign(nn,{x:d.x+Math.sin(d.face)*1.25,z:d.z+Math.cos(d.face)*1.25,gy,y:gy+.95,hp:TAC.NEST.hp,state:'pause',t:rand(1,2.5),left:0,shot:0,belt:TAC.NEST.belt,aimX:0,aimZ:0,sweep:0,walk:4,supp:0,onPlayer:false,flashT:0});
+   nn.g.position.set(nn.x,gy+.82,nn.z);nn.g.rotation.set(-.08,d.face,0);nn.g.visible=true;const p={x:d.x,z:d.z,r:1.9,type:'sandbag'};props.push(p);this.nestProps.push(p)});
+  {const o=L.overlook;wall(o.x,o.z-1.2,0,4.2,3)}
+  const cm=this.cm,c=L.casemate;Object.assign(cm,{x:c.x,z:c.z,y:c.y,dead:false,nextMg:time+3,fireT:0});cm.g.position.set(c.x,c.y-.25,c.z);cm.g.visible=true;cm.fire.visible=false;
+  for(let j=-4;j<=4;j++)bag(c.x+j*.62,c.z-c.d/2-2.6,0,c.y+.13);
+  this.bags.count=n;this.bags.instanceMatrix.needsUpdate=true;this.bags.visible=true;this.bagN=n;
+  // The final objective: the casemate's gun, shaped like a bluff gun so the grenade, HUD and rally read it unchanged.
+  this.cmGun={x:c.x,y:c.y+c.h*.57,z:c.z+c.d/2+.5,gy:c.y,fz:c.z+c.d/2,dead:false,flash:cm.fl,arc:true};
+  this.cmMg={x:c.x,y:c.y+c.h*.57,z:c.z+c.d/2+.4,gy:c.y,face:0,flash:cm.mgFl,hp:99,state:'pause',t:3,left:0,shot:0,belt:60,aimX:c.x,aimZ:c.z+30,sweep:0,walk:3.5,supp:0,onPlayer:false,flashT:0};cm.nextShell=time+4;
+  A.target=this.cmGun;if(A.rally){A.rally.position.set(L.rally.x,heightAt(L.rally.z,L.rally.x)-.1,L.rally.z);A.rally.visible=true}
+  // New scenery must be in the third-person camera's collision set.
+  if(TP){TP.grid=null;TP.big=[];TP.all=[];TP.dyn=[]}
+  this.formSquad();this.setObjective(true)},
+ restore(){if(this.terr&&terrain){const P=terrain.geometry.attributes.position;for(let k=0;k<this.terr.length;k+=2)P.setY(this.terr[k],this.terr[k+1]);P.needsUpdate=true;terrain.geometry.computeVertexNormals();this.terr=[]}
+  if(this.bluffSave&&this.bluff){const bp=this.bluff.geometry.attributes.position;for(let k=0;k<this.bluffSave.length;k+=2)bp.setY(this.bluffSave[k],this.bluffSave[k+1]);bp.needsUpdate=true;this.bluff.geometry.computeVertexNormals();this.bluffSave=null}
+  for(const p of[...(this.coverProps||[]),...(this.nestProps||[])]){const i=props.indexOf(p);if(i>=0)props.splice(i,1)}this.coverProps=[];this.nestProps=[];
+  for(const n of this.nests){n.on=false;n.g.visible=false;n.flash.visible=false}if(this.cm){this.cm.g.visible=false}
+  if(this.bags){this.bags.visible=false;this.bags.count=0}
+  for(const s of this.squad){s.arcSquad=false}this.squad=[];this.L=null;ARC_L=null;this.cmMg=null;if(TP){TP.grid=null;TP.big=[];TP.all=[];TP.dyn=[]}},
+ reset(){this.restore();this.st=TAC.arcInit(2);this.inv=TAC.smokeInventory();this.stance=TAC.stanceInit();this.syncSmokeButton();
+  for(const s of this.slots){s.on=false;for(const p of s.puffs)p.m.visible=false}for(const v of this.view)v.r=v.density=0;for(const c of this.cans){c.on=false;c.poured=false;c.g.visible=false}
+  this.endRescue(true);this.rUsed=[];this.rCount=0;this.rLastAt=-1e9;this.beachAt=-1;this.objKey='';this.target=null;this.cmGun=null;this.shellQ=[];this.saved=0;this.lost=0;
+  if(this.el.arcStatus)this.el.arcStatus.style.opacity='0'},
+ // ---- the squad climbs with you ----
+ formSquad(){this.squad=[];const pick=[];for(const s of soldiers){if(!s.alive||s.boat||s.down||s.wounded||s.script||s===A.eng)continue;pick.push({s,d:Math.hypot(s.x-A.gapX,s.z+186)})}
+  pick.sort((a,b)=>a.d-b.d);
+  for(let i=0;i<Math.min(3,pick.length);i++){const s=pick[i].s;if(pick[i].d>40){s.x=A.gapX+rand(-5,5);s.z=-184.5;s.px=s.x;s.pz=s.z}s.arcSquad=true;s.arcU=-.04-.03*i;s.arcSide=i%2?1:-1;s.arcRun=0;this.squad.push(s)}},
+ squadTick(dt){if(!this.L)return;const L=this.L,lead=Math.max(this.pu,0);
+  for(let i=0;i<this.squad.length;i++){const s=this.squad[i];if(!s.alive||s.down||!s.arcSquad){continue}if(s.wounded)continue;
+   // Bound: hold behind a sandbag ahead of the player's spot, then dash to the next one when he moves up.
+   const blocked=this.nests.some(n=>n.on&&!n.dead&&n.u<=lead+.08&&n.u>s.arcU+.02);
+   const want=clamp(lead+(i===0?.05:-.02-.03*i),0,blocked?Math.min(...this.nests.filter(n=>n.on&&!n.dead).map(n=>n.u))-.05:.98);
+   if(want>s.arcU+.015)s.arcU=Math.min(want,s.arcU+dt*(5.6/L.len));else if(want<s.arcU-.15)s.arcU=want;
+   const p=TAC.drawAt(L,s.arcU),k=Math.hypot(p.dx,p.dz)||1,off=s.arcSide*(1.6+.6*Math.sin(i*1.7));
+   const tx=p.x-p.dz/k*off,tz=p.z+p.dx/k*off,dx=tx-s.x,dz=tz-s.z,d=Math.hypot(dx,dz);
+   if(d>.25){const st=Math.min(d,(d>3?5.4:2.6)*dt);s.x+=dx/d*st;s.z+=dz/d*st}s.aiState=d>.5?'advance':'cover';s.aiUntil=time+1}},
+ newSoldier(){this.inv=TAC.smokeInventory();this.stance=TAC.stanceInit();this.syncSmokeButton();this.endRescue(true);this.rUsed=[];this.rCount=0;this.rLastAt=-1e9;this.beachAt=-1},
+ lowFor(){return(player.crouched&&!this.peeking())||player.down>0||waterDepth(player.z)>.8},
+ moving(){return Boolean(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight||Math.hypot(mobileMove.x,mobileMove.y)>.2)},
+ canGrenade(){if(!this.cm||this.cm.dead||!this.L)return false;const a=TAC.casemateArc(this.cm,player.x,player.z);return(a.flank||(a.behind&&a.dist<=12.5))&&player.z<-240},
+ // ---- rescue ----
+ assist(){const r=this.rs,s=this.rsS;if(!r||!s)return false;if(r.state==='patching')return true;
+  if(r.state==='down'&&Math.hypot(s.x-player.x,s.z-player.z)<=TAC.RESCUE.range){this.rStart=true;return true}return false},
+ endRescue(silent){const s=this.rsS;if(s){s.rescue=false}this.rs=null;this.rsS=null;this.rFire=null;if(this.marker)this.marker.visible=false;if(silent&&this.el.rescueHud)this.el.rescueHud.style.opacity='0'},
+ startRescue(key){const pool=key==='draw'?this.squad.filter(s=>s.alive&&!s.down&&!s.wounded&&s.arcSquad):soldiers.filter(s=>s.alive&&!s.boat&&!s.down&&!s.wounded&&!s.script&&!s.arcSquad&&s.model&&!(s.rz&&s.rz.st));
+  const i=TAC.rescuePick(pool,player.x,player.z);if(i<0)return;const s=pool[i];dropSoldier(s,false);s.rescue=true;
+  const name=BUNKER_FX.squadName(s);this.rs=TAC.rescueInit(name,time);this.rsS=s;this.rUsed.push(key);this.rCount++;this.rLastAt=time;this.rNextCall=time+6;
+  this.say('medic',name,s.x,s.z,true);showMsg(name.toUpperCase()+' IS HIT! GET TO HIM!',3);soundTone(880,.09,.035,'square');soundTone(880,.09,.035,'square',.16);
+  // Under fire: the nearest gun walks a burst across him.
+  this.rFire={x:s.x,z:s.z,until:time+6};
+  if(key!=='draw'){let g=null,bd=1e9;for(const q of guns){if(q.dead||q.silentUntil)continue;const d=Math.abs(q.x-s.x);if(d<bd){bd=d;g=q}}
+   if(g&&bd<170&&g.state!=='reload'){g.state='burst';g.left=10;g.shot=0;g.onPlayer=false;g.aimX=s.x+rand(-7,7);g.aimZ=s.z+rand(2,6);g.sweep=(s.x-g.aimX)/1.2}}},
+ rescueTick(dt){
+  if(this.beachAt<0&&player.z<34)this.beachAt=time;
+  if(!this.rs){if(time<(this.rCheck||0))return;this.rCheck=time+.5;
+   const key=A.stage===1&&time>A.wallAt+4?'wall':this.L&&this.st.passed&&this.pu>.16&&this.pu<.62?'draw':A.stage<1&&this.beachAt>=0&&time>this.beachAt+9&&player.z<22&&player.z>-160?'beach':null;
+   if(key&&TAC.rescueTrigger({phase:key,used:this.rUsed,now:time,lastAt:this.rLastAt,count:this.rCount}))this.startRescue(key);return}
+  const s=this.rsS,r=this.rs;
+  if(r.state==='down'||r.state==='patching'){
+   if(!s||!s.alive||s.down||!s.wounded||s.aided){this.rs={...r,state:'lost',event:'lost'};this.onRescue('lost',s);return}
+   const dist=Math.hypot(s.x-player.x,s.z-player.z),st=this.stance;
+   const n=TAC.rescueStep(r,{dt,dist,start:this.rStart,moving:this.moving(),blocked:player.down>0||!player.alive||st.mode==='dive'||st.mode==='prone'});this.rStart=false;this.rs=n;
+   if(n.event)this.onRescue(n.event,s);
+   if(n.state==='patching'&&time>this.rNextTick){this.rNextTick=time+.7;soundNoise(.18,.024,2200,1.4);soundNoise(.08,.018,3400,2,.3)}
+   if(n.state==='down'&&time>this.rNextCall){this.rNextCall=time+7;this.say('medic',r.name,s.x,s.z,true)}
+   if(TAC.rescueUrgency(n)>.7&&time>(this.rBeat||0)){this.rBeat=time+.9;soundTone(70,.1,.03,'sine');soundTone(60,.12,.02,'sine',.16)}
+   const m=this.marker;if(m&&(n.state==='down'||n.state==='patching')){const y=infantryGround(s.x,s.z)+1.15+.12*Math.sin(time*4),cd=Math.hypot(s.x-camera.position.x,s.z-camera.position.z);m.position.set(s.x,y,s.z);m.scale.setScalar(clamp(.32+cd*.02,.38,1.7));m.material.opacity=.65+.35*Math.abs(Math.sin(time*(3+6*TAC.rescueUrgency(n))));m.visible=true}
+   if(dist<TAC.RESCUE.range+.6||n.state==='patching'){const p=$('prompt');p.textContent=n.state==='patching'?`PATCHING ${r.name.toUpperCase()} — HOLD STILL · ${Math.round(n.progress*100)}%`:`[ E / HELP ] PATCH UP ${r.name.toUpperCase()} — HOLD STILL`;p.style.opacity='1'}}
+  else if(time>this.rDoneAt+3)this.endRescue(true)},
+ onRescue(ev,s){const r=this.rs,name=r.name;
+  if(ev==='start'){showMsg('PATCHING '+name.toUpperCase()+' — STAY STILL',2);soundNoise(.3,.03,1600,1)}
+  else if(ev==='cancel')showMsg('YOU LEFT HIM — GET BACK TO '+name.toUpperCase(),1.8);
+  else if(ev==='saved'){s.aided=true;s.rescue=false;helped++;this.saved=(this.saved||0)+1;this.rDoneAt=time;if(this.marker)this.marker.visible=false;
+   const g=TAC.smokeResupply(this.inv,1);this.inv=g.inv;this.syncSmokeButton();
+   showMsg(name.toUpperCase()+' IS BACK ON HIS FEET'+(g.gained?' — HE HANDS YOU A SMOKE':''),3);this.say('patched',name,s.x,s.z,true);soundTone(523,.14,.04,'triangle');soundTone(784,.2,.035,'triangle',.14)}
+  else if(ev==='lost'){this.lost=(this.lost||0)+1;this.rDoneAt=time;if(this.marker)this.marker.visible=false;if(s&&s.alive&&!s.down){s.wounded=false;s.rescue=false;dropSoldier(s,true)}
+   const sq=BUNKER_FX.squadMembers();showMsg(name.toUpperCase()+' IS GONE',2.5);if(sq.length)this.say('lost',BUNKER_FX.squadName(sq[0].s),sq[0].s.x,sq[0].s.z,true);soundTone(98,.5,.04,'sine')}},
+ // ---- nests and the casemate ----
+ nestTick(n,dt,can,alt){const N=TAC.NEST;if(n.flashT>0){n.flashT-=dt;if(n.flashT<=0)n.flash.visible=false}
+  if(n.supp>0){n.supp-=dt;n.onPlayer=false;return}
+  if(n.state==='reload'){n.t-=dt;if(n.t<=0){n.state='pause';n.t=rand(...N.pause);n.belt=N.belt}return}
+  if(n.state==='pause'){n.t-=dt;if(n.t>0||!can)return;n.state='burst';n.left=Math.floor(rand(...N.burst));n.shot=0;
+   const blind=this.blinded(n,player.x,player.z);n.onPlayer=!blind&&Math.random()<(TAC.stanceLow(this.stance)?.55:.85);
+   if(n.onPlayer){if(Math.hypot(n.aimX-player.x,n.aimZ-player.z)>10){n.aimX=player.x+rand(4,7)*(Math.random()<.5?-1:1);n.aimZ=player.z+rand(2,5)}}
+   else{const t=alt&&alt();n.aimX=t?t.x+rand(-3,3):player.x+rand(-10,10);n.aimZ=t?t.z+rand(-1,4):player.z+rand(3,10);n.sweep=rand(-4,4)}
+   gunSound(n,n.left);return}
+  if(n.onPlayer){if(this.blinded(n,player.x,player.z)){n.onPlayer=false;n.sweep=rand(-6,6)}else{const dx=player.x-n.aimX,dz=player.z-n.aimZ,m=Math.hypot(dx,dz);if(m>.3){const st=Math.min(m,n.walk*dt);n.aimX+=dx/m*st;n.aimZ+=dz/m*st}}}else n.aimX+=n.sweep*dt;
+  n.shot-=dt;if(n.shot<=0&&n.left>0){n.shot+=.085;n.left--;n.belt--;this.nestRound(n)}
+  if(n.left<=0){if(n.belt<=0){n.state='reload';n.t=rand(...N.reload)}else{n.state='pause';n.t=rand(...N.pause)}}},
+ nestRound(n){const N=TAC.NEST,ix=n.aimX+rand(-1.3,1.3),iz=n.aimZ+rand(-1.6,1.6),iy=infantryGround(ix,iz)+.1;
+  n.flash.visible=true;n.flash.scale.setScalar(rand(.6,1.1));n.flash.material.opacity=.95;n.flashT=.05;fireTracer(n,ix,iy,iz);BUNKER_FX.nearMiss(n,ix,iy,iz);
+  if(!player.alive||phase!=='beach')return;const d=Math.hypot(player.x-ix,player.z-iz);if(d>8)return;
+  const low=this.lowFor(),blocked=gunBlocked(n,player.x,player.z,low);player.suppression=clamp(player.suppression+rand(1.5,4)*(blocked?.6:1),0,100);
+  if(Math.random()<.3){if(blocked){if(d<4)soundCoverImpact(player.x+rand(-1,1),player.z+1.5)}else soundBulletPass(player.x+(ix-player.x)*.5,player.z+(iz-player.z)*.5,d)}
+  if(blocked){runCoverTime+=.03;return}
+  if(d<(low?.7:N.beaten)&&Math.random()<N.hit*this.hitScale(n,player.x,player.z))damage(rand(...N.dmg),false,n.x,n.z)},
+ crewFor(n){if(n.crew||!germanProto||typeof makeCrew!=='function')return;try{const c=makeCrew({x:n.x,gy:n.gy,fz:n.z},'gunner');n.crew=c;this.placeNestCrew(n)}catch(e){n.crew=null}},
+ placeNestCrew(n){const c=n.crew;if(!c)return;c.x=n.x-Math.sin(n.face)*.7;c.z=n.z-Math.cos(n.face)*.7;c.y=n.gy;c.g.position.set(c.x,c.y,c.z);c.g.rotation.set(0,n.face,0)},
+ clearNest(i,how){const n=this.nests[i];if(!n.on||n.dead)return;n.dead=true;n.flash.visible=false;n.onPlayer=false;
+  if(n.crew&&n.crew.alive){n.crew.alive=false;setAct(n.crew,'Death');n.crew.diedAt=time}
+  this.st=TAC.arcReduce(this.st,{type:'nest',i});hitMarker();
+  const g=TAC.smokeResupply(this.inv,1);this.inv=g.inv;this.syncSmokeButton();
+  showMsg(`MG NEST ${i+1} ${how==='overrun'?'OVERRUN':'SILENCED'}`+(g.gained?' — SMOKE GRENADE PICKED UP':''),3);
+  const sq=this.squad.find(s=>s.alive&&!s.down&&!s.wounded)||null;if(sq)this.say('nest',BUNKER_FX.squadName(sq),sq.x,sq.z,true)},
+ shoot(ex,ey,ez,d){if(!this.L)return null;let best=null,bt=1e9;
+  const test=(x,y,z,r,f)=>{const vx=x-ex,vy=y-ey,vz=z-ez,t=vx*d.x+vy*d.y+vz*d.z;if(t<1||t>W.range||t>bt)return;const m=vx*vx+vy*vy+vz*vz-t*t;if(m<r*r){bt=t;best={x:ex+d.x*t,y:ey+d.y*t,z:ez+d.z*t,f}}};
+  for(const n of this.nests){if(!n.on||n.dead)continue;const hx=n.x-Math.sin(n.face)*.7,hz=n.z-Math.cos(n.face)*.7;
+   test(hx,n.gy+1.05+(n.supp>0?-.25:0),hz,.34,()=>{n.hp-=1;n.supp=Math.max(n.supp,1.6);hitMarker();spawnPuff(hx,n.gy+1.1,hz,0x5a2a20,.22,.6,.4);if(n.hp<=0)this.clearNest(n.i,'shot');else showMsg('HIT THE GUNNER — '+n.hp+' MORE',1.2)});
+   test(hx,n.gy+1,hz,1.4,()=>{n.supp=Math.max(n.supp,.9);spawnPuff(n.x,n.gy+.95,n.z,0xa9a79c,.4,1,.4)})}
+  const cm=this.cm;if(cm&&!cm.dead&&this.cmMg){const m=this.cmMg;test(m.x,m.y,m.z,1.5,()=>{m.supp=Math.max(m.supp,1.8);spawnPuff(m.x,m.y,m.z+.3,0xa9a79c,.5,1.2,.45);if(time>(this.cmMsgAt||0)){this.cmMsgAt=time+6;showMsg('ROUNDS ON THE CASEMATE SLIT — IT IS DUCKING',2)}})}
+  if(best){best.f();return best}return null},
+ casemateTick(dt){const cm=this.cm,g=this.cmGun;if(!cm||!g)return;
+  if(cm.dead){cm.fire.visible=true;cm.fire.position.set(rand(-1.5,1.5),cm.H*.57,cm.D/2-.3);cm.fire.scale.setScalar(rand(1.6,2.6));cm.fire.material.opacity=rand(.55,.95);
+   if(time>(cm.smokeAt||0)){cm.smokeAt=time+1.6/this.q().casemateSmoke*4;spawnPuff(cm.x+rand(-3,3),cm.y+cm.H+.3,cm.z+rand(-2,3),rand(0,1)<.5?0x2b2a28:0x4a4844,rand(1.4,2.4),rand(2.5,4),rand(3,5),0)}return}
+  if(g.dead){cm.dead=true;this.st=TAC.arcReduce(this.st,{type:'casemate'});A.winAt=Math.max(A.winAt||0,time+6);shake=Math.max(shake,.6);
+   const sq=this.squad.find(s=>s.alive&&!s.down&&!s.wounded);this.say('casemate',sq?BUNKER_FX.squadName(sq):'Sgt. Keller',sq?sq.x:cm.x,sq?sq.z:cm.z,true);this.shellQ=[];return}
+  // The 75 mm shells the beach below: watch the flash from the overlook and the burst land among the boats.
+  if(cm.flashT>0){cm.flashT-=dt;if(cm.flashT<=0)cm.fl.visible=false}
+  if(time>cm.nextShell&&A.stage>=2){cm.nextShell=time+rand(6.5,10);let x=0,z=0;for(let k=0;k<6;k++){x=cm.x+rand(-80,80);z=rand(-150,20);if(Math.hypot(x-player.x,z-player.z)>28)break}
+   cm.fl.position.set(0,cm.H*.57,cm.D/2+2.8);cm.fl.scale.setScalar(4.2);cm.fl.material.opacity=1;cm.fl.visible=true;cm.flashT=.12;cm.brl.position.z=cm.D/2+.6;
+   spawnPuff(cm.x,cm.y+cm.H*.57,cm.z+cm.D/2+3,0x8f8a7e,2,1.4,2.2,0);soundNavalThunder(cm.x,cm.z,Math.hypot(cm.x-player.x,cm.z-player.z)*.6);
+   this.shellQ.push({x,z,at:time+Math.hypot(x-cm.x,z-cm.z)/330})}
+  cm.brl.position.z+=(cm.D/2+.9-cm.brl.position.z)*Math.min(1,dt*3);
+  for(let i=this.shellQ.length-1;i>=0;i--)if(time>=this.shellQ[i].at){const s=this.shellQ.splice(i,1)[0];makeExplosion(s.x,s.z)}
+  const a=TAC.casemateArc(cm,player.x,player.z);this.cmArc=a;
+  this.nestTick(this.cmMg,dt,a.front&&player.z<-196&&a.dist<70,null)},
+ drawTick(dt){const L=this.L,near=TAC.polyNearest(L.pts,L.cum,player.x,player.z);this.pd=near.d;
+  if(!this.st.passed&&A.stage>=2&&player.z<TAC.DRAW.entryZ-2.5&&near.d<10){this.st=TAC.arcReduce(this.st,{type:'pass'});A.stage=3;showMsg('UP THE DRAW! SANDBAG TO SANDBAG!',3);const s=this.squad[0];if(s)this.say('draw',BUNKER_FX.squadName(s),s.x,s.z,true)}
+  if(this.st.passed){this.st=TAC.arcReduce(this.st,{type:'progress',u:near.u});this.pu=this.st.u}
+  for(let i=0;i<this.nests.length;i++){const n=this.nests[i];if(!n.on)continue;this.crewFor(n);
+   if(!n.dead){if(TAC.nestOverrun(n,player.x,player.z)||TAC.nestFlanked(n,this.pu,player.x,player.z))this.clearNest(i,'overrun');else{const prev=i===0||this.nests[i-1].dead||this.pu>n.u-.22,d=Math.hypot(player.x-n.x,player.z-n.z);
+     this.nestTick(n,dt,A.stage>=2&&player.z<-190.5&&d<TAC.NEST.range&&prev&&player.alive,()=>this.rFire&&time<this.rFire.until?this.rFire:(this.squad.find(s=>s.alive&&!s.down&&!s.wounded)||null))}}
+   const c=n.crew;if(c){const dist=Math.hypot(c.x-camera.position.x,c.z-camera.position.z);c.g.visible=c.alive||time-c.diedAt<6;
+    if(c.alive){setAct(c,'CrouchIdle','Hold');c.g.position.y=n.gy-(n.supp>0?.32:0)}c.acc+=dt;if(dist<120){grip.reset(c);c.mixer.update(c.acc);c.acc=0;grip.pose(c)}}}
+  this.casemateTick(dt);
+  if(!this.st.overlook&&this.st.passed&&!this.st.nests.some(c=>!c)&&(Math.hypot(player.x-L.overlook.x,player.z-L.overlook.z)<10||player.z<L.bz-6)){
+   this.st=TAC.arcReduce(this.st,{type:'overlook'});showMsg('THE CREST. LOOK BACK — THE WHOLE BEACH IS BELOW YOU.',4);banner('ON TOP OF THE BLUFF — THE CASEMATE IS STILL FIRING');
+   const s=this.squad.find(s=>s.alive&&!s.down&&!s.wounded);if(s)this.say('crest',BUNKER_FX.squadName(s),s.x,s.z,true)}
+  this.squadTick(dt);this.setObjective(false);
+  if(scene.fog)scene.fog.density=Math.max(.0003,scene.fog.density-this.fogLift()*Math.min(1,dt*1.8))},
+ setObjective(force){const o=TAC.arcObjective(this.st);if(o.key!==this.objKey||force){const first=!this.objKey;this.objKey=o.key;if(o.text)objective(o.text);if(!first&&!force&&o.key.startsWith('nest'))banner('NEXT: MG NEST '+(Number(o.key.slice(4))+1))}},
+ nextGoal(){const st=this.st,L=this.L;if(!L)return null;const i=st.nests.findIndex(c=>!c);
+  if(st.step==='gap')return{name:'THE DRAW',x:L.pts[0].x,z:L.pts[0].z,y:L.pts[0].y};if(st.step==='draw'){const n=this.nests[i];return{name:'MG NEST '+(i+1),x:n.x,z:n.z,y:n.gy}}
+  if(st.step==='crest')return{name:'THE CREST',x:L.overlook.x,z:L.overlook.z,y:L.top};if(st.step==='casemate')return{name:'CASEMATE FLANK',x:this.cm.x+L.s*8,z:this.cm.z-2,y:L.top};return{name:'RALLY',x:L.rally.x,z:L.rally.z,y:L.top}},
+ hudTick(dt){const L=this.L;
+  if(L){const o=TAC.arcObjective(this.st),g=this.nextGoal(),mi=$('mission'),di=$('distance');if(o.mission&&mi.textContent!==o.mission)mi.textContent=o.mission;
+   if(g){const up=Math.round(g.y-infantryGround(player.x,player.z)),t=`NEXT: ${g.name} · ${Math.round(Math.hypot(g.x-player.x,g.z-player.z))} M`+(up>1?` · ${up} M UP`:'');if(di.textContent!==t)di.textContent=t}}
+  const tag=this.el.stanceTag,s=this.stance,tt=s.mode==='dive'?'DIVE!':this.peeking()?(s.peekSide?'LEANING OUT · EXPOSED':'PEEKING OVER · EXPOSED'):'';if(tag.textContent!==tt){tag.textContent=tt;tag.style.opacity=tt?'1':'0'}
+  this.hudT-=dt;if(this.hudT>0)return;this.hudT=.1;
+  const R=this.rs,rh=this.el.rescueHud;if(R){const name=R.name.toUpperCase(),s=this.rsS,d=s?Math.round(Math.hypot(s.x-player.x,s.z-player.z)):0;let h,cls='',bar;
+   if(R.state==='down'){h=`<b>MEDIC!</b> ${name} IS DOWN · ${d} M · BLEEDING OUT ${Math.ceil(R.bleed)} S`;bar=R.bleed/TAC.RESCUE.bleed}
+   else if(R.state==='patching'){h=`<b>PATCHING</b> ${name} · HOLD STILL`;bar=R.progress;cls='patch'}
+   else if(R.state==='saved'){h=`<b>PATCHED UP</b> ${name} IS BACK IN THE FIGHT`;bar=1;cls='patch'}else{h=`<b>LOST</b> ${name} DID NOT MAKE IT`;bar=0}
+   const html=h+`<div class="rb"><i style="width:${Math.round(clamp(bar,0,1)*100)}%"></i></div>`;if(rh.innerHTML!==html)rh.innerHTML=html;rh.className=cls;rh.style.opacity='1'}else rh.style.opacity='0';
+  // Gun status: blinded beach gun, the next nest, or the casemate's slit.
+  let txt='',col='#8fd18a';
+  if(L&&this.st.step==='draw'){const i=this.st.nests.findIndex(c=>!c),n=this.nests[i];if(n){const b=this.blinded(n,player.x,player.z);
+    txt=`MG NEST ${i+1} · `+(b?'BLINDED BY SMOKE · PUSH':n.supp>0?'SUPPRESSED · MOVE':n.state==='reload'?'RELOADING · RUSH IT':n.state==='burst'?'FIRING · STAY LOW':'WATCHING THE DRAW');if(!b&&n.supp<=0&&n.state!=='reload')col=n.state==='burst'?'#e07a5f':'#e6be76'}}
+  else if(L&&(this.st.step==='crest'||this.st.step==='casemate')&&this.cmArc){const a=this.cmArc;if(this.canGrenade())txt=`ON THE CASEMATE FLANK · ${typeof mobile!=='undefined'&&mobile?'TAP FIRE':'PRESS G'}`;else if(a.front){txt='IN THE CASEMATE SLIT\u2019S FIELD OF FIRE · GET OFF ITS LINE';col='#e07a5f'}else{txt=`CASEMATE ${Math.round(a.dist)} M · WORK ROUND TO ITS FLANK`;col='#e6be76'}}
+  else if(A.stage<2&&player.z<34){let g=null,bd=170;for(const q of guns){if(q.dead)continue;const d=Math.abs(q.x-player.x);if(d<bd){bd=d;g=q}}if(g&&this.slots.some(s=>s.on)&&this.blinded(g,player.x,player.z))txt='SMOKE SCREEN · THE GUN AHEAD CANNOT SEE YOU · MOVE'}
+  const as=this.el.arcStatus;if(as.textContent!==txt){as.textContent=txt;as.style.color=col;as.style.opacity=txt?'1':'0'}},
+ hideHud(){for(const k in this.el)this.el[k].style.opacity='0';if(this.marker)this.marker.visible=false},
+ update(dt){if(!this.built)return;if(phase!=='beach'||!player||!player.alive){this.hideHud();return}
+  this.updateSmoke(dt);this.rescueTick(dt);if(this.L)this.drawTick(dt);this.hudTick(dt)}
+};
 // ===== V4.2: realistically proportioned soldier (Quaternius "Universal Animation Library" mannequin, CC0), painted and equipped in code. =====
 const GI={SKIN:0xb98a6a,JACKET:0x93836e,TROUSER:0x7b6d5b,LEGGING:0x796b59,BOOT:0x4b3c33,HELMET:0x505343,WEB:0x6d705d,PACK:0x555233,WOOD:0x5a3a22,METAL:0x1d1e1f,BELT:0x7d7a5c};
 const giOpt={hold:'Pistol_Idle_Loop',dir:[.12,-.04,1],low:.6,up:[0,1,0],grip:[0,0,0]};
@@ -2266,7 +2548,7 @@ CRAWL_SPEED:[.3,.45],CRAWL_RANGE:12,CRAWL_T:25,
   return false},
  tick(dt){if(time<this.nextDrag||phase!=='beach')return;this.nextDrag=time+this.DRAG_CHECK;
   let active=0;for(const s of soldiers)if(s.rz&&s.rz.st==='drag')active++;if(active>=this.DRAG_MAX)return;
-  for(const w of soldiers){if(!w.wounded||w.aided||w.boat||w.down||!w.alive||(w.rz&&w.rz.dragBy))continue;if(Math.hypot(w.x-player.x,w.z-player.z)>this.DRAG_SEEN||Math.random()>this.DRAG_P)continue;
+  for(const w of soldiers){if(!w.wounded||w.aided||w.rescue||w.boat||w.down||!w.alive||(w.rz&&w.rz.dragBy))continue;if(Math.hypot(w.x-player.x,w.z-player.z)>this.DRAG_SEEN||Math.random()>this.DRAG_P)continue;
    let best=null,bd=this.DRAG_R;for(const s of soldiers){if(!this.able(s)||(s.rz&&s.rz.st&&s.rz.st!=='freeze'))continue;const d=Math.hypot(s.x-w.x,s.z-w.z);if(d<bd){bd=d;best=s}}
    if(!best)continue;const r=RZ.ensure(best),o=nearestObstacleAt(w.x,w.z+3,18);
    r.goal=o?{x:o.x+rand(-.5,.5),z:o.z+Math.max(1.2,o.r*.8)+.6}:{x:w.x+rand(-2,2),z:w.z<-150?-183.2:w.z+rand(6,9)};
@@ -2553,7 +2835,7 @@ const THIRD_PERSON={on:TP_Q.get('tp')!=='0',third:TP_Q.get('view')==='third',
  set(on){if(!this.on)return false;this.third=!!on;this.ready=false;if(started&&phase==='beach')showMsg(this.third?'THIRD-PERSON VIEW (T)':'FIRST-PERSON VIEW (T)',1.2);return this.third},
  // Static scenery the camera must not pass through: hedgehogs, crates, the seawall, bunkers, the gun positions.
  // Box and cylinder meshes only (no soldiers, smoke, water, sky or the instanced crowd), binned on a coarse grid.
- buildGrid(){const skip=new Set(soldiers.map(s=>s.g));if(boat)skip.add(boat);if(camera)skip.add(camera);if(typeof BEACH_FX!=='undefined'){for(const c of BEACH_FX.crests)skip.add(c.m);for(const col of BEACH_FX.columns)skip.add(col.hull)}if(typeof BUNKER_FX!=='undefined'){if(BUNKER_FX.bang)skip.add(BUNKER_FX.bang);for(const d of BUNKER_FX.debris)skip.add(d.m)}const grid=new Map(),C=this.CELL,bb=new THREE.Box3();
+ buildGrid(){const skip=new Set(soldiers.map(s=>s.g));if(boat)skip.add(boat);if(camera)skip.add(camera);if(typeof BEACH_FX!=='undefined'){for(const c of BEACH_FX.crests)skip.add(c.m);for(const col of BEACH_FX.columns)skip.add(col.hull)}if(typeof ARC!=='undefined')for(const c of ARC.cans)skip.add(c.g);if(typeof BUNKER_FX!=='undefined'){if(BUNKER_FX.bang)skip.add(BUNKER_FX.bang);for(const d of BUNKER_FX.debris)skip.add(d.m)}const grid=new Map(),C=this.CELL,bb=new THREE.Box3();
   const ok=o=>o.isMesh&&!o.isSkinnedMesh&&!o.isInstancedMesh&&o.geometry&&(o.geometry===_hedgeGeo||/^(Box|Cylinder)Geometry$/.test(o.geometry.type))&&!(o.material&&o.material.transparent);
   scene.updateMatrixWorld(true);
   for(const top of scene.children){if(skip.has(top))continue;top.traverse(o=>{if(!ok(o))return;bb.setFromObject(o);if(bb.isEmpty())return;
@@ -2632,7 +2914,7 @@ document.querySelectorAll('#camPicker .cam-opt').forEach(b=>b.addEventListener('
 syncCamPicker();
 const dropBtnEl=$('instantDrop');if(dropBtnEl)dropBtnEl.addEventListener('click',instantDropIn);
 const dlBtnEl=$('downloadDispatch');if(dlBtnEl)dlBtnEl.addEventListener('click',()=>downloadDispatchCard());
-$('start').addEventListener('click',startGame);$('pause').addEventListener('click',pauseGame);renderServiceRecord();init();if(webglAvailable){buildV35();BUNKER_FX.init();buildAssault();loadSoldierModel();window.__omaha.version=APP_VERSION;window.__omaha.webglAvailable=true;window.__omaha.modelInfo=modelInfo;window.__omaha.realism=RZ;window.__omaha.waveResponses=from=>ensemble.responses(from,soldiers);window.__omaha.sfx=sfx;window.__omaha.nearestObstacle=(x,z,r)=>nearestObstacleAt(x,z,r);window.__omaha.tune=T;window.__omaha.cine={get t(){return cine.t},seek:t=>{while(phase==='cinematic'&&cine.t<t)updateCinematic(Math.min(1/30,t-cine.t+1e-4));renderer.render(scene,camera);return cine.t},skip:()=>endCinematic()};Object.defineProperties(window.__omaha,Object.getOwnPropertyDescriptors({get renderInfo(){const r=renderer.info.render;return{calls:r.calls,triangles:r.triangles,programs:renderer.info.programs.length}},crewHit:(ex,ey,ez,d)=>crewHit(ex,ey,ez,d),get cam(){return camera.position},resetCrews,get germansKilled(){return germanKills},lod:LOD,thirdPerson:TP,view:v=>{const r=TP.set(v==='third')?'third':'first';syncCamPicker();return r},viewmodel:FP_VM,grenadeArc:GRENADE_ARC,get aimK(){return aimK},setAim:v=>{aiming=!!v;return aiming},get fogDensity(){return scene&&scene.fog?scene.fog.density:0},triggerHit:(x,z,n=10)=>damage(n,true,x,z),spectacle:HORIZON_SPECTACLE,beachFx:BEACH_FX,skyArc:skyArcAt,instantDropIn,renderDispatchPostcard,downloadDispatchCard,get lastBeachRun(){return lastBeachRun},triggerWin:()=>win(),triggerFallen:()=>killPlayer()}))}else{window.__omaha={version:APP_VERSION,webglAvailable:false}}
+$('start').addEventListener('click',startGame);$('pause').addEventListener('click',pauseGame);renderServiceRecord();init();if(webglAvailable){buildV35();BUNKER_FX.init();buildAssault();ARC.init();loadSoldierModel();window.__omaha.version=APP_VERSION;window.__omaha.webglAvailable=true;window.__omaha.modelInfo=modelInfo;window.__omaha.realism=RZ;window.__omaha.waveResponses=from=>ensemble.responses(from,soldiers);window.__omaha.sfx=sfx;window.__omaha.nearestObstacle=(x,z,r)=>nearestObstacleAt(x,z,r);window.__omaha.tune=T;window.__omaha.cine={get t(){return cine.t},seek:t=>{while(phase==='cinematic'&&cine.t<t)updateCinematic(Math.min(1/30,t-cine.t+1e-4));renderer.render(scene,camera);return cine.t},skip:()=>endCinematic()};Object.defineProperties(window.__omaha,Object.getOwnPropertyDescriptors({get renderInfo(){const r=renderer.info.render;return{calls:r.calls,triangles:r.triangles,programs:renderer.info.programs.length}},crewHit:(ex,ey,ez,d)=>crewHit(ex,ey,ez,d),get cam(){return camera.position},resetCrews,get germansKilled(){return germanKills},lod:LOD,thirdPerson:TP,view:v=>{const r=TP.set(v==='third')?'third':'first';syncCamPicker();return r},viewmodel:FP_VM,grenadeArc:GRENADE_ARC,get aimK(){return aimK},setAim:v=>{aiming=!!v;return aiming},get fogDensity(){return scene&&scene.fog?scene.fog.density:0},triggerHit:(x,z,n=10)=>damage(n,true,x,z),spectacle:HORIZON_SPECTACLE,beachFx:BEACH_FX,skyArc:skyArcAt,instantDropIn,renderDispatchPostcard,downloadDispatchCard,get lastBeachRun(){return lastBeachRun},triggerWin:()=>win(),arc:ARC,tactics:TAC,triggerFallen:()=>killPlayer()}))}else{window.__omaha={version:APP_VERSION,webglAvailable:false}}
 
 // ===== CONTROLS HELP: start-screen panel, H/Tab overlay, context prompts =====
 // Self-contained: one table of controls feeds the start-screen panel and the in-game overlay;
@@ -2643,8 +2925,8 @@ $('start').addEventListener('click',startGame);$('pause').addEventListener('clic
  const kc=k=>k.split(' ').map(x=>x==='/'?'<span style="opacity:.6">/</span>':`<kbd class="kc">${x}</kbd>`).join('');
  // Grenade range: must match nearBunker() (within 12 m of the gun, up on the bluff past z -212).
  const NADE_M=12;
- const DESK=[['RMB / Q','Aim down the sights (hold RMB, or Q toggles)'],['LMB / F','Fire (BAR and Thompson: hold)'],['G',`Throw grenade: within ${NADE_M} m of the bunker's side (the BUNKER meter turns green)`],['Mouse','Look around'],['W A S D','Move (W goes where you look)'],['Shift','Sprint (uses stamina)'],['C','Crouch, lower profile'],['E','Assist a wounded soldier'],['R','Bandage when bleeding'],['V','Aerial view of the beach'],...(TP.on?[['T','Third-person view, behind and above your soldier']]:[]),['H / Tab','Show these controls'],['Esc','Pause / menu']];
- const MOB=[['AIM','Tap to aim down the sights, tap again to lower'],['FIRE',`Shoot; within ${NADE_M} m of the bunker it throws the grenade`],['Stick','Left stick moves'],['Drag','Drag the right side to look'],['SPRINT','Tap to run, tap again to stop (uses stamina)'],['CROUCH','Tap to crouch, tap again to stand'],['BANDAGE','Appears when bleeding — tap to apply a field dressing'],['HELP','Assist a wounded soldier'],['CONTROLS','Show these controls']];
+ const DESK=[['RMB / Q','Aim down the sights (hold RMB, or Q toggles)'],['LMB / F','Fire (BAR and Thompson: hold)'],['G',`Throw grenade: within ${NADE_M} m of the bunker's side (the BUNKER meter turns green)`],['Mouse','Look around'],['W A S D','Move (W goes where you look)'],['Shift','Sprint (uses stamina)'],['C','Crouch, lower profile. While sprinting: dive into cover'],['C + RMB','Behind cover: peek over sandbags or lean round a hedgehog'],['X','Throw smoke: blinds MG42s along its line (2, resupplied by rescues and cleared nests)'],['E','Assist a wounded soldier; patch a downed squadmate (stay still)'],['R','Bandage when bleeding'],['V','Aerial view of the beach'],...(TP.on?[['T','Third-person view, behind and above your soldier']]:[]),['H / Tab','Show these controls'],['Esc','Pause / menu']];
+ const MOB=[['AIM','Tap to aim down the sights, tap again to lower'],['FIRE',`Shoot; within ${NADE_M} m of the bunker it throws the grenade`],['Stick','Left stick moves'],['Drag','Drag the right side to look'],['SPRINT','Tap to run, tap again to stop (uses stamina)'],['CROUCH','Tap to crouch, tap again to stand. Tap while sprinting to dive'],['CROUCH + AIM','Behind cover: peek over or lean round it'],['SMOKE','Throw smoke where you look: blinds the guns'],['BANDAGE','Appears when bleeding — tap to apply a field dressing'],['HELP','Assist a wounded soldier; patch a downed squadmate (hold still)'],['CONTROLS','Show these controls']];
  const rows=l=>l.map(([k,t])=>`<div class="ctrlrow"><span class="k">${kc(k)}</span><span>${t}</span></div>`).join('');
  const body=()=>`<div class="ch">CONTROLS</div><div class="ctrlsub">${mobile?'TOUCH':'KEYBOARD &amp; MOUSE'}</div><div class="ctrlgrid">${rows(mobile?MOB:DESK)}</div><div class="ctrlsub">${mobile?'KEYBOARD &amp; MOUSE':'PHONE / TABLET'}</div><div class="ctrlgrid">${rows(mobile?DESK:MOB)}</div>`;
  // Start-screen controls panel inside the collapsible briefing so the landing CTA stays above the fold.
@@ -2688,14 +2970,14 @@ $('start').addEventListener('click',startGame);$('pause').addEventListener('clic
   // Bunker distance meter: same measure as the HUD's DISTANCE TO BUNKER; green when a grenade will throw.
   if(A.target&&!A.done&&A.stage>=1){const g=A.target,d=Math.round(Math.hypot(player.x-g.x,player.z-(g.z-3))),inR=A.stage>=2&&nearBunker();
    nade.style.display='block';nade.className=inR?'in':d<=NADE_M*2.5&&A.stage>=2?'near':'';
-   nade.innerHTML=inR?`BUNKER ${d} M · IN GRENADE RANGE<small>${mobile?'TAP FIRE':'PRESS G'} TO THROW · ${rifle.grenades} LEFT</small>`:`BUNKER ${d} M<small>${A.stage<2?'GRENADES ONCE THE WIRE IS BLOWN':d<=NADE_M?'GET UP ONTO THE BLUFF BESIDE IT':`GRENADE RANGE: ${NADE_M} M · ${d-NADE_M} M TO GO`}</small>`}else nade.style.display='none';
+   const nm=g.arc?'CASEMATE':'BUNKER';nade.innerHTML=inR?`${nm} ${d} M · IN GRENADE RANGE<small>${mobile?'TAP FIRE':'PRESS G'} TO THROW · ${rifle.grenades} LEFT</small>`:`${nm} ${d} M<small>${g.arc&&!ARC.canGrenade()&&d<=NADE_M?'GET ON ITS FLANK OR BEHIND IT':A.stage<2?'GRENADES ONCE THE WIRE IS BLOWN':d<=NADE_M?'GET UP ONTO THE BLUFF BESIDE IT':`GRENADE RANGE: ${NADE_M} M · ${d-NADE_M} M TO GO`}</small>`}else nade.style.display='none';
   const busy=tip.classList.contains('on')&&now<tipUntil;
   // The grenade prompt takes priority and stays up while the player is in range.
   if(A.stage>=2&&!A.done&&!A.grenadeAt&&nearBunker()&&rifle.grenades>0){show('grenade',.3,T.grenade+` <span style="opacity:.7">(${rifle.grenades} left)</span>`);return}
   if(tipKey==='grenade')tipUntil=0;
   if(!busy){
    if(player.bleeding>.1&&once('bleed',5));
-   else if(A.stage>=3&&!A.done&&once('bunkerFar',6));
+   else if(A.stage>=3&&!A.done&&!(A.target&&A.target.arc&&ARC.st.step!=='casemate')&&once('bunkerFar',6));
    else if(A.stage===1&&once('wall',7));
    else if(checkpoint>=1&&once('aim',7));
    else if(time-startBeach<12&&once('move',6));
