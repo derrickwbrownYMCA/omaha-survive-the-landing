@@ -20,11 +20,13 @@ const evidence = { source: SOURCE, sha: SUBJECT_SHA, url: String(url), viewport,
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
 const context = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
 const page = await context.newPage(), cdp = await context.newCDPSession(page);
+// Optional, for offline checkouts only (as wall-route.mjs): serve three@0.165.0 from an unpacked copy.
+if (process.env.OFFLINE_THREE) await page.route('https://cdn.jsdelivr.net/npm/three@0.165.0/**', r => r.fulfill({ path: join(process.env.OFFLINE_THREE, new URL(r.request().url()).pathname.split('three@0.165.0/')[1]), contentType: 'application/javascript' }));
 page.setDefaultTimeout(120_000);
 page.on('pageerror', e => evidence.pageErrors.push(e.message));
 page.on('requestfailed', r => evidence.failedRequests.push(`${r.url()} ${r.failure()?.errorText}`));
 const hash = b => createHash('sha256').update(b).digest('hex');
-const paths = ['index.html', 'assets/models/gi.glb', ...(feature ? ['grip.js', 'ensemble.js', 'weight.js'] : [])];
+const paths = ['index.html', 'assets/models/gi.glb', ...(feature ? ['grip.js', 'ensemble.js', 'weight.js', 'tactics.mjs'] : [])];
 const expected = new Map(paths.map(p => [new URL(p === 'index.html' ? '.' : p, url).pathname, p]));
 const assets = [];
 page.on('response', r => {

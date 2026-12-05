@@ -40,7 +40,7 @@ try {
     "weight.js",
     "ensemble.js",
     "assets/models/gi.glb",
-    ...(BASELINE ? [] : ["crowd-rig.mjs"]),
+    ...(BASELINE ? [] : ["crowd-rig.mjs", "tactics.mjs"]),
   ];
   const mime = {
     ".mjs": "application/javascript",
