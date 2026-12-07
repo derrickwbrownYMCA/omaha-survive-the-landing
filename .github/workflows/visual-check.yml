@@ -56,6 +56,7 @@ jobs:
             node --test harness/tests/*.test.mjs
             GAME_URL="${GAME_URL%/}/campaign/" OUTPUT="$OUTPUT/campaign" node harness/tests/campaign-browser.mjs
             OUTPUT="$OUTPUT/arc-route" node harness/tests/arc-route.mjs
+            TIERS=low,balanced OUTPUT="$OUTPUT/beach-perf" node harness/tests/beach-perf.mjs
           fi
           node harness/tests/visual.mjs
           if [[ "$SOURCE" = pages ]]; then
