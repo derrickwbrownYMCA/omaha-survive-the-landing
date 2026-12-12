@@ -65,8 +65,12 @@ try {
 
 
   // ---- 1. Smoke screen on the beach: a real X key throw blinds the gun ahead. ----
-  const gun = await stage('dry sand 60 m from the seawall, opposite the nearest bluff gun', () => {
-    const o = __omaha, g = o.guns.reduce((a, b) => Math.abs(a.x - 10) < Math.abs(b.x - 10) ? a : b); o.player.x = g.x + 6; o.player.z = -125; return { x: g.x, z: g.z }; });
+  const gun = await stage('healthy player on dry sand 60 m from the seawall, opposite the nearest bluff gun', () => {
+    const o = __omaha, g = o.guns.reduce((a, b) => Math.abs(a.x - 10) < Math.abs(b.x - 10) ? a : b);
+    o.player.x = g.x + 6; o.player.z = -125; o.player.health = 100;
+    // An impact on the ramp can temporarily block input. Let that animation finish.
+    if (o.player.down > 0) o.step(Math.ceil(o.player.down * 30) + 1, 1 / 30);
+    return { x: g.x, z: g.z }; });
   await face(gun.x, gun.z, -14); await step(2);
   const smoke0 = (await S()).smoke;
   await page.keyboard.press('KeyX'); await step(Math.ceil(30 * 4.2));
@@ -197,6 +201,24 @@ try {
   await face(cm.x - L.s * 1.5, cm.z + 2, 1.2); await step(2); await shot('14-casemate-silenced');
   for (let i = 0; i < 20 && (await S()).phase === 'beach'; i++) await step(15);
   const end = await S(); assert.equal(end.phase, 'won', 'the run is won'); await shot('15-victory');
+  // Start the next run from the victory screen and open a different draw.
+  await page.locator('#start').click();
+  await step(2);
+  assert.equal((await S()).u, 0, 'the previous climb is cleared');
+  const replay = await stage('replay at a different crossing', () => {
+    const o = __omaha, a = o.assault;
+    const x = o.arc.nests[0].x > 0 ? -60 : 60;
+    o.player.x = x; o.player.z = -185;
+    o.step(1, 1 / 30);
+    a.bang = .999; a.wallAt = o.time - 20;
+    o.step(3, 1 / 30);
+    return { x, actors: o.arc.nests.map(n => ({
+      live: !n.dead && n.crew?.alive && n.crew.g.visible,
+      distance: n.crew ? Math.hypot(n.x - n.crew.g.position.x, n.z - n.crew.g.position.z) : null,
+    })) };
+  });
+  assert.equal(replay.actors.length, 2);
+  assert(replay.actors.every(actor => actor.live && actor.distance < 1), 'both actors are active at their new locations');
   trace.drawCalls = trace.frames.map(f => [f.name, f.calls]);
   assert.deepEqual(trace.errors, [], 'no page errors');
   trace.result = 'passed';

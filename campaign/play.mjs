@@ -4,7 +4,7 @@ import road from './ch2.mjs';
 import roll from './ch3.mjs';
 import dawn from './ch4.mjs';
 import { fresh, load, save, advance } from './state.mjs';
-import { loadBeachRun } from './beach-continuity.mjs';
+import { loadBeachRun, parseBeachRun } from './beach-continuity.mjs';
 import { createCampaignAudio } from './audio.mjs';
 import {
   DISPATCHES,
@@ -62,19 +62,18 @@ const landmarks = {
 
 const el = (id) => document.getElementById(id);
 const audio = createCampaignAudio();
-const beachRun = loadBeachRun();
 let fieldPhoto = loadFieldPhoto();
 let cachedPhotoImg = null;
 let useFieldPhoto = Boolean(fieldPhoto);
 const stored = load();
 let s = location.hash === '#rally' ? fresh(stored) : stored || fresh();
+// Keep the crossing attached to this checkpoint if the player tries the beach again.
+const crossing = parseBeachRun(s.beachRun) ?? loadBeachRun();
+const beachRun = crossing?.outcome === 'fallen' ? null : crossing;
+s.beachRun = beachRun;
 if (s.chapter === 4) s = recordCompletedBranch(s);
 if (location.hash === '#rally') {
   history.replaceState(null, '', location.pathname + location.search);
-}
-
-function viewState(base = s) {
-  return beachRun ? { ...base, beachRun } : base;
 }
 
 function syncPostcardCanvas() {
@@ -101,10 +100,9 @@ function syncPostcardCanvas() {
         : 'Procedural wartime field sketch';
   }
   canvas.dataset.artMode = activeImg ? 'photo' : 'procedural';
-  renderFrontlinePostcard(canvas, viewState(), {
+  renderFrontlinePostcard(canvas, s, {
     photoImage: activeImg,
     photoCaption: fieldPhoto?.caption,
-    beachRun,
   });
 }
 
@@ -197,6 +195,8 @@ function renderIndex() {
 
 function setDrawerOpen(open) {
   if (!drawer || !indexToggle) return;
+  if (open) world?.resetInput();
+  document.querySelector('main').inert = open;
   drawer.hidden = !open;
   indexToggle.setAttribute('aria-expanded', String(open));
   if (open) {
@@ -216,7 +216,12 @@ if (drawer) {
   });
 }
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && drawer && !drawer.hidden) {
+  if (!drawer || drawer.hidden) return;
+  if (e.key === 'Tab') {
+    // Close is the only control in the archive.
+    e.preventDefault();
+    closeDrawer.focus();
+  } else if (e.key === 'Escape') {
     e.preventDefault();
     setDrawerOpen(false);
   }
@@ -266,10 +271,9 @@ function handleCollectDispatch(id) {
     el('status').textContent = `Field dispatch logged: ${d.title}. Checkpoint saved on this device.`;
   }
   if (world && worldChapter === s.chapter) {
-    const vs = viewState();
-    const page = chapters[s.chapter](vs);
+    const page = chapters[s.chapter](s);
     const posKeys = { 1: 'villagePosition', 2: 'roadPosition', 3: 'rollPosition', 4: 'dawnPosition' };
-    world.update(vs, page, s[posKeys[s.chapter]]);
+    world.update(s, page, s[posKeys[s.chapter]]);
   }
 }
 
@@ -335,8 +339,7 @@ async function showGreen(page, version) {
     },
   };
   const cfg = s.chapter === 4 && s.node === 'complete' ? null : modes[s.chapter];
-  const vs = viewState();
-  if (!cfg || unavailable) {
+  function closeWorld() {
     world?.destroy();
     world = null;
     worldChapter = null;
@@ -344,34 +347,29 @@ async function showGreen(page, version) {
     delete host.dataset.mode;
     document.body.classList.remove('in-village');
     audio.setScene(null);
+  }
+  if (!cfg || unavailable) {
+    closeWorld();
     renderFallbackDispatchStrip();
     return;
   }
   if (world && worldChapter === s.chapter) {
     audio.setScene(cfg.name);
-    world.update(vs, page, s[cfg.posKey]);
+    world.update(s, page, s[cfg.posKey]);
     return;
   }
   function fallback() {
     unavailable = true;
-    world?.destroy();
-    world = null;
-    worldChapter = null;
-    host.hidden = true;
-    delete host.dataset.mode;
-    document.body.classList.remove('in-village');
-    audio.setScene(null);
+    closeWorld();
     el('plateNo').textContent = 'Field sketch · 3D unavailable';
     renderFallbackDispatchStrip();
   }
+  // Retire the outgoing controls synchronously. A second tap during import
+  // must not advance the newly saved chapter using the old @next marker.
+  if (world) closeWorld();
   try {
     const mod = await import(cfg.mod);
     if (version !== revision) return;
-    if (world && worldChapter !== s.chapter) {
-      world.destroy();
-      world = null;
-      worldChapter = null;
-    }
     host.setAttribute('aria-label', cfg.label);
     host.dataset.mode = cfg.name;
     host.hidden = false;
@@ -389,7 +387,7 @@ async function showGreen(page, version) {
       onLost: fallback,
     });
     worldChapter = s.chapter;
-    world.update(vs, page, s[cfg.posKey]);
+    world.update(s, page, s[cfg.posKey]);
     renderFallbackDispatchStrip();
   } catch (error) {
     if (version === revision) {
@@ -404,8 +402,7 @@ function render(focus = false) {
   const inCh4 = s.chapter === 4;
   const dispatchDone = inCh4 && s.node === 'complete';
   if (inCh4) s = recordCompletedBranch(s);
-  const vs = viewState();
-  const page = chapters[s.chapter](vs);
+  const page = chapters[s.chapter](s);
   el('chapter').textContent = dispatchDone
     ? 'Epilogue · The morning roll'
     : names[s.chapter];
@@ -425,6 +422,7 @@ function render(focus = false) {
   el('pins').replaceChildren();
   for (const [i, a] of page.actions.entries()) {
     const act = () => {
+      if (version !== revision) return;
       audio.playCue('landmark');
       select(a);
     };
@@ -451,7 +449,7 @@ function render(focus = false) {
   if (dispatchDone) {
     button('Return to the landing menu', () => location.assign('../index.html'));
     button('Walk the inland chapters again', () => {
-      s = fresh(s);
+      s = { ...fresh(s), beachRun };
       render(true);
     });
   }

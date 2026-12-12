@@ -1,17 +1,14 @@
 // Integration: seed the live simulation at the bunker, then complete it through the
 // ordinary grenade input and frame updates. The landing win/navigation and field-book
-// rendering remain production paths; only reaching the bunker is accelerated.
+// rendering remain production paths. A nearby wounded soldier tests the rescue count.
 import { chromium } from 'playwright';
-import { extname, join, resolve } from 'node:path';
+import { checkout } from './checkout.mjs';
 import assert from 'node:assert/strict';
 
 const { GAME_URL, PUBLIC_TRANSPORT } = process.env;
-const root = resolve(new URL('..', import.meta.url).pathname);
-const three = resolve(root, 'tests/node_modules/three');
 const url = new URL(GAME_URL || 'http://checkout.test/');
 const live = url.hostname !== 'checkout.test';
 const allowedOrigins = [url.origin, 'https://cdn.jsdelivr.net'];
-const mime = { '.html': 'text/html', '.js': 'application/javascript', '.mjs': 'application/javascript', '.css': 'text/css', '.glb': 'model/gltf-binary' };
 assert(!live || (url.protocol === 'https:' && url.origin === 'https://derrickwbrownymca.github.io'), 'GAME_URL must be the public GitHub Pages site');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
 try {
@@ -37,17 +34,7 @@ try {
       });
     }
   } else {
-    await page.route('http://checkout.test/**', async route => {
-      const pathname = decodeURIComponent(new URL(route.request().url()).pathname);
-      const file = resolve(root, `.${pathname.endsWith('/') ? `${pathname}index.html` : pathname}`);
-      assert(file === root || file.startsWith(root + '/'), 'path outside checkout fixture');
-      try { await route.fulfill({ path: file, contentType: mime[extname(file)] || 'application/octet-stream' }); }
-      catch { await route.fulfill({ status: 404, body: 'not found' }); }
-    });
-    await page.route('https://cdn.jsdelivr.net/npm/three@0.165.0/**', route => {
-      const asset = new URL(route.request().url()).pathname.split('three@0.165.0/')[1];
-      return route.fulfill({ path: join(three, asset), contentType: mime[extname(asset)] || 'application/javascript' });
-    });
+    await checkout(page);
   }
   await page.addInitScript(() => {
     localStorage.setItem('omahaMute', 'true');
@@ -61,6 +48,12 @@ try {
   // Let the native boat simulation finish, then seed at the seawall and let the
   // real movement/frame path identify the bunker before accelerating its encounter.
   await page.evaluate(() => __omaha.step(470, 1 / 30));
+  await page.evaluate(() => {
+    const { soldiers, player } = __omaha;
+    const soldier = soldiers.find(s => s.alive && !s.boat && !s.down && !s.script);
+    Object.assign(soldier, { wounded: true, aided: false, x: player.x, z: player.z });
+  });
+  await page.keyboard.press('KeyE');
   await page.evaluate(() => { __omaha.player.x = 0; __omaha.player.z = -185; __omaha.step(1, 1 / 30); });
   await page.waitForFunction(() => window.__omaha?.assault?.target);
   await page.evaluate(() => {
@@ -73,14 +66,24 @@ try {
   await page.keyboard.press('g');
   assert.equal(await page.evaluate(() => __omaha.rifle.grenades), 0, 'normal grenade input consumed grenade');
   await page.evaluate(() => __omaha.step(180, 1 / 30));
-  await page.waitForFunction(() => location.pathname.endsWith('/campaign/') && document.querySelector('#place')?.textContent === 'The white pennant', { timeout: 90000 });
+  assert.equal(await page.evaluate(() => __omaha.phase), 'won');
+  const landing = await page.evaluate(() => JSON.parse(localStorage.getItem('omaha.beachRun.v1')));
+  assert.equal(landing.survived, true);
+  assert.equal(landing.helped, 1);
+  await page.locator('#continueInland').click();
+  await page.waitForFunction(() => location.pathname.endsWith('/campaign/') && document.querySelector('#place')?.textContent === 'The white pennant');
+  const crossing = await page.evaluate(() => JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).beachRun);
+  assert.equal(crossing.outcome, 'cleared');
+  assert.equal(crossing.survivalSeconds, landing.timeSec);
+  assert.equal(crossing.soldiersHelped, landing.helped);
+  assert.equal(crossing.completedAt, landing.timestamp);
   assert.equal(await page.locator('#chapter').innerText(), 'Prologue · Above the wall');
   await page.getByRole('button', { name: 'Carry his blanket to the pennant', exact: true }).click();
   await page.waitForFunction(() => /Three names go unanswered: Ellis, Bell, Lane/.test(document.querySelector('#body')?.textContent || ''));
   assert.match(await page.locator('#body').innerText(), /Three names go unanswered: Ellis, Bell, Lane/);
   assert.deepEqual(errors, [], `browser errors: ${errors.join('; ')}`);
-  console.log('PASS: player grenade + simulation frames completed the seeded bunker encounter; landing navigated to the rendered field-book rally.');
-  console.log('Setup note: bunker position/stage and one grenade were seeded through __omaha after the real landing started; win/navigation were not called directly.');
+  console.log('PASS: victory, Continue Inland, crossing details and field-book rally.');
+  console.log('Staged a wounded soldier and the final encounter. The game handled the assist, win and navigation.');
 } finally {
   await browser.close();
 }

@@ -59,12 +59,51 @@ test('the scene point-light count is constant (a changing count re-links every l
   assert.match(html, /loadSoldierModel\(\);prewarmShaders\(\)/);
 });
 
-test('web audio chains are released when their source ends, and the low-pass is not re-scheduled every frame', () => {
-  const start = slice('async function audioStart()', 'function soundUpdateVolume');
-  assert.match(start, /addEventListener\('ended'/);
-  assert.match(start, /cur\.disconnect\(\)/);
-  assert.match(start, /next===audio\.master\|\|next===audio\.lp\|\|next===audio\.limiter/, 'never detaches the shared bus');
+test('a voice keeps its shared effects until all sources end and frees only its own nodes', () => {
+  const ctx = {};
+  vm.runInNewContext(slice('function releaseSound(', 'function connectPanned('), ctx);
+  class Node extends EventTarget {
+    disconnected = 0;
+    disconnect() { this.disconnected++; }
+    end() { this.dispatchEvent(new Event('ended')); }
+  }
+  const first = new Node(), last = new Node(), filter = new Node(), shaper = new Node();
+  const other = new Node(), gain = new Node();
+  ctx.releaseSound([first, last], filter, shaper);
+  ctx.releaseSound([other], gain, undefined);
+  other.end();
+  first.end();
+  first.end();
+  assert.equal(gain.disconnected, 1);
+  assert.equal(first.disconnected, 1);
+  assert.equal(filter.disconnected, 0);
+  assert.equal(shaper.disconnected, 0);
+  last.end();
+  assert.equal(filter.disconnected, 1);
+  assert.equal(shaper.disconnected, 1);
+  assert.doesNotMatch(html, /AudioNode\.prototype\.connect\s*=/);
+  assert.match(slice(' synth(x,z,f0,line)', ' tick(dt)'), /releaseSound\(sources,\.\.\.nodes\)/);
   assert.match(html, /Math\.abs\(lpTarget-\(audio\.lpTarget\?\?-1e4\)\)>15/);
+});
+
+test('FPS and automatic quality use real frame intervals even below 20 FPS, excluding hidden time', () => {
+  let now = 0, visibility;
+  const readings = [], display = {};
+  const ctx = {
+    performance: { now: () => now }, requestAnimationFrame() {}, sfxLoops() {},
+    document: { hidden: false, addEventListener(name, fn) { visibility = fn; } },
+    prevFrame: null, frameSamples: 0, frameAccumulator: 0, adaptationStreak: 0,
+    started: false, skyDome: null, renderer: null, FPSX: false,
+    $: () => display, adaptiveQuality: fps => readings.push(fps),
+  };
+  vm.runInNewContext(slice("document.addEventListener('visibilitychange'", 'function resize()'), ctx);
+  ctx.animate();
+  for (let i = 0; i < 4; i++) { now += 250; ctx.animate(); }
+  assert.equal(display.textContent, '4 FPS');
+  ctx.document.hidden = true; visibility(); now += 20000; ctx.animate();
+  ctx.document.hidden = false; visibility(); ctx.animate();
+  for (let i = 0; i < 8; i++) { now += 125; ctx.animate(); }
+  assert.deepEqual(readings, [4, 8]);
 });
 
 test('recomputeNormalsPatch matches a full computeVertexNormals after a local edit', () => {
