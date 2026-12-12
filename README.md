@@ -17,6 +17,8 @@ From this branch, run `python3 -m http.server 4173 --bind 127.0.0.1` and open [T
 
 The two knocks are audible with sound enabled and have a visual cue for muted play. The new title illustration was generated for Omaha. It is separate from the animated boat scene, which keeps the original soldier models and camera shots.
 
+The intro waits for the animated squad. If the model download fails, select **Retry intro** to try again. You can still jump into the surf with simplified figures or use the inland field book. The standalone review file includes the squad model and decodes it locally.
+
 ## After the wall: the inland field book
 
 Finishing the bluff brings you to the white pennant on the water tower. The landing menu also has **Start at the bluff** for players who want the non-combat inland chapters without playing the 3D opening. Follow the marked landmarks or the matching action buttons; mouse, touch, and Tab/Enter all work. Each action saves a local checkpoint in this browser. Use **Open inland checkpoint** from the landing menu to return.

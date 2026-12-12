@@ -26,6 +26,16 @@ async function open(mobile = false) {
   });
   page.setDefaultTimeout(90000);
   if (REVIEW_COPY) {
+    // A preview can forbid fetching an embedded model URL even if it renders the page.
+    await page.addInitScript(() => {
+      const fetch = window.fetch;
+      window.fetch = (input, ...args) => {
+        if (String(input.url ?? input).startsWith('data:model/')) {
+          return Promise.reject(new Error('Preview blocked model URL'));
+        }
+        return fetch(input, ...args);
+      };
+    });
     await page.route(/^https?:/, (route) => {
       if (route.request().url() === url)
         return route.fulfill({ path: REVIEW_COPY, contentType: 'text/html' });
@@ -51,16 +61,25 @@ async function scene(page, name) {
 const read = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('omaha.fieldbook.v1')));
 const button = (page, label) =>
   page.locator('#actions').getByRole('button', { name: label, exact: true });
+async function checkPassengers(page) {
+  const passengers = await page.evaluate(() => {
+    const men = __omaha.soldiers.filter((s) => s.boat);
+    return [men.length, men.filter((s) => s.hi?.isSkinnedMesh && s.hi.visible && s.mixer).length];
+  });
+  assert.deepEqual(passengers, [22, 22], 'The boat must show the animated cast in close-up');
+}
 try {
   const p = await open();
   await p.goto(url);
-  await p.waitForFunction(() => window.__omaha?.modelInfo?.loaded);
+  await p.locator('#start:enabled').waitFor();
+  assert.equal(await p.evaluate(() => __omaha.modelInfo.loaded), true);
   await capture(p, 'title');
   await p.locator('#setup summary').first().click();
   assert.ok(await p.isVisible('#menuSettings'));
   await p.locator('#setup summary').first().click();
   await p.locator('#start').click();
   await p.evaluate(() => __omaha.cine.seek(5.35));
+  await checkPassengers(p);
   await p.locator('#railAnswer').waitFor();
   await p.waitForFunction(() => getComputedStyle(document.getElementById('cineSub')).opacity === '1');
   await capture(p, 'rail');
@@ -71,6 +90,7 @@ try {
   await p.waitForFunction(() => getComputedStyle(document.getElementById('cineCap')).opacity === '1');
   await capture(p, 'flotilla');
   await p.evaluate(() => __omaha.cine.seek(28));
+  await checkPassengers(p);
   assert.ok(!(await p.isVisible('#railAnswer')));
   await p.evaluate(() => __omaha.cine.seek(32.1));
   assert.equal(await p.evaluate(() => __omaha.phase), 'boat');
@@ -129,6 +149,7 @@ try {
   await capture(m, 'mobile-title');
   await m.locator('#start').tap();
   await m.evaluate(() => __omaha.cine.seek(27.5));
+  await checkPassengers(m);
   await m.locator('#railAnswer').tap();
   await m.locator('#cineSkip').tap();
   await m.evaluate(() => __omaha.triggerWin());

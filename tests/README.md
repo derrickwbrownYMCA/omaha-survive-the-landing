@@ -4,7 +4,7 @@
 
 After `npm ci --prefix tests`, run the following commands from the repo root. These checks use the local checkout and the locked Three.js package when `GAME_URL` is unset. Set `CHROMIUM` to a system Chromium executable or use Playwright's Chromium.
 
-- `node tests/landing-browser.mjs` checks unavailable graphics, blocked storage, keyboard focus and touch targets.
+- `node tests/landing-browser.mjs` checks a delayed or missing squad model, a retry after an invalid download, the simplified quick start, unavailable graphics, blocked storage, keyboard focus and touch targets.
 - `node tests/opening-browser.mjs` checks both reply windows, beach entry, a staged victory, Level 0 movement and resume, the tower encounter, and the Chapter 1 handoff. Set `OUTPUT` to save desktop and portrait screenshots. Set `REVIEW_COPY` to a standalone HTML build to block all external requests and run the same checks against that file.
 - `node tests/campaign-handoff.mjs` stages an assist and the final encounter, then follows Continue Inland and verifies the checkpoint.
 - `node tests/campaign-browser.mjs` exercises all four chapters, including a delayed chapter transition, the Field Book and checkpoint recovery.

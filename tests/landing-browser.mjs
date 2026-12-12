@@ -42,6 +42,58 @@ try {
     console.log('PASS', failure, 'fallback');
   }
 
+  // The landing used to enable both buttons before the model arrived, letting
+  // the old, backwards placeholder figures appear throughout the cinematic.
+  const slow = await openPage();
+  let release, requests = 0;
+  const gate = new Promise(resolve => { release = resolve; });
+  await slow.route('**/gi.glb', async route => {
+    if (++requests > 1) return route.fallback();
+    await gate;
+    return route.fulfill({ contentType: 'text/html', body: '<html>missing asset</html>' });
+  });
+  await slow.goto(url);
+  await slow.waitForFunction(() => window.__omaha?.modelInfo);
+  assert.match(await slow.locator('#landingStatus').innerText(), /Loading the squad/);
+  for (const id of ['#start', '#instantDrop']) assert(await slow.locator(id).isDisabled());
+  await slow.evaluate(() => __omaha.instantDropIn());
+  assert.equal(await slow.evaluate(() => __omaha.phase), 'intro');
+  release();
+  await slow.getByRole('button', { name: 'RETRY INTRO' }).click();
+  await slow.waitForFunction(() => __omaha.modelInfo.loaded);
+  assert.equal(requests, 2);
+  assert(await slow.locator('#landingStatus').isHidden());
+  await slow.locator('#start').click();
+  assert.equal(await slow.evaluate(() =>
+    __omaha.soldiers.filter(s => s.boat && s.hi?.visible && s.mixer).length), 22);
+  await slow.close();
+  console.log('PASS delayed model, invalid response, retry and animated passengers on frame one');
+
+  const missing = await openPage(true);
+  await missing.route('**/gi.glb', route => route.abort());
+  await missing.goto(url);
+  await missing.getByRole('button', { name: 'RETRY INTRO' }).waitFor();
+  assert(await missing.locator('#inlandLink').isVisible());
+  await missing.locator('#instantDrop').tap();
+  const backup = await missing.evaluate(async () => {
+    const { Box3, Vector3 } = await import('three');
+    const men = __omaha.soldiers.filter(s => s.boat);
+    return men.map(({ g }) => {
+      const body = g.children[0];
+      const height = new Box3().setFromObject(g, true).getSize(new Vector3()).y;
+      // The fallback's nose is on its local negative Z axis. It should face the bow.
+      const heading = new Vector3(0, 0, -1).transformDirection(body.matrixWorld);
+      return { height, forward: heading.z };
+    });
+  });
+  assert.equal(backup.length, 22);
+  assert(backup.every(b => b.height > 1.68 && b.height < 1.85 && b.forward < -0.99));
+  await missing.locator('#pause').tap();
+  await missing.locator('#start').tap();
+  assert(await missing.locator('#overlay').isHidden());
+  await missing.close();
+  console.log('PASS missing model, quick start, fallback height and facing, pause and resume');
+
   const page = await openPage();
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {

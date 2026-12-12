@@ -109,7 +109,7 @@ import {createSequence} from './opening/sequence.mjs';
 // Keep the field book reachable even when a 3D dependency fails to load.
 const landingStatus = document.getElementById('landingStatus');
 async function bootLanding() {
-const [THREE, {waterTower}, {createWakes}, {tailorUniform}, {createCrowdRig}, TAC, {GLTFLoader}, SkeletonUtils, {mergeGeometries}] =
+const [THREE, {waterTower}, {createWakes}, {tailorUniform}, {createCrowdRig}, TAC, {loadSquadModel}, SkeletonUtils, {mergeGeometries}] =
  await Promise.all([
   import('three'),
   import('./opening/tower.mjs'),
@@ -117,7 +117,7 @@ const [THREE, {waterTower}, {createWakes}, {tailorUniform}, {createCrowdRig}, TA
   import('./field-uniform.mjs'),
   import('./crowd-rig.mjs'),
   import('./tactics.mjs'),
-  import('three/addons/loaders/GLTFLoader.js'),
+  import('./squad-model.mjs'),
   import('three/addons/utils/SkeletonUtils.js'),
   import('three/addons/utils/BufferGeometryUtils.js'),
  ]);
@@ -435,6 +435,7 @@ function soldier(x,z,kind='runner',onBoat=false){
   ellipsoid(.14,.16,.10,khaki,side*.26,1.11,-.16,g);
  }
  const pack=ellipsoid(.28,.33,.16,khaki,0,1.57,.32,g);
+ pack.name='field-pack';
  box(.34,.055,.04,webbingMat,0,1.56,.48,g);
  const canteen=ellipsoid(.12,.16,.12,webbingMat,-.36,1.12,.08,g);
  // Rifle carried low, with cylindrical barrel rather than a large rectangular prop.
@@ -442,9 +443,19 @@ function soldier(x,z,kind='runner',onBoat=false){
  tapered(.051,.056,.76,rifleMat,0,.10,0,rifle);
  tapered(.023,.023,.64,metalGun,0,.78,0,rifle);
  box(.16,.22,.08,rifleMat,0,-.32,.01,rifle);
- g.position.set(x,onBoat?1.1:infantryGround(x,z),z);scene.add(g);
- const s={g,x,z,kind,boat:onBoat,alive:true,wounded:kind==='wounded',speed:rand(1.5,3.6),seed:rand(0,100),legs,arms,knees,elbows,heading:rand(-.4,.4),life:rand(0,20),target:rand(-160,-205),aided:false,stress:rand(.1,.9)};
- grip.fallback(s,rifle);soldiers.push(s);return s;
+ grip.fallback({g,arms,elbows},rifle);
+ // The simple figure is 2.75 units tall and faces -Z. Normalize just this
+ // child to the animated figure's 1.76 m height and +Z forward convention.
+ g.scale.setScalar(.64);
+ g.position.y=.016;
+ g.rotation.y=Math.PI;
+ const actor=new THREE.Group();
+ actor.add(g);
+ actor.position.set(x,onBoat?1.1:infantryGround(x,z),z);
+ actor.rotation.y=Math.PI;
+ scene.add(actor);
+ const s={g:actor,x,z,kind,boat:onBoat,alive:true,wounded:kind==='wounded',speed:rand(1.5,3.6),seed:rand(0,100),legs,arms,knees,elbows,heading:rand(-.4,.4),life:rand(0,20),target:rand(-160,-205),aided:false,stress:rand(.1,.9)};
+ soldiers.push(s);return s;
 }
 function spawnSoldiers(){
  // 100 simulated US soldiers: 22 in the landing craft, 38 detailed on beach,
@@ -775,7 +786,17 @@ function hideOverlay(){
  $('overlay').classList.add('hidden');$('setup').open=false;$('overlay').scrollTop=0;
  $('hud').inert=$('mobile').inert=false;
 }
-function startGame(){if(!webglAvailable){showWebGLFallback();return}audioStart();if(!started){started=true;paused=false;time=0;hideOverlay();startCinematic();runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false}else if(phase==='dead'||phase==='won'){resetRun()}else{paused=false;hideOverlay();if(!mobile)renderer.domElement.requestPointerLock?.()}}function instantDropIn(){if(!webglAvailable){showWebGLFallback();return}audioStart();if(!started){started=true;paused=false;buildCinematic();cineCoxswain();const men=soldiers.filter(s=>s.boat);men.forEach((s,i)=>{s.x=[-2.6,-.92,.92,2.6][i%4]+rand(-.12,.12);s.z=110-5.3+Math.floor(i/4)*1.86+rand(-.15,.15);s.g.position.x=s.x});cine.ext.visible=false;for(const s of cine.ships)s.visible=true;phase='boat';time=9.8;ramp.rotation.x=0;camera.fov=77;camera.updateProjectionMatrix();camera.up.set(0,1,0);boat.rotation.set(0,0,0);move(0);for(const s of soldiers)if(s.boat){s.g.rotation.set(0,Math.PI,0);s.g.position.set(s.x,boat.position.y+1.55,s.z+boat.position.z-110)}renderer.domElement.style.filter='';lastFilter='';hideOverlay();runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false;showMsg('RAMP COMING DOWN — BRACE YOURSELF!',3);objective('Hold steady. The Higgins boat ramp is dropping — move into the surf.');if(!mobile)renderer.domElement.requestPointerLock?.()}else{startGame()}}function pauseGame(){if(!started||phase==='dead'||phase==='won')return;paused=!paused;if(paused){document.exitPointerLock?.();openOverlay('PAUSED<span>.</span>','The battlefield is frozen while paused. Resume when ready.','RESUME LANDING','MISSION PAUSED','pause')}else hideOverlay()}
+function startGame(){if(!webglAvailable){showWebGLFallback();return}
+ if(!started&&!modelInfo.loaded){
+  if(modelInfo.error!==null)loadSoldierModel();
+  return;
+ }
+ audioStart();if(!started){started=true;paused=false;time=0;hideOverlay();startCinematic();runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false}else if(phase==='dead'||phase==='won'){resetRun()}else{paused=false;hideOverlay();if(!mobile)renderer.domElement.requestPointerLock?.()}}
+function instantDropIn(){if(!webglAvailable){showWebGLFallback();return}
+ if(!modelInfo.loaded && modelInfo.error===null)return;
+ landingStatus.hidden=true;
+ audioStart();if(!started){started=true;paused=false;buildCinematic();cineCoxswain();const men=soldiers.filter(s=>s.boat);men.forEach((s,i)=>{s.x=[-2.6,-.92,.92,2.6][i%4]+rand(-.12,.12);s.z=110-5.3+Math.floor(i/4)*1.86+rand(-.15,.15);s.g.position.x=s.x});cine.ext.visible=false;for(const s of cine.ships)s.visible=true;phase='boat';time=9.8;ramp.rotation.x=0;camera.fov=77;camera.updateProjectionMatrix();camera.up.set(0,1,0);boat.rotation.set(0,0,0);move(0);for(const s of soldiers)if(s.boat){s.g.rotation.set(0,Math.PI,0);s.g.position.set(s.x,boat.position.y+1.55,s.z+boat.position.z-110)}renderer.domElement.style.filter='';lastFilter='';hideOverlay();runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false;showMsg('RAMP COMING DOWN — BRACE YOURSELF!',3);objective('Hold steady. The Higgins boat ramp is dropping — move into the surf.');if(!mobile)renderer.domElement.requestPointerLock?.()}else{startGame()}}
+function pauseGame(){if(!started||phase==='dead'||phase==='won')return;paused=!paused;if(paused){document.exitPointerLock?.();openOverlay('PAUSED<span>.</span>','The battlefield is frozen while paused. Resume when ready.','RESUME LANDING','MISSION PAUSED','pause')}else hideOverlay()}
 function resetRun(){sequence.reset();deathCount++;runIndex++;if(typeof GRENADE_ARC!=='undefined')GRENADE_ARC.stop();hitDir.top=hitDir.bottom=hitDir.left=hitDir.right=0;updateHitDir(0);player.x=rand(-140,140);player.z=rand(19,37);player.health=100;player.stamina=100;player.suppression=0;player.legInjury=0;player.bleeding=0;player.alive=true;player.crouched=false;mobileSprint=false;mobileCrouch=false;player.assisting=0;player.step=0;yaw=rand(-.28,.28);pitch=0;phase='beach';paused=false;checkpoint=0;score=0;helped=0;hideOverlay();showMsg('ANOTHER SOLDIER. ANOTHER CHANCE.',4);objective('Cross the open beach. Find cover, then reach the seawall.');runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false;if(!mobile)renderer.domElement.requestPointerLock?.()}
 function killPlayer(){if(!player.alive)return;const run=recordRun(false);player.alive=false;phase='dead';paused=true;document.exitPointerLock?.();openOverlay('FALLEN<span>.</span>',`An infantryman has fallen on Omaha Beach after ${run.timeSec} seconds. You assisted ${helped} soldier${helped===1?'':'s'}. ${statsSummary()} ${contextLine()} The landing goes on. Continue as another soldier.`,'CONTINUE AS ANOTHER SOLDIER','THE LANDING CONTINUES','dead')}function win(){if(phase==='won')return;const run=recordRun(true,sequence.answered);phase='won';paused=true;document.exitPointerLock?.();openOverlay('REACHED THE BLUFF<span>.</span>',`You crossed the sand and silenced the ${A.target&&A.target.arc?'cliffside casemate at the head of the draw':'bluff bunker'} after ${run.timeSec} seconds. You assisted ${helped} soldier${helped===1?'':'s'}. ${statsSummary()} ${run.returnedKnock?'A white pennant over the ridge. The tank is hollow. Two knocks should carry.':'A white pennant moves in the wind above the ridge. Your party is gathering there.'}`,'PLAY LANDING AGAIN','OMAHA · BLUFF SECURED','won')}
 function updateSoldiers(dt){for(const s of soldiers){if(!s.alive)continue;
@@ -799,7 +820,7 @@ function updateSoldiers(dt){for(const s of soldiers){if(!s.alive)continue;
  }else if(s.aiState==='hold')stopped=true;
  else{const drift=Math.sin(time*.6+s.squad)*.1;s.heading=clamp(s.heading+drift*dt*.15,-.8,.8);s.x+=Math.sin(s.heading)*speed*dt;s.z-=Math.cos(s.heading)*speed*dt;heading=s.heading}
  if(s.z<-215){s.z=rand(22,75);s.x=rand(-250,250)}s.x=clamp(s.x,-440,440);
- s.g.position.set(s.x,infantryGround(s.x,s.z),s.z);s.g.rotation.y=-heading;s.g.rotation.z=0;
+ s.g.position.set(s.x,infantryGround(s.x,s.z),s.z);s.g.rotation.y=Math.PI-heading;s.g.rotation.z=0;
  const swing=Math.sin(s.life*8)*.55*(stopped?.04:1);
  s.legs[0].rotation.x=swing;s.legs[1].rotation.x=-swing;
  s.knees[0].rotation.x=Math.max(0,-swing)*.85;
@@ -2509,9 +2530,33 @@ let soldierProto=null,soldierClips=null,modelFrame=0;
 // Beyond this range (metres from the camera) a soldier is drawn with the low-poly body. ?lod=0 turns it off.
 const LOD={on:!/[?&]lod=0/.test(location.search),dist:100};
 function setLod(o,dist){if(!o.hi||!o.lo)return;const far=LOD.on&&RZ.lodFar(o,dist);o.hi.visible=!far;o.lo.visible=far}const modelInfo={loaded:false,error:null,height:1.83,names:[]};
-// Box figures remain as the fallback if the file fails to load.
-function loadSoldierModel(){new GLTFLoader().load('assets/models/gi.glb',g=>{try{const gi=buildGI(g);soldierClips=gi.clips;soldierProto=gi.root;Object.assign(modelInfo,gi.info,{loaded:true});buildCrews();RZ.onProto(gi.root,g.animations)}
- catch(e){modelInfo.error=String(e);console.warn('soldier model failed',e)}},undefined,e=>{modelInfo.error=String(e&&e.message||e);console.warn('soldier model not loaded',e)})}
+// Hold the title until the cast is ready for its close-up. After a failed
+// download players can retry here or take the quick route with simpler figures.
+async function loadSoldierModel(){
+ const start=$('start'),drop=$('instantDrop'),retry=modelInfo.error!==null;
+ modelInfo.error=null;
+ start.disabled=drop.disabled=true;
+ start.textContent='PLAY FULL INTRO';
+ landingStatus.hidden=false;
+ landingStatus.textContent='Loading the squad…';
+ try {
+  const g=await loadSquadModel(retry),gi=buildGI(g);
+  soldierClips=gi.clips;
+  soldierProto=gi.root;
+  RZ.onProto(gi.root,g.animations);
+  buildCrews();
+  Object.assign(modelInfo,gi.info,{loaded:true});
+  landingStatus.hidden=true;
+ } catch(e) {
+  soldierProto=soldierClips=null;
+  modelInfo.error=String(e?.message||e);
+  console.warn('Soldier model unavailable',e);
+  landingStatus.textContent='The squad couldn’t load. Retry the intro or jump into the surf with simpler figures.';
+  start.textContent='RETRY INTRO';
+ }
+ start.disabled=drop.disabled=false;
+ if(retry && document.activeElement===document.body)start.focus();
+}
 function attachModel(s){while(s.g.children.length)s.g.remove(s.g.children[0]);const m=SkeletonUtils.clone(soldierProto);m.scale.setScalar(.95);s.g.add(m);s.model=m;s.hi=m.getObjectByName('GI');s.lo=m.getObjectByName('GI_LOD');s.mixer=new THREE.AnimationMixer(m);s.acts={};
  for(const n in soldierClips){const a=s.mixer.clipAction(soldierClips[n]);if(n==='Death'||n==='Hit'){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}if(n==='Kneel')a.setLoop(THREE.LoopPingPong,Infinity);s.acts[n]=a}
  s.act='';s.arm='';s.px=s.x;s.pz=s.z;s.face=0;s.acc=0;s.hs=rand(.95,1.05);s.low=s.seed%10<4;s.aims=s.seed%3<1;RZ.onAttach(s)}
@@ -2628,7 +2673,7 @@ function cineCoxswain(){
  if(cine.cox&&(cine.cox.userData.model||!soldierProto))return;
  if(cine.cox){boat.remove(cine.cox);cine.cox=null}
  let g;if(soldierProto){g=SkeletonUtils.clone(soldierProto);g.scale.setScalar(.95);g.userData.model=true;cine.coxRig={model:g,arm:'Ready'};cine.coxMixer=new THREE.AnimationMixer(g);const c=soldierClips.Idle||Object.values(soldierClips)[0];if(c)cine.coxMixer.clipAction(c).play();if(soldierClips.Ready)cine.coxMixer.clipAction(soldierClips.Ready).play()}
- else{const s=soldier(0,0,'runner',false);soldiers.pop();scene.remove(s.g);g=s.g;g.scale.setScalar(.82)}
+ else{const s=soldier(0,0,'runner',false);soldiers.pop();scene.remove(s.g);g=s.g}
  g.position.set(0,1.85,6.75);g.rotation.y=Math.PI;boat.add(g);cine.cox=g}
 // Shell geyser: a column of white water thrown up by a near miss, which hangs and falls back.
 function cineGeyser(x,z,big=1){
@@ -3265,11 +3310,7 @@ $('start').addEventListener('click',startGame);$('pause').addEventListener('clic
  requestAnimationFrame(tick);
  Object.assign(window.__omaha||(window.__omaha={}),{controls:on=>setHelp(on!==false)});
 })();
-landingStatus.hidden = true;
-if (webglAvailable) {
- $('start').disabled = false;
- $('instantDrop').disabled = false;
-}
+if (!webglAvailable) landingStatus.hidden = true;
 }
 bootLanding().catch(error => {
  console.warn('Landing unavailable', error);

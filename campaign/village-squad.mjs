@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadSquadModel } from '../squad-model.mjs';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tailorUniform } from '../field-uniform.mjs';
@@ -9,9 +9,7 @@ let cachedPrototype = null;
 function loadSquadPrototype() {
   if (!cachedPrototype) {
     cachedPrototype = (async () => {
-      const { scene: root, animations } = await new GLTFLoader().loadAsync(
-        new URL('../assets/models/gi.glb', import.meta.url).href,
-      );
+      const { scene: root, animations } = await loadSquadModel();
       const bodies = [];
       root.traverse((o) => {
         if (o.isSkinnedMesh) bodies.push(o);

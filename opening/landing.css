@@ -159,6 +159,19 @@
   background: #233838;
   border-color: var(--gold);
 }
+#overlay[data-screen='title'] #landingStatus {
+  margin-top: 1em;
+  padding: 0.6em 0.85em;
+  max-width: 28em;
+  border-left: 3px solid var(--gold);
+  color: var(--paper);
+  background: #0c1b20ed;
+  font: 400 16px/1.35 Copy, sans-serif;
+}
+#overlay[data-screen='title'] .hero-actions button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
 #overlay #setup {
   width: 100%;
   order: 4;

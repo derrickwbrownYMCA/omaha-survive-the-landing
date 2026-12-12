@@ -26,6 +26,22 @@ test('the authored GI keeps a planted boot during crouch and kneeling clips',asy
     }
   }
 });
+test('a simplified passenger has human height, feet on the deck and a pack facing the stern', () => {
+  const passenger = new Function('THREE', `
+    const scene = new THREE.Scene(), soldiers = [], grip = { fallback() {} }, rand = (a,b) => (a+b)/2;
+    ${section('const mat=', 'function sphere(')}
+    ${section('const uniformAlt=', 'function spawnSoldiers(')}
+    const {g} = soldier(0, 0, 'runner', true);
+    g.position.set(0,0,0);
+    g.rotation.y = Math.PI;
+    return g;
+  `)(THREE);
+  const bounds = new THREE.Box3().setFromObject(passenger, true);
+  assert.ok(Math.abs(bounds.min.y) < .01, 'boots meet the deck');
+  assert.ok(bounds.max.y > 1.68 && bounds.max.y < 1.85, 'helmet is at standing height');
+  const pack = passenger.getObjectByProperty('name', 'field-pack');
+  assert.ok(pack.getWorldPosition(new THREE.Vector3()).z > .15, 'pack is behind the passenger');
+});
 test('ordinary and featured passengers share the deck on a rolling boat',()=>{
   const loop=section('for(const s of soldiers){if(!s.boat)continue;if(soldierProto', ' cineCoxswain();');
   const scene=new THREE.Scene(),run=new Function('THREE','scene',`
