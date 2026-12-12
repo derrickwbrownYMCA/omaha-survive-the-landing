@@ -35,6 +35,9 @@ const landmarks = {
     [41, 56, 'Blanket roll'],
     [69, 16, 'Pennant'],
   ],
+  '0:tower': [[24, 42, 'Overlook'], [81, 52, 'Village'], [64, 22, 'Two knocks']],
+  '0:knock': [[41, 56, 'Webb']],
+  '0:look': [[61, 56, 'Return']],
   '1:start': [
     [22, 58, 'Farm'],
     [73, 50, 'Church'],
@@ -272,7 +275,7 @@ function handleCollectDispatch(id) {
   }
   if (world && worldChapter === s.chapter) {
     const page = chapters[s.chapter](s);
-    const posKeys = { 1: 'villagePosition', 2: 'roadPosition', 3: 'rollPosition', 4: 'dawnPosition' };
+    const posKeys = { 0: 'rallyPosition', 1: 'villagePosition', 2: 'roadPosition', 3: 'rollPosition', 4: 'dawnPosition' };
     world.update(s, page, s[posKeys[s.chapter]]);
   }
 }
@@ -301,7 +304,7 @@ function renderFallbackDispatchStrip() {
 }
 
 function select(a) {
-  const { villagePosition, roadPosition, rollPosition, dawnPosition, ...story } = s;
+  const { rallyPosition, villagePosition, roadPosition, rollPosition, dawnPosition, ...story } = s;
   s = advance(story, a);
   render(true);
 }
@@ -309,6 +312,13 @@ function select(a) {
 async function showGreen(page, version) {
   const host = el('green');
   const modes = {
+    0: {
+      name: 'rally',
+      posKey: 'rallyPosition',
+      label: 'The bluff and the white pennant',
+      mod: './bluff.mjs',
+      fn: 'exploreBluff',
+    },
     1: {
       name: 'village',
       posKey: 'villagePosition',
@@ -423,7 +433,7 @@ function render(focus = false) {
   for (const [i, a] of page.actions.entries()) {
     const act = () => {
       if (version !== revision) return;
-      audio.playCue('landmark');
+      audio.playCue(a.cue || 'landmark');
       select(a);
     };
     button(a.label, act);

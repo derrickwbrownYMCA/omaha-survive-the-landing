@@ -1,4 +1,5 @@
 // Procedural Web Audio soundscape for the inland 3D campaign.
+import { knockTwice } from '../opening/rail.mjs';
 // Shares `omahaMute` and `omahaVolume` localStorage keys with index.html.
 
 const MUTE_KEY = 'omahaMute';
@@ -168,7 +169,10 @@ export function createCampaignAudio() {
     }
 
     const extra = {};
-    if (mode === 'village') {
+    if (mode === 'rally') {
+      makeLoopNoise(pinkBuf, 'lowpass', 480, .5, .15);
+      makeLoopNoise(pinkBuf, 'bandpass', 1050, .82, .048);
+    } else if (mode === 'village') {
       // Gentle hedgerow wind with slow LFO sway.
       const wind = makeLoopNoise(pinkBuf, 'bandpass', 360, 0.9, 0.18);
       const lfo = ctx.createOscillator();
@@ -465,6 +469,8 @@ export function createCampaignAudio() {
 
   function playCue(kind = 'landmark') {
     if (!ensureContext() || muted || !whiteBuf) return;
+    if (kind === 'knock') return knockTwice(ctx, master, .82);
+    if (kind === 'echo') return knockTwice(ctx, master, 1.07);
     const now = ctx.currentTime;
     if (kind === 'camera') {
       // Crisp 1944 mechanical leaf-shutter click (double transient).

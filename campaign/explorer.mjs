@@ -50,6 +50,7 @@ export function createExplorer(host, config) {
     jogMultiplier = 1.55,
     interactRadius = 2.0,
     markerHeight = 2.18,
+    markerInset = 0,
     pitchMin = -0.06,
     pitchMax = 0.65,
     defaultPitch = 0.13,
@@ -222,7 +223,7 @@ export function createExplorer(host, config) {
 
   function triggerAction(a) {
     if (!active || !actions.includes(a)) return;
-    audio?.playCue('landmark');
+    audio?.playCue(a.cue || 'landmark');
     choose(a);
   }
 
@@ -518,7 +519,10 @@ export function createExplorer(host, config) {
     if (onScreen) {
       pin.classList.remove('offscreen');
       delete pin.dataset.offscreen;
-      pin.style.left = `${50 + tmp.x * 50}%`;
+      const left = `${50 + tmp.x * 50}%`;
+      pin.style.left = markerInset
+        ? `clamp(${markerInset}px, ${left}, 100% - ${markerInset}px)`
+        : left;
       pin.style.top = `${50 - tmp.y * 50}%`;
       pin.style.removeProperty('--dir');
     } else {

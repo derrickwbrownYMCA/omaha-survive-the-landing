@@ -8,6 +8,8 @@ Keep HTML, JavaScript and Three.js as the shipping platform through a playtested
 
 **Current stage.** Review `codex/omaha-demo-design` at `/prototype/` locally. The published landing and field book stay on the existing GitHub Pages revision. Merging into the Pages branch can expose every new static file, even if the menu has no link. Keep this branch unmerged pending review.
 
+This branch also has a separate [opening through Level 0](README.md#review-the-opening-and-level-0) at `/`. Try answering the knocks on one crossing and skipping them on the next. Check whether the white pennant and the sound alone help players recognize where to meet. The landing and field book share the reply. High Water still has an independent roster and checkpoint.
+
 Play two runs without reading the solutions. Keep Ives on the first run and keep the cart on the second. Take note of the moment you realize what changed. Refresh during a trip and inspect the report and the squad book at the end.
 
 - Can a player explain a blocked order and find a way to recover it?

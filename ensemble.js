@@ -89,7 +89,7 @@ function createLandingEnsemble(T) {
     a.g.position.x=a.x;b.g.position.x=b.x;
   }
   function leftHandRelease(s,t){return s.ensembleRole==='roll'?beat(t,.3,1.65,8.15,9.7):0}
-  function cinematic(s,t,boat,gestures){
+  function cinematic(s,t,boat,gestures,lift=0){
     if(!s.ensembleRole)return;const r=rig(s);if(!r)return;dress(s,r);
     if(t>=10)return;
     const first=s.ensembleRole==='roll', turn=first?beat(t,2.15,3.35,7.55,8.85):beat(t,3.5,4.55,7.4,8.6);
@@ -102,13 +102,13 @@ function createLandingEnsemble(T) {
     remember(r,r.ua);remember(r,r.fa);
     s.g.updateMatrixWorld(true);
     // The left gunwale's lip is at x=-3.7, y=3.1 in the moving hull, not world space.
-    boat.localToWorld(target.set(-3.56,3.105,s.z-110-.26));
+    boat.localToWorld(target.set(-3.56,3.105+lift,s.z-110-.26));
     boat.localToWorld(pole.set(-3.05,2.52,s.z-110+.10));
     gestures.ik(r,target,pole,w);
     // The glove rests on the lip, not the wrist joint. The GI's deliberately thickened
     // (non-uniformly scaled) arms leave a small solver residual; correct in palm space.
     if(r.knuckle && w>.7) for(let i=0;i<2;i++){
-      boat.localToWorld(target.set(-3.66,3.105,s.z-110-.36));
+      boat.localToWorld(target.set(-3.66,3.105+lift,s.z-110-.36));
       target.sub(r.knuckle.getWorldPosition(palm)).add(r.h.getWorldPosition(wrist));
       gestures.ik(r,target,pole,ease((w-.7)/.3));
     }

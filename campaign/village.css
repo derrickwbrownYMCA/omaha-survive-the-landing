@@ -1,3 +1,5 @@
+@import './bluff.css';
+
 body.in-village main {
   max-width: 86rem;
   padding-inline: clamp(0px, 2vw, 28px);

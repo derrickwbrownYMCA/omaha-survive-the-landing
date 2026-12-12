@@ -81,6 +81,7 @@ export function parseBeachRun(raw) {
     soldiersHelped,
     tookHeavyFire,
     completedAt,
+    ...(obj.returnedKnock === true && outcome === 'cleared' ? { returnedKnock: true } : {}),
   };
 }
 

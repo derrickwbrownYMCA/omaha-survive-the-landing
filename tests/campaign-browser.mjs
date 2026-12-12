@@ -48,6 +48,7 @@ try {
       });
     }
     await fixture(page);
+    if (extra.onRequest) page.on('request', extra.onRequest);
     page.setDefaultTimeout(15000);
     page.on('pageerror', error => { throw error; });
     await page.goto(campaignURL.href, { waitUntil: 'networkidle' });
@@ -297,9 +298,11 @@ try {
   await t.ctx.close();
 
   // Mobile: skip help, split route with explicit signal, then reload/resume from landing menu.
-  t = await context('mobile', true);
   let glbRequests = 0;
-  t.page.on('request', req => { if (req.url().endsWith('/gi.glb')) glbRequests++; });
+  // The bluff now uses the same squad as the village, so count before the first navigation.
+  t = await context('mobile', true, {
+    onRequest(req) { if (req.url().endsWith('/gi.glb')) glbRequests++; },
+  });
   await action(t, 'Walk straight to the rally'); await place(t, 'Under the water tower');
   await action(t, 'Follow the sign into the village'); await place(t, 'Alder Hollow');
   const mobileField=t.page.locator('#green[data-squad="rigged"]');await mobileField.waitFor({timeout:60000});
@@ -340,7 +343,7 @@ try {
   await action(t, 'Set out together'); await place(t, 'The schoolhouse');
   const mobileRoll = t.page.locator('#green[data-mode="roll"][data-squad="rigged"][data-companion="Ellis"][data-route="split"]');
   await mobileRoll.waitFor({ timeout: 60000 });
-  assert.equal(glbRequests, 1, 'gi.glb prototype is cached across Chapters 1, 2, and 3');
+  assert.equal(glbRequests, 1, 'gi.glb is shared from the prologue through Chapter 3');
   const rollStick = mobileRoll.locator('.stick');
   await rollStick.waitFor({ state: 'visible', timeout: 15000 });
   const rollPad = await rollStick.boundingBox(); assert.ok(rollPad);
