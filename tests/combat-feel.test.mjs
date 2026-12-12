@@ -41,7 +41,7 @@ test('thrown grenade uses a visible 3D parabolic arc and explosions are layered'
 });
 
 test('audio and quality controls are tucked into the Pause/Menu overlay, not the active combat HUD', () => {
-  const hudMatch = indexHtml.match(/<div id="hud">[\s\S]*?<\/div>\s*<div id="mobile">/);
+  const hudMatch = indexHtml.match(/<div id="hud" inert>[\s\S]*?<\/div>\s*<div id="mobile" inert>/);
   assert.ok(hudMatch, 'hud block should exist');
   assert.doesNotMatch(hudMatch[0], /id="soundControls"/, 'soundControls should not clutter active combat HUD');
   assert.doesNotMatch(hudMatch[0], /id="qualityControls"/, 'qualityControls should not clutter active combat HUD');

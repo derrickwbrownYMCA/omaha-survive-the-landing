@@ -5,6 +5,7 @@ import { mkdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { checkout } from './checkout.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const live = Boolean(process.env.GAME_URL);
@@ -13,7 +14,6 @@ const output = resolve(process.env.OUTPUT || '/tmp/omaha-campaign');
 const subject = resolve(process.env.SUBJECT || root);
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, headless: true, args: ['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
-const mime = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'application/javascript', '.js': 'application/javascript', '.svg': 'image/svg+xml' };
 
 try {
   async function fixture(page) {
@@ -33,17 +33,7 @@ try {
       }
       return;
     }
-    await page.route('https://cdn.jsdelivr.net/npm/three@0.165.0/**', route => {
-      const asset=new URL(route.request().url()).pathname.split('three@0.165.0/')[1];
-      return route.fulfill({path:join(root,'tests/node_modules/three',asset),contentType:'application/javascript'});
-    });
-    await page.route('http://checkout.test/**', route => {
-      let pathname = new URL(route.request().url()).pathname;
-      if (pathname.endsWith('/')) pathname += 'index.html';
-      const file = resolve(subject, `.${pathname}`);
-      if (!file.startsWith(subject + '/') && file !== subject) throw new Error('Fixture path escaped checkout');
-      return route.fulfill({ path: file, contentType: mime[file.slice(file.lastIndexOf('.'))] || 'application/octet-stream' });
-    });
+    await checkout(page, subject);
   }
   async function context(name, mobile = false, extra = {}) {
     const ctx = await browser.newContext({ ...((process.env.RECORD_VILLAGE || process.env.RECORD_ROAD || process.env.RECORD_ROLL) && !mobile && !extra.noVideo ? {recordVideo:{dir:output,size:{width:960,height:600}}}:{}), viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
@@ -130,6 +120,15 @@ try {
   await t.page.locator('#indexToggle').click();
   const drawer = t.page.locator('#fieldbookDrawer');
   await drawer.waitFor({ state: 'visible' });
+  const beforeDrawer = await field.getAttribute('data-position');
+  await t.page.keyboard.down('KeyW');
+  await t.page.keyboard.press('KeyP');
+  await t.page.keyboard.press('Tab');
+  await t.page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await t.page.keyboard.up('KeyW');
+  assert.equal(await field.getAttribute('data-position'), beforeDrawer, 'index blocks walking');
+  assert.equal(await field.getAttribute('data-photo-captured'), null, 'index blocks camera shortcut');
+  assert.equal(await t.page.evaluate(() => document.activeElement.id), 'closeDrawer');
   assert.match(await t.page.locator('#fbDispatchHeading').innerText(), /1 \/ 3/);
   await t.page.screenshot({ path: join(output, 'desktop-fieldbook-index.png'), timeout: 60000 });
   await t.page.locator('#closeDrawer').click();
@@ -138,6 +137,9 @@ try {
   const walked=await field.getAttribute('data-position');await t.page.reload();await field.waitFor();assert.equal(await field.getAttribute('data-position'),walked,'free-walk position resumes');
   await t.page.keyboard.press('KeyE');await place(t,'Alder Hollow · Village green');
   await action(t, 'Visit the church'); await place(t, 'Alder Hollow · Hill lane');
+  // A later failed landing must not overwrite the completed crossing in this checkpoint.
+  await t.page.evaluate(() => localStorage.setItem('omaha.beachRun.v1',
+    JSON.stringify({ survived: false, helped: 0, timeSec: 12 })));
   await t.page.reload({ waitUntil: 'networkidle' }); await place(t, 'Alder Hollow · Hill lane');
   const churchText = await t.page.locator('#body').innerText();
   assert.match(churchText, /Bell waits beside the church gate/);
@@ -145,7 +147,22 @@ try {
   assert.match(churchText, /pulled 2 men off the sand/, 'Chapter 1 companion dialogue reflects soldiers helped on the beach');
   await snap(t, 'desktop-village-checkpoint.png');
   await action(t, 'Head for the village green'); await place(t, 'Alder Hollow · The old crossing road');
-  await action(t, 'Continue the journey'); await place(t, 'The flooded lane');
+  // Hold the new module while a second tap arrives on the outgoing 3D marker.
+  const marker = await field.locator('button[title="Continue the journey"]').elementHandle();
+  let releaseRoad;
+  const gate = new Promise(resolve => { releaseRoad = resolve; });
+  const delayRoad = async route => { await gate; await route.fallback(); };
+  await t.page.route('**/road.mjs', delayRoad);
+  try {
+    await marker.evaluate(button => button.click());
+    await place(t, 'The flooded lane');
+    await marker.evaluate(button => button.click());
+    assert.equal(await t.page.evaluate(() => JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).chapter), 2);
+    assert.equal(await marker.evaluate(button => button.isConnected), false);
+  } finally {
+    releaseRoad();
+    await t.page.unroute('**/road.mjs', delayRoad);
+  }
   const roadField = t.page.locator('#green[data-squad="rigged"][data-companion="Bell"]');
   await roadField.waitFor({ timeout: 60000 });
   await t.page.screenshot({ path: join(output, 'desktop-road-entry.png'), timeout: 60000 });

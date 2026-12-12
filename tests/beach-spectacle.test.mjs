@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { parseBeachRun, formatBeachRunSummary, formatBeachRunDialogue } from '../campaign/beach-continuity.mjs';
 
 const indexHtml = fs.readFileSync(path.resolve(import.meta.dirname, '..', 'index.html'), 'utf8');
 
@@ -140,6 +141,11 @@ test('Beach-to-bluff continuity export saves omaha.beachRun.v1 with exact requir
   assert.equal(parsed.cameraMode, 'third');
   assert.ok(!Number.isNaN(Date.parse(parsed.timestamp)), 'timestamp should be a valid ISO date');
   assert.deepEqual(JSON.parse(JSON.stringify(saved)), parsed);
+  const crossing = parseBeachRun(raw);
+  assert.equal(crossing.outcome, 'cleared');
+  assert.equal(crossing.completedAt, parsed.timestamp);
+  assert.match(formatBeachRunDialogue(crossing), /pulled 3 men/);
+  assert.match(formatBeachRunSummary(crossing), /Crossed in 2m 15s/);
 
   // Also test fallen first-person unbandaged run
   ctx.runBandaged = false;
@@ -153,4 +159,6 @@ test('Beach-to-bluff continuity export saves omaha.beachRun.v1 with exact requir
   assert.equal(fallen.cameraMode, 'first');
   assert.equal(fallen.weapon, 'garand');
   assert.equal(fallen.helped, 0);
+  assert.equal(parseBeachRun(fallen).soldiersHelped, 0);
+  assert.doesNotMatch(formatBeachRunSummary(parseBeachRun(fallen)), /Crossed/);
 });

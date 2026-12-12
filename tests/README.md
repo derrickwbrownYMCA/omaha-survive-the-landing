@@ -1,5 +1,15 @@
 # Soldier visual checks
 
+## Landing and campaign regressions
+
+After `npm ci --prefix tests`, run the following commands from the repo root. These checks use the local checkout and the locked Three.js package when `GAME_URL` is unset. Set `CHROMIUM` to a system Chromium executable or use Playwright's Chromium.
+
+- `node tests/landing-browser.mjs` checks unavailable graphics, blocked storage, keyboard focus and touch targets.
+- `node tests/campaign-handoff.mjs` stages an assist and the final encounter, then follows Continue Inland and verifies the checkpoint.
+- `node tests/campaign-browser.mjs` exercises all four chapters, including a delayed chapter transition, the Field Book and checkpoint recovery.
+
+## Graphics and route checks
+
 `node --test tests/*.test.mjs` (after `npm ci --prefix tests`) checks the actual GI clips, terrain triangles, crowd joints and boots, and the relationship between the breach geometry and collision gate.
 
 `wall-route.mjs` is a full-route gameplay regression. Supply `GAME_URL` (ending in `/`), `SUBJECT` (the checkout expected to match that URL), `SCREEN=desktop` or `touch`, and `OUTPUT`. It verifies the HTML, scripts and GLB bytes actually loaded; starts and skips the intro via player controls; and drives from surf to wall by keyboard or emulated joystick. `BASELINE=1` selects the older five-asset manifest and disables the new timing limit. The manual Pages workflow runs it on both viewports. For an offline checkout, use `GAME_URL=http://checkout.test/` and `OFFLINE_THREE` pointing to the unpacked `three@0.165.0` package. `CHROMIUM` optionally selects a system Chromium.

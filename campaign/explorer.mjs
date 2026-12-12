@@ -221,11 +221,13 @@ export function createExplorer(host, config) {
   }
 
   function triggerAction(a) {
+    if (!active || !actions.includes(a)) return;
     audio?.playCue('landmark');
     choose(a);
   }
 
   function triggerDispatch(d) {
+    if (!active) return;
     audio?.playCue(d.cue || 'paper');
     if (collectDispatch) collectDispatch(d.id);
     if (d.excerpt) setNote(`${d.title} — ${d.excerpt}`);
@@ -379,6 +381,7 @@ export function createExplorer(host, config) {
     'keydown',
     (e) => {
       if (
+        host.closest('[inert]') ||
         e.altKey ||
         e.metaKey ||
         e.ctrlKey ||
@@ -722,6 +725,7 @@ export function createExplorer(host, config) {
 
   return {
     update,
+    resetInput,
     captureSnapshot,
     destroy() {
       active = false;

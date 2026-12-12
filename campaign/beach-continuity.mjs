@@ -48,28 +48,20 @@ export function parseBeachRun(raw) {
       ? obj.weapon.trim().slice(0, 40)
       : null;
   const weaponLabel = formatWeaponLabel(weaponRaw);
-  const outcome =
-    typeof obj.outcome === 'string' && obj.outcome.trim()
+  // The landing writes the short v1 names. Older field books used long names.
+  const outcome = typeof obj.survived === 'boolean'
+    ? (obj.survived ? 'cleared' : 'fallen')
+    : typeof obj.outcome === 'string' && obj.outcome.trim()
       ? obj.outcome.trim().slice(0, 40)
       : null;
-  const survivalSeconds =
-    typeof obj.survivalSeconds === 'number' &&
-    Number.isFinite(obj.survivalSeconds) &&
-    obj.survivalSeconds >= 0
-      ? Math.round(obj.survivalSeconds)
-      : null;
-  const soldiersHelped =
-    typeof obj.soldiersHelped === 'number' &&
-    Number.isFinite(obj.soldiersHelped) &&
-    obj.soldiersHelped >= 0
-      ? Math.floor(obj.soldiersHelped)
-      : null;
+  const seconds = obj.timeSec ?? obj.survivalSeconds;
+  const helped = obj.helped ?? obj.soldiersHelped;
+  const survivalSeconds = Number.isFinite(seconds) && seconds >= 0 ? Math.round(seconds) : null;
+  const soldiersHelped = Number.isFinite(helped) && helped >= 0 ? Math.floor(helped) : null;
   const tookHeavyFire =
     typeof obj.tookHeavyFire === 'boolean' ? obj.tookHeavyFire : null;
-  const completedAt =
-    typeof obj.completedAt === 'string' || typeof obj.completedAt === 'number'
-      ? obj.completedAt
-      : null;
+  const stamp = obj.timestamp ?? obj.completedAt;
+  const completedAt = typeof stamp === 'string' || Number.isFinite(stamp) ? stamp : null;
 
   if (
     weaponLabel === null &&
@@ -155,7 +147,7 @@ export function formatBeachRunSummary(beachRun) {
     );
   }
   const dur = formatDuration(beachRun.survivalSeconds);
-  if (dur) items.push(`Crossed in ${dur}`);
+  if (dur) items.push(beachRun.outcome === 'fallen' ? `Fell after ${dur}` : `Crossed in ${dur}`);
   if (beachRun.tookHeavyFire) items.push('Endured heavy seawall fire');
   if (!items.length && beachRun.outcome) items.push(`Landing: ${beachRun.outcome}`);
   return items.length ? items.join(' · ') : null;
