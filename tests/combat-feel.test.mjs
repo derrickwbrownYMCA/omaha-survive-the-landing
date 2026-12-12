@@ -46,7 +46,7 @@ test('audio and quality controls are tucked into the Pause/Menu overlay, not the
   assert.doesNotMatch(hudMatch[0], /id="soundControls"/, 'soundControls should not clutter active combat HUD');
   assert.doesNotMatch(hudMatch[0], /id="qualityControls"/, 'qualityControls should not clutter active combat HUD');
 
-  const overlayMatch = indexHtml.match(/<div id="overlay">[\s\S]*?<script type="importmap">/);
+  const overlayMatch = indexHtml.match(/<div id="overlay"[^>]*>[\s\S]*?<script type="importmap">/);
   assert.ok(overlayMatch, 'overlay block should exist');
   assert.match(overlayMatch[0], /id="menuSettings"/);
   assert.match(overlayMatch[0], /id="soundControls"/);

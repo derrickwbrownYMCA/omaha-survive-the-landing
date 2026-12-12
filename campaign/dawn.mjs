@@ -62,11 +62,11 @@ export function exploreDawn(host, callbacks) {
       // All 5 squad figures present at the dawn crossroads:
       // player, Ellis (stone wall), Bell (supply crates), Lane (signpost), straggler (Jeep).
       const [hero, ellis, bell, lane, straggler] = [
-        figure(scene, -0.2, 4.6, 0x938976),
-        figure(scene, -6.5, 0.5, 0x878574),
-        figure(scene, 2.75, 2.15, 0x777961),
-        figure(scene, -0.9, -6.5, 0x80796a),
-        figure(scene, 3.1, -3.5, 0x736f5c),
+        figure(scene, -0.2, 4.6),
+        figure(scene, -6.5, 0.5),
+        figure(scene, 2.75, 2.15),
+        figure(scene, -0.9, -6.5),
+        figure(scene, 3.1, -3.5),
       ];
       hero.group.rotation.y = Math.PI;
 

@@ -35,6 +35,9 @@ const landmarks = {
     [41, 56, 'Blanket roll'],
     [69, 16, 'Pennant'],
   ],
+  '0:tower': [[24, 42, 'Overlook'], [81, 52, 'Village'], [64, 22, 'Two knocks']],
+  '0:knock': [[41, 56, 'Webb']],
+  '0:look': [[61, 56, 'Return']],
   '1:start': [
     [22, 58, 'Farm'],
     [73, 50, 'Church'],
@@ -272,7 +275,7 @@ function handleCollectDispatch(id) {
   }
   if (world && worldChapter === s.chapter) {
     const page = chapters[s.chapter](s);
-    const posKeys = { 1: 'villagePosition', 2: 'roadPosition', 3: 'rollPosition', 4: 'dawnPosition' };
+    const posKeys = { 0: 'rallyPosition', 1: 'villagePosition', 2: 'roadPosition', 3: 'rollPosition', 4: 'dawnPosition' };
     world.update(s, page, s[posKeys[s.chapter]]);
   }
 }
@@ -301,14 +304,38 @@ function renderFallbackDispatchStrip() {
 }
 
 function select(a) {
-  const { villagePosition, roadPosition, rollPosition, dawnPosition, ...story } = s;
+  const { rallyPosition, villagePosition, roadPosition, rollPosition, dawnPosition, ...story } = s;
   s = advance(story, a);
   render(true);
 }
 
-async function showGreen(page, version) {
+const squadStatus = el('squadStatus');
+const retrySquad = el('retrySquad');
+function showSketchStatus(failed) {
+  squadStatus.hidden = false;
+  retrySquad.hidden = !failed;
+  el('squadMessage').textContent = failed
+    ? 'The squad couldn’t load. Continue on the map or retry the 3D scene.'
+    : 'Loading the squad… You can use the map while you wait.';
+}
+retrySquad.onclick = () => {
+  if (unavailable !== 'squad') return;
+  unavailable = false;
+  retrySquad.hidden = true;
+  el('place').focus({ preventScroll: true });
+  showGreen(chapters[s.chapter](s), revision, true);
+};
+
+async function showGreen(page, version, retry = false) {
   const host = el('green');
   const modes = {
+    0: {
+      name: 'rally',
+      posKey: 'rallyPosition',
+      label: 'The bluff and the white pennant',
+      mod: './bluff.mjs',
+      fn: 'exploreBluff',
+    },
     1: {
       name: 'village',
       posKey: 'villagePosition',
@@ -350,6 +377,9 @@ async function showGreen(page, version) {
   }
   if (!cfg || unavailable) {
     closeWorld();
+    if (cfg && unavailable === 'squad') showSketchStatus(true);
+    else squadStatus.hidden = true;
+    if (cfg && unavailable) el('plateNo').textContent = 'Field sketch · 3D unavailable';
     renderFallbackDispatchStrip();
     return;
   }
@@ -358,24 +388,45 @@ async function showGreen(page, version) {
     world.update(s, page, s[cfg.posKey]);
     return;
   }
-  function fallback() {
-    unavailable = true;
+  function fallback(reason = 'renderer') {
+    unavailable = reason;
     closeWorld();
+    if (reason === 'squad') showSketchStatus(true);
+    else squadStatus.hidden = true;
     el('plateNo').textContent = 'Field sketch · 3D unavailable';
     renderFallbackDispatchStrip();
   }
   // Retire the outgoing controls synchronously. A second tap during import
   // must not advance the newly saved chapter using the old @next marker.
   if (world) closeWorld();
+  showSketchStatus(false);
   try {
-    const mod = await import(cfg.mod);
+    // Stay on the playable field sketch until we can mount a complete scene.
+    // The player may change chapters during either await.
+    const [mod, { loadSquadPrototype }] = await Promise.all([
+      import(cfg.mod),
+      import('./village-squad.mjs'),
+    ]);
     if (version !== revision) return;
+    let squad;
+    try {
+      squad = await loadSquadPrototype(retry);
+    } catch (error) {
+      if (version === revision) {
+        console.warn('Squad model unavailable', error);
+        fallback('squad');
+      }
+      return;
+    }
+    if (version !== revision) return;
+    squadStatus.hidden = true;
     host.setAttribute('aria-label', cfg.label);
     host.dataset.mode = cfg.name;
     host.hidden = false;
     document.body.classList.add('in-village');
     audio.setScene(cfg.name);
     world = mod[cfg.fn](host, {
+      squad,
       choose: select,
       checkpoint: (pos) => {
         s = { ...s, [cfg.posKey]: pos };
@@ -423,7 +474,7 @@ function render(focus = false) {
   for (const [i, a] of page.actions.entries()) {
     const act = () => {
       if (version !== revision) return;
-      audio.playCue('landmark');
+      audio.playCue(a.cue || 'landmark');
       select(a);
     };
     button(a.label, act);

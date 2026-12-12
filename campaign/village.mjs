@@ -97,9 +97,9 @@ export function explore(host, callbacks) {
       const valid = buildGreen(scene);
       const radioProp = buildRadioProp(scene, -8.55, 4.2);
       const [hero, ellis, bell] = [
-        figure(scene, -1, 8, 0x938976),
-        figure(scene, -6.6, -3.3, 0x878574),
-        figure(scene, 6.6, -8.75, 0x777961),
+        figure(scene, -1, 8),
+        figure(scene, -6.6, -3.3),
+        figure(scene, 6.6, -8.75),
       ];
       hero.group.rotation.y = Math.PI;
       let follower = null,

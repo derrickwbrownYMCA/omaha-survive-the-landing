@@ -7,6 +7,20 @@ https://derrickwbrownYMCA.github.io/omaha-survive-the-landing/
 
 Enable GitHub Pages at Settings → Pages → Deploy from a branch → main / (root) if it isn't live yet.
 
+## Review the opening and Level 0
+
+From this branch, run `python3 -m http.server 4173 --bind 127.0.0.1` and open [The Landing](http://127.0.0.1:4173/). The published game stays on its existing revision during review. The separate [High Water squad prototype](GAME_DESIGN.md) has its own save.
+
+1. Choose **Play full intro**. When Reed taps the rail, press **E** or tap **Knock twice**. There’s a second chance just before the intro ends. **Jump into the surf** still skips the crossing.
+2. Finish the landing with the same soldier and choose **Continue inland to the bluff**. A replacement soldier starts without the previous soldier’s reply.
+3. In **Above the wall**, carry the blanket or go straight to the tower. If you answered on the boat, try **Tap twice on the tank** before you take the village road. Look back downhill to see the crossing. Either route lets you continue to Chapter 1.
+
+The two knocks are audible with sound enabled and have a visual cue for muted play. The new title illustration was generated for Omaha. It is separate from the animated boat scene, which keeps the original soldier models and camera shots.
+
+The intro waits for the animated squad. If the model download fails, select **Retry intro** to try again. You can still jump into the surf with simplified figures or use the inland field book. The standalone review file includes the squad model and decodes it locally.
+
+At the bluff and inland, you can use the illustrated map while the squad loads. If the download fails, **Retry 3D** restores the current scene without restarting the chapter. Any choices made on the map carry over.
+
 ## After the wall: the inland field book
 
 Finishing the bluff brings you to the white pennant on the water tower. The landing menu also has **Start at the bluff** for players who want the non-combat inland chapters without playing the 3D opening. Follow the marked landmarks or the matching action buttons; mouse, touch, and Tab/Enter all work. Each action saves a local checkpoint in this browser. Use **Open inland checkpoint** from the landing menu to return.
@@ -15,7 +29,7 @@ Finishing the bluff brings you to the white pennant on the water tower. The land
 - **The Long Road:** explore the washed-out crossing in third person with your Chapter 1 companion. Walk the inland switchback, pine ridge, and far-bank orchard together, or split along the narrow bank path and signal across the flooded valley to reunite at the old gate. Stopping saves your position.
 - **Roll Call:** search the orchard, reunite in the schoolhouse, and mark each person present yourself.
 
-The field book is a fictional interactive story, not a reconstruction of a particular unit. Chapters 1 and 2 use Three.js and the landing’s local animated mannequin. If WebGL or the renderer is unavailable, the story remains playable through the illustrated field book. The prologue and Chapter 3 still use local SVG illustrations. Run `node --test tests/*.test.mjs` for the simulation and campaign graph checks.
+The field book tells a fictional story. The prologue and Chapters 1–4 use Three.js and the landing’s local animated soldier model. If WebGL or the renderer is unavailable, the story remains playable through the illustrated field book. Run `node --test tests/*.test.mjs` for the simulation and campaign graph checks.
 
 ## Landing-party animation
 The first ten seconds follow two men at the gunwale: one steadies himself on the rail, they exchange a look and a nod, and their shoulder blanket and netted helmet stay with them onto the beach. A nearby soldier can turn and acknowledge a wave a moment later. These beats don't need captions or audio; soldier speech is **off by default** (`?voice=1` opts in).

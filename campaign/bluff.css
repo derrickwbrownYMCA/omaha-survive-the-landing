@@ -1,0 +1,152 @@
+@import '../opening/fonts.css';
+
+#green[data-mode='rally'] {
+  --brass: #ffcb7a;
+  --ink: #0d1a1e;
+  --dusk: #0d1a1ee8;
+}
+#green[data-mode='rally']:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #121c2155, transparent 25%, transparent 66%, #0a15174f);
+  z-index: 0;
+}
+#green[data-mode='rally'] > :not(canvas) {
+  z-index: 1;
+}
+#green[data-mode='rally'] .land-caption {
+  background: linear-gradient(133deg, #0a1b1cd1, transparent 70%);
+  z-index: 1;
+}
+#green[data-mode='rally'] .land-caption b {
+  font:
+    800 clamp(31px, 3.4vw, 53px) / 1 Landing,
+    sans-serif;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+#green[data-mode='rally'] .land-caption small {
+  font:
+    500 12px/1.4 Field,
+    monospace;
+  color: var(--brass);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+#green[data-mode='rally'] .mission {
+  font:
+    400 18px/1.3 Copy,
+    sans-serif;
+  text-wrap: balance;
+}
+#green[data-mode='rally'] :is(.field-marker, .field-camera-btn, .encounter) {
+  background: var(--dusk);
+  border: 1px solid #f5d59277;
+  border-bottom: 2px solid var(--brass);
+  border-radius: 0;
+  color: #fff7e6;
+  font:
+    600 16px/1.15 Landing,
+    sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+#green[data-mode='rally'] .field-marker:after {
+  border-top-color: var(--brass);
+}
+#green[data-mode='rally'] :is(.field-marker, .field-camera-btn, .encounter):hover {
+  background: #345051;
+}
+#green[data-mode='rally'] .field-note {
+  font:
+    400 18px/1.3 Copy,
+    sans-serif;
+  background: var(--dusk);
+  border-color: var(--brass);
+}
+#green[data-mode='rally'] .field-keys {
+  font:
+    400 15px/1.24 Copy,
+    sans-serif;
+  background: var(--dusk);
+}
+#green[data-mode='rally'] .field-marker.offscreen {
+  border-radius: 24px;
+}
+#green[data-mode='rally'] .stick {
+  z-index: 2;
+}
+#green[data-mode='rally'] .field-camera-btn {
+  z-index: 3;
+}
+
+@media (max-width: 660px), (max-height: 480px) {
+  #green[data-mode='rally'] .land-caption {
+    padding: 10px 64px 20px 13px;
+  }
+  #green[data-mode='rally'] .land-caption b {
+    font-size: clamp(21px, 6vw, 27px);
+  }
+  #green[data-mode='rally'] .land-caption small {
+    font-size: 10px;
+  }
+  #green[data-mode='rally'] .mission {
+    font-size: 15px;
+  }
+  #green[data-mode='rally'] .field-marker {
+    font-size: 14px;
+  }
+  #green[data-mode='rally'] .field-note {
+    font-size: 16px;
+    padding: 6px 11px;
+  }
+  #green[data-mode='rally'] .field-camera-btn {
+    width: 42px;
+    height: 42px;
+    right: 10px;
+    top: 10px;
+    font-size: 0;
+    padding: 0;
+  }
+  #green[data-mode='rally'] .field-camera-btn:before {
+    content: '';
+    position: absolute;
+    left: 9px;
+    top: 12px;
+    height: 13px;
+    width: 19px;
+    border: 2px solid;
+    border-radius: 3px;
+  }
+  #green[data-mode='rally'] .field-camera-btn:after {
+    content: '';
+    position: absolute;
+    left: 16px;
+    top: 16px;
+    width: 5px;
+    height: 5px;
+    border: 2px solid;
+    border-radius: 50%;
+    box-shadow: 0 -9px 0 -1px;
+  }
+}
+@media (pointer: coarse) {
+  #green[data-mode='rally'] .field-marker.offscreen {
+    top: clamp(120px, 51%, calc(100% - 116px)) !important;
+  }
+  #green[data-mode='rally'][data-view='look'] .field-marker.offscreen {
+    left: 76% !important;
+  }
+}
+@media (pointer: coarse) and (max-height: 480px) {
+  #green[data-mode='rally'] .field-note {
+    bottom: 8px;
+    max-width: 47%;
+    font-size: 14px;
+  }
+  #green[data-mode='rally'] .field-note:has(~ .encounter:not([hidden])) {
+    display: none;
+  }
+}

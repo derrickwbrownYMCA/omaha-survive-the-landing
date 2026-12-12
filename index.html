@@ -68,18 +68,35 @@
  #ammo{left:calc(50vw - 45px);right:116px}
  .mobilebuttons button{min-width:0;letter-spacing:0}
 }
-</style></head><body>
+</style>
+<link rel="stylesheet" href="./opening/landing.css">
+</head><body>
 <div id="render"></div><div id="grain"></div><div id="underwater"></div><div id="ammo"></div><div id="tmark"></div><div id="sights"><svg viewBox="-100 -100 200 200"><circle r="80" fill="none" stroke="#0a0b0b" stroke-width="28" opacity=".66" style="filter:blur(2.5px)"/><path d="M-17 62 Q-22 22 -11 7" stroke="#101010" stroke-width="4.5" fill="none"/><path d="M17 62 Q22 22 11 7" stroke="#101010" stroke-width="4.5" fill="none"/><rect x="-2.3" y="0" width="4.6" height="62" fill="#101010"/><rect x="-24" y="60" width="48" height="60" fill="#101010"/></svg></div><div id="aerialNote">AERIAL VIEW · GAME FROZEN<br>The yellow ring is you. Dark crosses are steel obstacles. The bluffs are at the top.<br>Press V or the button to go back.</div><div id="vignette"></div>
 <div id="hud" inert><div id="damage"></div><div id="hitDir" aria-hidden="true"><span id="hdTop"></span><span id="hdBottom"></span><span id="hdLeft"></span><span id="hdRight"></span></div><div id="hitmark"></div><div id="fpsx"></div><div id="top"><div><div class="logo">OMAHA <span style="color:#e6be76">/</span> 1944</div><div class="sub" id="hudVersion">SURVIVE THE LANDING · PROTOTYPE 4.5</div></div><div id="right"><div class="section">JUNE 6, 1944</div><div id="clock">06:31:00</div><div id="weather">SECTOR: DOG GREEN</div></div></div><div id="objective"><div class="section">CURRENT OBJECTIVE</div><div id="objectiveText">Hold steady. Your landing craft is approaching shore.</div></div><button id="pause">PAUSE / MENU</button><button id="aerial">AERIAL VIEW (V)</button><div id="message"></div><div id="eventBanner" aria-live="polite"></div><div id="crosshair">·</div><div id="prompt"></div><div id="bottom"><div class="stat"><div class="stathead"><span>STAMINA</span><span id="stamval">100%</span></div><div class="meter"><div id="staminabar" style="width:100%"></div></div><div class="stathead" style="margin-top:13px"><span>HEALTH</span><span id="healthval">100 / 100</span></div><div class="meter"><div id="healthbar" style="width:100%"></div></div><div id="life">STATUS: STABLE</div><div id="injury">INJURIES: NONE</div><div id="suppression">SUPPRESSION: LOW</div><div id="coverdetail">COVER PROTECTION: 0% · EXPOSED</div></div><div id="status"><div id="squadcount">SQUAD NEARBY: 8</div><div id="coverstatus">COVER: EXPOSED</div><div id="distance">DISTANCE TO SEAWALL: 220 M</div><div id="mission">TASK: REACH SHINGLE</div></div></div></div>
 <div id="mobile" inert><div id="joystick"><div id="stick"></div></div><div class="mobilebuttons"><button id="mobBandage" type="button" hidden>BANDAGE</button><button id="mobSprint">SPRINT</button><button id="mobCrouch">CROUCH</button><button id="mobSmoke" type="button">SMOKE 2</button><button id="mobHelp">HELP</button><button id="mobFire">FIRE</button><button id="mobAim">AIM</button></div></div><div id="looktip">DRAG TO LOOK</div>
-<div id="cine"><div class="bar t"></div><div class="bar b"></div><div id="cineCap"><div id="cineCap1"></div><div id="cineCap2"></div></div><div id="cineSub"></div><button id="cineSkip" type="button">SKIP INTRO ›<small>SPACE / ENTER</small></button><div id="cineFade"></div></div>
-<div id="overlay"><div class="panel"><div class="eyebrow" id="overlayeyebrow">JUNE 6, 1944 · EASY RED / DOG GREEN</div><div class="title" id="overlaytitle">OMAHA<span>.</span><br>THE LANDING</div><div class="tagline" id="overlaybody">You're not here to win the war. You're trying to survive the landing. The battlefield will keep moving even if you don't.</div><div id="webglBanner" role="alert" hidden><strong>3D WEBGL UNAVAILABLE</strong><p>This browser or device could not start WebGL for the 3D beach landing. Use <b>START AT THE BLUFF</b> below to play the 2D inland campaign instead.</p></div><div id="landingStatus" role="status">Loading the landing…</div>
-<div class="hero-actions"><button class="play play-hero" id="instantDrop" type="button" disabled>JUMP INTO THE SURF<span>HIGGINS BOAT RAMP DROP · INSTANT PLAY</span></button><button class="play play-sec" id="start" type="button" disabled>PLAY FULL INTRO</button><a class="play play-inland-win" id="continueInland" href="campaign/#rally" hidden>CONTINUE INLAND TO THE BLUFF ›</a><button class="play play-dispatch" id="downloadDispatch" type="button" hidden>DOWNLOAD DISPATCH CARD</button></div><div class="loadout-head"><div class="gunhead">WEAPON &amp; CAMERA</div><div id="camPicker" role="group" aria-label="Camera View"><span>CAMERA</span><button type="button" class="cam-opt sel" data-cam="first" aria-pressed="true">1ST PERSON</button><button type="button" class="cam-opt" data-cam="third" aria-pressed="false">3RD PERSON</button></div></div><div id="guns"><button type="button" class="gun" data-g="garand"><svg viewBox="0 0 240 64" aria-hidden="true"><path fill="#7a5433" d="M6 30 L60 24 L150 24 L150 34 L70 36 L40 45 L8 47 Z"/><rect fill="#23262a" x="150" y="25" width="72" height="4"/><rect fill="#23262a" x="146" y="30" width="60" height="3"/><rect fill="#23262a" x="70" y="20" width="42" height="5"/><rect fill="#23262a" x="216" y="20" width="3" height="5"/><path d="M78 36 q9 9 18 0" stroke="#23262a" stroke-width="2" fill="none"/></svg><b>M1 GARAND</b><span>Standard rifle. 8-round clip, one shot per pull. Hits hardest at long range.</span></button><button type="button" class="gun" data-g="carbine"><svg viewBox="0 0 240 64" aria-hidden="true"><path fill="#7a5433" d="M26 32 L70 26 L134 26 L134 34 L78 36 L52 45 L28 47 Z"/><rect fill="#23262a" x="134" y="27" width="58" height="3.5"/><rect fill="#23262a" x="78" y="22" width="32" height="5"/><rect fill="#23262a" x="96" y="36" width="8" height="15"/><rect fill="#23262a" x="186" y="22" width="3" height="5"/><path d="M82 36 q7 8 13 0" stroke="#23262a" stroke-width="2" fill="none"/></svg><b>M1 CARBINE</b><span>Light and quick. 15-round magazine, one shot per pull. Less punch.</span></button><button type="button" class="gun" data-g="bar"><svg viewBox="0 0 240 64" aria-hidden="true"><path fill="#7a5433" d="M6 30 L50 24 L70 24 L70 37 L44 41 L8 45 Z"/><rect fill="#23262a" x="70" y="22" width="48" height="15"/><rect fill="#7a5433" x="118" y="25" width="38" height="10"/><rect fill="#23262a" x="156" y="28" width="74" height="4"/><rect fill="#23262a" x="228" y="26" width="8" height="8"/><rect fill="#23262a" x="96" y="37" width="12" height="20"/><path d="M214 32 L204 60 M214 32 L224 60" stroke="#23262a" stroke-width="2.5" fill="none"/></svg><b>BAR</b><span>Automatic rifle. 20-round magazine, hold to fire. Heavy: you move slower.</span></button><button type="button" class="gun" data-g="thompson"><svg viewBox="0 0 240 64" aria-hidden="true"><path fill="#7a5433" d="M24 28 L64 26 L64 36 L32 47 L24 45 Z"/><rect fill="#23262a" x="64" y="22" width="64" height="12"/><path fill="#7a5433" d="M72 34 L83 34 L79 53 L68 53 Z"/><rect fill="#23262a" x="98" y="34" width="9" height="27"/><rect fill="#7a5433" x="128" y="30" width="30" height="8"/><rect fill="#23262a" x="128" y="25" width="60" height="5"/><rect fill="#23262a" x="188" y="23" width="9" height="9"/></svg><b>THOMPSON</b><span>Submachine gun. 30-round magazine, hold to fire. Short range only.</span></button></div><div id="menuSettings" aria-label="Audio and Graphics Settings"><div class="ms-head">AUDIO &amp; GRAPHICS</div><div class="ms-row"><div id="soundControls"><button id="mute" type="button" aria-label="Mute audio">SOUND ON</button><input id="volume" type="range" min="0" max="100" value="55" aria-label="Sound volume"><button id="audioTest" type="button" title="Play a test chime">TEST SOUND</button><span id="audioStatus" role="status" aria-live="polite">NOT STARTED</span></div><div id="qualityControls"><label for="quality">GRAPHICS</label><select id="quality"><option value="low">LOW</option><option value="balanced" selected>BALANCED</option><option value="sharp">SHARP</option><option value="ultra">ULTRA</option></select><span id="perf">-- FPS</span><label title="Adjust quality automatically for smooth gameplay"><input id="adaptive" type="checkbox"> AUTO</label></div></div></div><details id="briefingDetails" class="briefing"><summary>MISSION BRIEFING &amp; CONTROLS</summary><div class="briefing-body"><div class="facts"><div><strong>MISSION</strong><br>Leave the landing craft, cross the exposed beach, and reach the seawall. Cover the engineers while they blow the wire, climb the bluff, and silence the bunker. Stay low, use obstacles for cover, and help someone if you can.</div><div><strong>CONTROLS</strong><br>Full controls are listed below. During the landing press H or Tab (or tap the CONTROLS button) to see them again; the game pauses while they are open.</div></div><button class="play play-sec" id="audioTestMenu" type="button" style="margin-top:12px;padding:10px 14px">TEST AUDIO</button></div></details><div id="serviceRecord" aria-label="Service Record"></div><div class="tiny"><span id="footerVersion">V4.5</span>: Choose your weapon before the landing. Aim with the right mouse button, watch your ammunition, cover the engineers while they blow the wire, climb the bluff, and silence the bunker with a grenade (G). V shows an aerial view. Fictional interactive prototype inspired by the historical Omaha Beach landings. Simplified geography and simulation; not a historically exact reconstruction. Sound and graphics quality can be adjusted here or in the Pause / Menu screen while playing. Auto quality can maintain FPS. Session stats save locally. 100 soldiers total. Rounded, jointed infantry silhouettes. Animated surf, foam, damp sand and shoreline details. Higher settings improve sharpness and lighting but may reduce FPS. Sound starts after clicking Begin Landing. Use TEST SOUND above to check playback; if silent, verify Chrome and system volume settings. Requires an internet connection for the 3D engine.</div></div></div>
+<div id="cine"><div class="bar t"></div><div class="bar b"></div><div id="cineCap"><div id="cineCap1"></div><div id="cineCap2"></div></div><div id="cineSub" aria-live="polite" aria-atomic="true">
+  <b id="railSpeaker"></b><span id="railLine"></span>
+</div>
+<div id="railBeats" role="img" aria-label="Two knocks on the rail" hidden><i></i><i></i></div>
+<button type="button" id="railAnswer" hidden><kbd>E</kbd> Knock twice</button>
+<div id="reel" aria-hidden="true"><i id="reelElapsed"></i></div><button id="cineSkip" type="button">SKIP INTRO ›<small>SPACE / ENTER</small></button><div id="cineFade"></div></div>
+<div id="overlay" data-screen="title"><div class="panel"><div class="eyebrow" id="overlayeyebrow">6 JUNE 1944 &nbsp; / &nbsp; NORMANDY, FRANCE</div><div class="title" id="overlaytitle">OMAHA<span>THE LANDING</span></div><div class="tagline" id="overlaybody">If we lose each other on the beach, look for the white pennant above the ridge.</div><div id="webglBanner" role="alert" hidden><strong>3D WEBGL UNAVAILABLE</strong><p>This browser or device could not start WebGL for the 3D beach landing. Use <b>START AT THE BLUFF</b> below to play on the field sketch.</p></div><div id="landingStatus" role="status">Loading the landing…</div>
+<div class="hero-actions"><button class="play play-hero" id="instantDrop" type="button" disabled>JUMP INTO THE SURF</button><button class="play play-sec" id="start" type="button" disabled>PLAY FULL INTRO</button><a class="play play-inland-win" id="continueInland" href="campaign/#rally" hidden>CONTINUE INLAND TO THE BLUFF ›</a><button class="play play-dispatch" id="downloadDispatch" type="button" hidden>DOWNLOAD DISPATCH CARD</button></div>
+<details id="setup">
+<summary><span aria-hidden="true">☷</span> Settings &amp; controls</summary>
+<div class="loadout-head"><div class="gunhead">WEAPON &amp; CAMERA</div><div id="camPicker" role="group" aria-label="Camera View"><span>CAMERA</span><button type="button" class="cam-opt sel" data-cam="first" aria-pressed="true">1ST PERSON</button><button type="button" class="cam-opt" data-cam="third" aria-pressed="false">3RD PERSON</button></div></div><div id="guns"><button type="button" class="gun" data-g="garand"><svg viewBox="0 0 240 64" aria-hidden="true"><path fill="#7a5433" d="M6 30 L60 24 L150 24 L150 34 L70 36 L40 45 L8 47 Z"/><rect fill="#23262a" x="150" y="25" width="72" height="4"/><rect fill="#23262a" x="146" y="30" width="60" height="3"/><rect fill="#23262a" x="70" y="20" width="42" height="5"/><rect fill="#23262a" x="216" y="20" width="3" height="5"/><path d="M78 36 q9 9 18 0" stroke="#23262a" stroke-width="2" fill="none"/></svg><b>M1 GARAND</b><span>Standard rifle. 8-round clip, one shot per pull. Hits hardest at long range.</span></button><button type="button" class="gun" data-g="carbine"><svg viewBox="0 0 240 64" aria-hidden="true"><path fill="#7a5433" d="M26 32 L70 26 L134 26 L134 34 L78 36 L52 45 L28 47 Z"/><rect fill="#23262a" x="134" y="27" width="58" height="3.5"/><rect fill="#23262a" x="78" y="22" width="32" height="5"/><rect fill="#23262a" x="96" y="36" width="8" height="15"/><rect fill="#23262a" x="186" y="22" width="3" height="5"/><path d="M82 36 q7 8 13 0" stroke="#23262a" stroke-width="2" fill="none"/></svg><b>M1 CARBINE</b><span>Light and quick. 15-round magazine, one shot per pull. Less punch.</span></button><button type="button" class="gun" data-g="bar"><svg viewBox="0 0 240 64" aria-hidden="true"><path fill="#7a5433" d="M6 30 L50 24 L70 24 L70 37 L44 41 L8 45 Z"/><rect fill="#23262a" x="70" y="22" width="48" height="15"/><rect fill="#7a5433" x="118" y="25" width="38" height="10"/><rect fill="#23262a" x="156" y="28" width="74" height="4"/><rect fill="#23262a" x="228" y="26" width="8" height="8"/><rect fill="#23262a" x="96" y="37" width="12" height="20"/><path d="M214 32 L204 60 M214 32 L224 60" stroke="#23262a" stroke-width="2.5" fill="none"/></svg><b>BAR</b><span>Automatic rifle. 20-round magazine, hold to fire. Heavy: you move slower.</span></button><button type="button" class="gun" data-g="thompson"><svg viewBox="0 0 240 64" aria-hidden="true"><path fill="#7a5433" d="M24 28 L64 26 L64 36 L32 47 L24 45 Z"/><rect fill="#23262a" x="64" y="22" width="64" height="12"/><path fill="#7a5433" d="M72 34 L83 34 L79 53 L68 53 Z"/><rect fill="#23262a" x="98" y="34" width="9" height="27"/><rect fill="#7a5433" x="128" y="30" width="30" height="8"/><rect fill="#23262a" x="128" y="25" width="60" height="5"/><rect fill="#23262a" x="188" y="23" width="9" height="9"/></svg><b>THOMPSON</b><span>Submachine gun. 30-round magazine, hold to fire. Short range only.</span></button></div><div id="menuSettings" aria-label="Audio and Graphics Settings"><div class="ms-head">AUDIO &amp; GRAPHICS</div><div class="ms-row"><div id="soundControls"><button id="mute" type="button" aria-label="Mute audio">SOUND ON</button><input id="volume" type="range" min="0" max="100" value="55" aria-label="Sound volume"><button id="audioTest" type="button" title="Play a test chime">TEST SOUND</button><span id="audioStatus" role="status" aria-live="polite">NOT STARTED</span></div><div id="qualityControls"><label for="quality">GRAPHICS</label><select id="quality"><option value="low">LOW</option><option value="balanced" selected>BALANCED</option><option value="sharp">SHARP</option><option value="ultra">ULTRA</option></select><span id="perf">-- FPS</span><label title="Adjust quality automatically for smooth gameplay"><input id="adaptive" type="checkbox"> AUTO</label></div></div></div><details id="briefingDetails" class="briefing"><summary>MISSION BRIEFING &amp; CONTROLS</summary><div class="briefing-body"><div class="facts"><div><strong>MISSION</strong><br>Leave the landing craft, cross the exposed beach, and reach the seawall. Cover the engineers while they blow the wire, climb the bluff, and silence the bunker. Stay low, use obstacles for cover, and help someone if you can.</div><div><strong>CONTROLS</strong><br>Full controls are listed below. During the landing press H or Tab (or tap the CONTROLS button) to see them again; the game pauses while they are open.</div></div><button class="play play-sec" id="audioTestMenu" type="button" style="margin-top:12px;padding:10px 14px">TEST AUDIO</button></div></details><div id="serviceRecord" aria-label="Service Record"></div><div class="tiny"><span id="footerVersion">V4.5</span>: Choose your weapon before the landing. Aim with the right mouse button, watch your ammunition, cover the engineers while they blow the wire, climb the bluff, and silence the bunker with a grenade (G). V shows an aerial view. Fictional interactive prototype inspired by the historical Omaha Beach landings. Simplified geography and simulation; not a historically exact reconstruction. Sound and graphics quality can be adjusted here or in the Pause / Menu screen while playing. Auto quality can maintain FPS. Session stats save locally. 100 soldiers total. Rounded, jointed infantry silhouettes. Animated surf, foam, damp sand and shoreline details. Higher settings improve sharpness and lighting but may reduce FPS. Sound starts after clicking Begin Landing. Use TEST SOUND above to check playback; if silent, verify Chrome and system volume settings. Requires an internet connection for the 3D engine.</div>
+</details>
+</div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
 <script type="module">
 import {load} from './campaign/state.mjs';
 const inland=document.createElement('a');inland.id='inlandLink';inland.className='play';inland.href='campaign/';
-function labelCheckpoint(){inland.textContent=load()?'OPEN INLAND CHECKPOINT':'START AT THE BLUFF'}
+function labelCheckpoint(){
+ const saved=load();
+ inland.textContent=saved?'OPEN INLAND CHECKPOINT':'START AT THE BLUFF';
+ inland.dataset.chapter=String(saved?.chapter||0).padStart(2,'0');
+ inland.setAttribute('aria-label',inland.textContent);
+}
 inland.style.cssText='display:inline-flex;align-items:center;min-height:44px;margin:8px 0;padding:6px 12px;text-decoration:none';
 labelCheckpoint();addEventListener('pageshow',labelCheckpoint);document.querySelector('#webglBanner').after(inland);
 </script>
@@ -87,16 +104,20 @@ labelCheckpoint();addEventListener('pageshow',labelCheckpoint);document.querySel
 <script src="ensemble.js"></script>
 <script src="weight.js"></script>
 <script type="module">
+import {railLift} from './opening/rail.mjs';
+import {createSequence} from './opening/sequence.mjs';
 // Keep the field book reachable even when a 3D dependency fails to load.
 const landingStatus = document.getElementById('landingStatus');
 async function bootLanding() {
-const [THREE, {tailorUniform}, {createCrowdRig}, TAC, {GLTFLoader}, SkeletonUtils, {mergeGeometries}] =
+const [THREE, {waterTower}, {createWakes}, {tailorUniform}, {createCrowdRig}, TAC, {loadSquadModel}, SkeletonUtils, {mergeGeometries}] =
  await Promise.all([
   import('three'),
+  import('./opening/tower.mjs'),
+  import('./opening/wakes.mjs'),
   import('./field-uniform.mjs'),
   import('./crowd-rig.mjs'),
   import('./tactics.mjs'),
-  import('three/addons/loaders/GLTFLoader.js'),
+  import('./squad-model.mjs'),
   import('three/addons/utils/SkeletonUtils.js'),
   import('three/addons/utils/BufferGeometryUtils.js'),
  ]);
@@ -174,13 +195,17 @@ function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x889aa
  if(e.code==='Escape'&&!e.repeat&&started){pauseGame();return}
  if(!gameplayKey(e))return;
  keys[e.code]=true;if(e.code==='KeyE')assist();if(e.code==='KeyR')bandage();
- if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});document.addEventListener('keyup',e=>keys[e.code]=false);renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&!mobile&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock()});document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&!paused){yaw-=e.movementX*.00225*aimSens;pitch=clamp(pitch-e.movementY*.002*aimSens,-1.35,1.35)}});setupMobile();requestAnimationFrame(animate)}
+ if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});document.addEventListener('keyup',e=>keys[e.code]=false);renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&!mobile&&phase!=='cinematic'&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock()});document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&!paused){yaw-=e.movementX*.00225*aimSens;pitch=clamp(pitch-e.movementY*.002*aimSens,-1.35,1.35)}});setupMobile();requestAnimationFrame(animate)}
 function buildSky(){
  // Smooth, multi-tone sky dome with warm haze near the horizon.
  const material=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
   vertexShader:`varying vec3 vDir; void main(){vec4 w=modelMatrix*vec4(position,1.); vDir=normalize(position);gl_Position=projectionMatrix*viewMatrix*w;}`,
   uniforms:{uTop:{value:new THREE.Vector3(.20,.31,.40)},uHorizon:{value:new THREE.Vector3(.62,.66,.66)},uLower:{value:new THREE.Vector3(.46,.52,.54)},uWarm:{value:.08}},
-  fragmentShader:`uniform vec3 uTop,uHorizon,uLower;uniform float uWarm;varying vec3 vDir; void main(){float t=clamp(vDir.y*.75+.22,0.,1.);vec3 c=mix(uLower,uHorizon,smoothstep(0.,.20,t));c=mix(c,uTop,smoothstep(.17,.92,t));float warm=pow(max(0.,dot(normalize(vDir),normalize(vec3(-.55,.55,-.5)))),10.);c+=vec3(.18,.12,.06)*warm*uWarm*5.;gl_FragColor=vec4(c,1.);}`});
+  fragmentShader:`uniform vec3 uTop,uHorizon,uLower;uniform float uWarm;varying vec3 vDir; void main(){float t=clamp(vDir.y*.75+.22,0.,1.);vec3 c=mix(uLower,uHorizon,smoothstep(0.,.20,t));c=mix(c,uTop,smoothstep(.17,.92,t));float warm=pow(max(0.,dot(normalize(vDir),normalize(vec3(-.55,.55,-.5)))),10.);c+=vec3(.18,.12,.06)*warm*uWarm*5.;
+    float dawn=length(normalize(vDir)-normalize(vec3(-.18,.115,-1.)));
+    c+=vec3(.42,.22,.08)*exp(-dawn*4.8)+vec3(.86,.72,.42)*exp(-dawn*18.);
+    c=mix(c,vec3(1.,.98,.83),1.-smoothstep(.015,.018,dawn));
+    gl_FragColor=vec4(c,1.);}`});
  skyUniforms=material.uniforms;
  skyDome=new THREE.Mesh(new THREE.SphereGeometry(1250,30,18),material);skyDome.renderOrder=-100;scene.add(skyDome);
  // Soft cloud banks are made once from a procedural alpha texture.
@@ -410,6 +435,7 @@ function soldier(x,z,kind='runner',onBoat=false){
   ellipsoid(.14,.16,.10,khaki,side*.26,1.11,-.16,g);
  }
  const pack=ellipsoid(.28,.33,.16,khaki,0,1.57,.32,g);
+ pack.name='field-pack';
  box(.34,.055,.04,webbingMat,0,1.56,.48,g);
  const canteen=ellipsoid(.12,.16,.12,webbingMat,-.36,1.12,.08,g);
  // Rifle carried low, with cylindrical barrel rather than a large rectangular prop.
@@ -417,9 +443,19 @@ function soldier(x,z,kind='runner',onBoat=false){
  tapered(.051,.056,.76,rifleMat,0,.10,0,rifle);
  tapered(.023,.023,.64,metalGun,0,.78,0,rifle);
  box(.16,.22,.08,rifleMat,0,-.32,.01,rifle);
- g.position.set(x,onBoat?1.1:infantryGround(x,z),z);scene.add(g);
- const s={g,x,z,kind,boat:onBoat,alive:true,wounded:kind==='wounded',speed:rand(1.5,3.6),seed:rand(0,100),legs,arms,knees,elbows,heading:rand(-.4,.4),life:rand(0,20),target:rand(-160,-205),aided:false,stress:rand(.1,.9)};
- grip.fallback(s,rifle);soldiers.push(s);return s;
+ grip.fallback({g,arms,elbows},rifle);
+ // The simple figure is 2.75 units tall and faces -Z. Normalize just this
+ // child to the animated figure's 1.76 m height and +Z forward convention.
+ g.scale.setScalar(.64);
+ g.position.y=.016;
+ g.rotation.y=Math.PI;
+ const actor=new THREE.Group();
+ actor.add(g);
+ actor.position.set(x,onBoat?1.1:infantryGround(x,z),z);
+ actor.rotation.y=Math.PI;
+ scene.add(actor);
+ const s={g:actor,x,z,kind,boat:onBoat,alive:true,wounded:kind==='wounded',speed:rand(1.5,3.6),seed:rand(0,100),legs,arms,knees,elbows,heading:rand(-.4,.4),life:rand(0,20),target:rand(-160,-205),aided:false,stress:rand(.1,.9)};
+ soldiers.push(s);return s;
 }
 function spawnSoldiers(){
  // 100 simulated US soldiers: 22 in the landing craft, 38 detailed on beach,
@@ -741,18 +777,28 @@ $('audioTest').addEventListener('click',async()=>{
  playAudioTest();
 });
 refreshAudioUI();
-function showMsg(m,sec=3){$('message').textContent=m;$('message').style.opacity='1';messageTimer=sec}function objective(t){$('objectiveText').textContent=t}function openOverlay(title,body,button,eyebrow='OMAHA · SURVIVAL REPORT',mode='pause'){$('overlaytitle').innerHTML=title;$('overlaybody').textContent=body;$('start').textContent=button;$('overlayeyebrow').textContent=eyebrow;const dropBtn=$('instantDrop'),dlBtn=$('downloadDispatch'),inlandWin=$('continueInland');if(dropBtn)dropBtn.hidden=mode!=='title';if(dlBtn)dlBtn.hidden=!(mode==='dead'||mode==='won');if(inlandWin)inlandWin.hidden=mode!=='won';if(typeof syncCamPicker==='function')syncCamPicker();
+function showMsg(m,sec=3,answeredMessage){$('message').textContent=answeredMessage&&sequence.answered?answeredMessage:m;$('message').style.opacity='1';messageTimer=sec}function objective(t){$('objectiveText').textContent=t}function openOverlay(title,body,button,eyebrow='OMAHA · SURVIVAL REPORT',mode='pause'){$('overlay').dataset.screen=mode;$('overlaytitle').innerHTML=title;$('overlaybody').textContent=body;$('start').textContent=button;$('overlayeyebrow').textContent=eyebrow;const dropBtn=$('instantDrop'),dlBtn=$('downloadDispatch'),inlandWin=$('continueInland');if(dropBtn)dropBtn.hidden=mode!=='title';if(dlBtn)dlBtn.hidden=!(mode==='dead'||mode==='won');if(inlandWin)inlandWin.hidden=mode!=='won';if(typeof syncCamPicker==='function')syncCamPicker();
  clearHeldInput();
  $('hud').inert=$('mobile').inert=true;
  $('overlay').classList.remove('hidden');
 }
 function hideOverlay(){
- $('overlay').classList.add('hidden');
+ $('overlay').classList.add('hidden');$('setup').open=false;$('overlay').scrollTop=0;
  $('hud').inert=$('mobile').inert=false;
 }
-function startGame(){if(!webglAvailable){showWebGLFallback();return}audioStart();if(!started){started=true;paused=false;time=0;hideOverlay();startCinematic();runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false;if(!mobile)renderer.domElement.requestPointerLock?.()}else if(phase==='dead'||phase==='won'){resetRun()}else{paused=false;hideOverlay();if(!mobile)renderer.domElement.requestPointerLock?.()}}function instantDropIn(){if(!webglAvailable){showWebGLFallback();return}audioStart();if(!started){started=true;paused=false;buildCinematic();cineCoxswain();const men=soldiers.filter(s=>s.boat);men.forEach((s,i)=>{s.x=[-2.6,-.92,.92,2.6][i%4]+rand(-.12,.12);s.z=110-5.3+Math.floor(i/4)*1.86+rand(-.15,.15);s.g.position.x=s.x});cine.ext.visible=false;for(const s of cine.ships)s.visible=true;phase='boat';time=9.8;ramp.rotation.x=0;camera.fov=77;camera.updateProjectionMatrix();camera.up.set(0,1,0);boat.rotation.set(0,0,0);move(0);for(const s of soldiers)if(s.boat){s.g.rotation.set(0,Math.PI,0);s.g.position.set(s.x,boat.position.y+1.55,s.z+boat.position.z-110)}renderer.domElement.style.filter='';lastFilter='';hideOverlay();runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false;showMsg('RAMP COMING DOWN — BRACE YOURSELF!',3);objective('Hold steady. The Higgins boat ramp is dropping — move into the surf.');if(!mobile)renderer.domElement.requestPointerLock?.()}else{startGame()}}function pauseGame(){if(!started||phase==='dead'||phase==='won')return;paused=!paused;if(paused){document.exitPointerLock?.();openOverlay('PAUSED<span>.</span>','The battlefield is frozen while paused. Resume when ready.','RESUME LANDING','MISSION PAUSED','pause')}else hideOverlay()}
-function resetRun(){deathCount++;runIndex++;if(typeof GRENADE_ARC!=='undefined')GRENADE_ARC.stop();hitDir.top=hitDir.bottom=hitDir.left=hitDir.right=0;updateHitDir(0);player.x=rand(-140,140);player.z=rand(19,37);player.health=100;player.stamina=100;player.suppression=0;player.legInjury=0;player.bleeding=0;player.alive=true;player.crouched=false;mobileSprint=false;mobileCrouch=false;player.assisting=0;player.step=0;yaw=rand(-.28,.28);pitch=0;phase='beach';paused=false;checkpoint=0;score=0;helped=0;hideOverlay();showMsg('ANOTHER SOLDIER. ANOTHER CHANCE.',4);objective('Cross the open beach. Find cover, then reach the seawall.');runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false;if(!mobile)renderer.domElement.requestPointerLock?.()}
-function killPlayer(){if(!player.alive)return;const run=recordRun(false);player.alive=false;phase='dead';paused=true;document.exitPointerLock?.();openOverlay('FALLEN<span>.</span>',`An infantryman has fallen on Omaha Beach after ${run.timeSec} seconds. You assisted ${helped} soldier${helped===1?'':'s'}. ${statsSummary()} ${contextLine()} The landing goes on. Continue as another soldier.`,'CONTINUE AS ANOTHER SOLDIER','THE LANDING CONTINUES','dead')}function win(){if(phase==='won')return;const run=recordRun(true);phase='won';paused=true;document.exitPointerLock?.();openOverlay('REACHED THE BLUFF<span>.</span>',`You crossed the sand and silenced the ${A.target&&A.target.arc?'cliffside casemate at the head of the draw':'bluff bunker'} after ${run.timeSec} seconds. You assisted ${helped} soldier${helped===1?'':'s'}. ${statsSummary()} Download your 1944 Frontline Dispatch card or continue inland above the seawall.`,'PLAY LANDING AGAIN','OMAHA · BLUFF SECURED','won')}
+function startGame(){if(!webglAvailable){showWebGLFallback();return}
+ if(!started&&!modelInfo.loaded){
+  if(modelInfo.error!==null)loadSoldierModel();
+  return;
+ }
+ audioStart();if(!started){started=true;paused=false;time=0;hideOverlay();startCinematic();runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false}else if(phase==='dead'||phase==='won'){resetRun()}else{paused=false;hideOverlay();if(!mobile)renderer.domElement.requestPointerLock?.()}}
+function instantDropIn(){if(!webglAvailable){showWebGLFallback();return}
+ if(!modelInfo.loaded && modelInfo.error===null)return;
+ landingStatus.hidden=true;
+ audioStart();if(!started){started=true;paused=false;buildCinematic();cineCoxswain();const men=soldiers.filter(s=>s.boat);men.forEach((s,i)=>{s.x=[-2.6,-.92,.92,2.6][i%4]+rand(-.12,.12);s.z=110-5.3+Math.floor(i/4)*1.86+rand(-.15,.15);s.g.position.x=s.x});cine.ext.visible=false;for(const s of cine.ships)s.visible=true;phase='boat';time=9.8;ramp.rotation.x=0;camera.fov=77;camera.updateProjectionMatrix();camera.up.set(0,1,0);boat.rotation.set(0,0,0);move(0);for(const s of soldiers)if(s.boat){s.g.rotation.set(0,Math.PI,0);s.g.position.set(s.x,boat.position.y+1.55,s.z+boat.position.z-110)}renderer.domElement.style.filter='';lastFilter='';hideOverlay();runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false;showMsg('RAMP COMING DOWN — BRACE YOURSELF!',3);objective('Hold steady. The Higgins boat ramp is dropping — move into the surf.');if(!mobile)renderer.domElement.requestPointerLock?.()}else{startGame()}}
+function pauseGame(){if(!started||phase==='dead'||phase==='won')return;paused=!paused;if(paused){document.exitPointerLock?.();openOverlay('PAUSED<span>.</span>','The battlefield is frozen while paused. Resume when ready.','RESUME LANDING','MISSION PAUSED','pause')}else hideOverlay()}
+function resetRun(){sequence.reset();deathCount++;runIndex++;if(typeof GRENADE_ARC!=='undefined')GRENADE_ARC.stop();hitDir.top=hitDir.bottom=hitDir.left=hitDir.right=0;updateHitDir(0);player.x=rand(-140,140);player.z=rand(19,37);player.health=100;player.stamina=100;player.suppression=0;player.legInjury=0;player.bleeding=0;player.alive=true;player.crouched=false;mobileSprint=false;mobileCrouch=false;player.assisting=0;player.step=0;yaw=rand(-.28,.28);pitch=0;phase='beach';paused=false;checkpoint=0;score=0;helped=0;hideOverlay();showMsg('ANOTHER SOLDIER. ANOTHER CHANCE.',4);objective('Cross the open beach. Find cover, then reach the seawall.');runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false;if(!mobile)renderer.domElement.requestPointerLock?.()}
+function killPlayer(){if(!player.alive)return;const run=recordRun(false);player.alive=false;phase='dead';paused=true;document.exitPointerLock?.();openOverlay('FALLEN<span>.</span>',`An infantryman has fallen on Omaha Beach after ${run.timeSec} seconds. You assisted ${helped} soldier${helped===1?'':'s'}. ${statsSummary()} ${contextLine()} The landing goes on. Continue as another soldier.`,'CONTINUE AS ANOTHER SOLDIER','THE LANDING CONTINUES','dead')}function win(){if(phase==='won')return;const run=recordRun(true,sequence.answered);phase='won';paused=true;document.exitPointerLock?.();openOverlay('REACHED THE BLUFF<span>.</span>',`You crossed the sand and silenced the ${A.target&&A.target.arc?'cliffside casemate at the head of the draw':'bluff bunker'} after ${run.timeSec} seconds. You assisted ${helped} soldier${helped===1?'':'s'}. ${statsSummary()} ${run.returnedKnock?'A white pennant over the ridge. The tank is hollow. Two knocks should carry.':'A white pennant moves in the wind above the ridge. Your party is gathering there.'}`,'PLAY LANDING AGAIN','OMAHA · BLUFF SECURED','won')}
 function updateSoldiers(dt){for(const s of soldiers){if(!s.alive)continue;
  if(s.down){if(time>s.down&&Math.hypot(s.x-player.x,s.z-player.z)>40)recycleSoldier(s);else{s.fall=Math.min(1,(s.fall||0)+dt*2.6);s.g.rotation.x=-1.45*s.fall;s.g.position.y=Math.max(infantryGround(s.x,s.z),-.25)+.2*s.fall}continue}
  if(s.boat){if(phase!=='boat'&&time>15){s.boat=false;s.x+=rand(-2,2);s.z=rand(87,101);s.g.position.y=infantryGround(s.x,s.z)}else{s.g.position.y=boat.position.y+1.55;s.g.position.z=s.z+boat.position.z-110;continue}}
@@ -774,7 +820,7 @@ function updateSoldiers(dt){for(const s of soldiers){if(!s.alive)continue;
  }else if(s.aiState==='hold')stopped=true;
  else{const drift=Math.sin(time*.6+s.squad)*.1;s.heading=clamp(s.heading+drift*dt*.15,-.8,.8);s.x+=Math.sin(s.heading)*speed*dt;s.z-=Math.cos(s.heading)*speed*dt;heading=s.heading}
  if(s.z<-215){s.z=rand(22,75);s.x=rand(-250,250)}s.x=clamp(s.x,-440,440);
- s.g.position.set(s.x,infantryGround(s.x,s.z),s.z);s.g.rotation.y=-heading;s.g.rotation.z=0;
+ s.g.position.set(s.x,infantryGround(s.x,s.z),s.z);s.g.rotation.y=Math.PI-heading;s.g.rotation.z=0;
  const swing=Math.sin(s.life*8)*.55*(stopped?.04:1);
  s.legs[0].rotation.x=swing;s.legs[1].rotation.x=-swing;
  s.knees[0].rotation.x=Math.max(0,-swing)*.85;
@@ -842,7 +888,7 @@ function coverProtection(){
 }
 function nearCover(){return coverProtection()>.25} 
 function move(dt){if(phase==='boat'){boat.position.z=110+70*Math.pow(clamp(1-time/11.5,0,1),1.6);let bob=Math.sin(time*2.1)*.12+Math.sin(time*.75)*.08;camera.position.set(Math.sin(time*.4)*.15,3.42+bob*.7,boat.position.z+2.8);boat.position.y=.25+bob*.7;camera.rotation.set(-.025,Math.sin(time*.4)*.035,Math.sin(time*1.5)*.012);if(time>7.5&&time<7.6)showMsg('RAMP COMING DOWN — BRACE YOURSELF!',3);if(time>12){ramp.rotation.x=clamp((time-12)*.8,0,Math.PI*.48);if(time>15){phase='beach';player.z=99;player.x=0;yaw=0;pitch=0;objective('Get off the landing craft. Reach the open beach.');showMsg('MOVE! FIND COVER!',3)}}return}if(phase!=='beach')return;let ahead=Number(Boolean(keys.KeyW||keys.ArrowUp))-Number(Boolean(keys.KeyS||keys.ArrowDown))-mobileMove.y;let side=Number(Boolean(keys.KeyD||keys.ArrowRight))-Number(Boolean(keys.KeyA||keys.ArrowLeft))+mobileMove.x;let mag=Math.hypot(ahead,side);if(mag>1){ahead/=mag;side/=mag}let sprint=(keys.ShiftLeft||keys.ShiftRight||mobileSprint)&&player.stamina>6&&!player.crouched&&ahead>0;player.crouched=Boolean(keys.KeyC||mobileCrouch);let st=null;if(typeof ARC!=='undefined'&&ARC.built){st=ARC.stanceTick(dt,sprint,mag>.15,-Math.sin(yaw)*ahead+Math.cos(yaw)*side,-Math.cos(yaw)*ahead-Math.sin(yaw)*side);player.crouched=player.crouched||st.mode!=='stand';if(st.mode!=='stand')sprint=false}let speed=(player.crouched?2.1:sprint?8.6:4.15)* (player.health<35?.72:1)*(1-player.legInjury*.5);speed*=wadeFactor()*moveFactor;if(st)speed*=ARC.speedMul();const supp=player.suppression/100;if(!player.crouched)speed*=1-.3*supp;// Match Three.js camera forward (-sin(yaw), -cos(yaw)) and right (cos(yaw), -sin(yaw)).
-let dx=(-Math.sin(yaw)*ahead+Math.cos(yaw)*side)*speed*dt;let dz=(-Math.cos(yaw)*ahead-Math.sin(yaw)*side)*speed*dt;if(st&&st.mode==='dive'){const d=ARC.diveStep(dt);dx=d.dx;dz=d.dz}const prevZ=player.z;player.x=clamp(player.x+dx,-480,480);player.z=clamp(player.z+dz,st&&ARC.L?ARC.minZ(player.x,player.z+dz):-238,122);assaultGate(prevZ);if(st&&ARC.L)ARC.confine();if(sprint&&mag>.15)player.stamina=clamp(player.stamina-24*dt,0,100);else player.stamina=clamp(player.stamina+(player.crouched?21:13)*(1-.5*supp)*dt,0,100);player.suppression=clamp(player.suppression-12*dt,0,100);player.step+=mag*speed*dt;const gy=(typeof infantryGround==='function'?infantryGround(player.x,player.z):heightAt(player.z,player.x)),y=gy+(st?st.eye:player.crouched?1.05:1.75),bounce=mag>.1?Math.sin(player.step*2.8)*(.032+(sprint?.023:0)):0,wSurf=(typeof oceanHeightAt==='function'?oceanHeightAt(player.x,player.z,time):.075)+.30,surfFloor=wSurf-goingUnder*.36-dunkDepth*1.15,wadeBlend=clamp((player.z-34)/7,0,1),baseY=y+bounce-camDrop,camFloor=baseY+(Math.max(baseY,surfFloor)-baseY)*wadeBlend;const lean=st?st.lean:0;camera.position.set(player.x+Math.cos(yaw)*lean+rand(-shake,shake)*.04,camFloor+rand(-shake,shake)*.03,player.z-Math.sin(yaw)*lean);camera.rotation.set(pitch+rand(-shake,shake)*.015+Math.sin(time*19.3)*.007*supp*supp,yaw+Math.sin(time*23.7+1)*.007*supp*supp,camRoll-lean*.14,'YXZ');shake*=Math.max(0,1-dt*7);if(player.z<34&&checkpoint===0){checkpoint=1;objective('Cross the exposed sand. Use steel obstacles for cover. Left-click or F fires your rifle; hold the right mouse button (or press Q) to aim down the sights. Rounds on a gun slit make that gun duck.');showMsg('THE OPEN BEACH',3)}if(player.z<-90&&checkpoint===1){checkpoint=2;objective(A.stage>=2?'The gap is already open. Find the smoke at the seawall and pass through.':'Reach the seawall at the base of the bluffs.');showMsg('KEEP MOVING. ALMOST THERE.',3)}const protection=coverProtection();const cover=protection>.25;if(protection>.5)runCoverTime+=dt;if(player.bleeding>0){player.health=Math.max(0,player.health-player.bleeding*.45*dt);if(player.health<=0)killPlayer()}if(impactTimer>0){impactTimer-=dt;if(impactTimer<=0)$('damage').style.opacity='0'}if(typeof updateHitDir==='function')updateHitDir(dt);if(typeof updateCoastalFog==='function')updateCoastalFog(dt);const wounded=nearestWounded();$('prompt').style.opacity=wounded&&wounded.dist<3.4?'1':'0';$('prompt').textContent=wounded&&wounded.dist<3.4?'[ E / HELP ] Assist wounded soldier':'';$('staminabar').style.width=player.stamina+'%';$('stamval').textContent=Math.round(player.stamina)+'%';$('life').textContent=player.health>=75?'STATUS: STABLE':player.health>=35?'STATUS: WOUNDED':'STATUS: CRITICAL';$('injury').textContent=player.legInjury>.12?'LEG INJURY: MOBILITY REDUCED':player.bleeding>.1?(typeof mobile!=='undefined'&&mobile?'BLEEDING: TAP BANDAGE':'BLEEDING: PRESS R TO BANDAGE'):'INJURIES: '+(player.health<75?'MINOR':'NONE');if(typeof mobile!=='undefined'&&mobile&&$('mobBandage'))$('mobBandage').hidden=!(player.alive&&player.bleeding>0);$('suppression').textContent='SUPPRESSION: '+(player.suppression>65?'HEAVY · SLOWED, STAY LOW':player.suppression>30?'MODERATE':'LOW');$('healthval').textContent=Math.round(player.health)+' / 100';$('healthbar').style.width=player.health+'%';$('healthbar').classList.toggle('low',player.health<35);$('coverdetail').textContent='COVER PROTECTION: '+Math.round(protection*100)+'% · '+(protection>.5?'GOOD COVER':protection>.25?'PARTIAL COVER':player.crouched?'LOW PROFILE':'EXPOSED');$('life').style.color=player.health>=75?'#a7c4b6':player.health>=35?'#e6be76':'#fa8170';$('coverstatus').textContent='COVER: '+(protection>.5?'GOOD':protection>.25?'PARTIAL':'EXPOSED')+' ('+Math.round(protection*100)+'%)';$('distance').textContent=A.stage<1?'DISTANCE TO SEAWALL: '+Math.max(0,Math.round(player.z+185))+' M':A.stage===1||A.stage===2?'DISTANCE TO THE GAP: '+Math.round(Math.hypot(player.x-A.gapX,player.z-SEAWALL.z))+' M':'DISTANCE TO BUNKER: '+(A.target?Math.round(Math.hypot(player.x-A.target.x,player.z-A.target.z+3)):0)+' M';$('mission').textContent=A.stage===1?'TASK: COVER THE ENGINEERS':A.stage===2?'TASK: THROUGH THE GAP':A.stage>=3?'TASK: SILENCE THE BUNKER':checkpoint<1?'TASK: LEAVE THE SURF':checkpoint<2?'TASK: REACH THE SHINGLE':'TASK: REACH THE SEAWALL';$('squadcount').textContent='SOLDIERS NEARBY: '+(soldiers.filter(s=>s.alive&&!s.boat&&Math.hypot(s.x-player.x,s.z-player.z)<22).length+crowdAgents.slice(0,crowdActive).filter(s=>Math.hypot(s.x-player.x,s.z-player.z)<22).length)}
+let dx=(-Math.sin(yaw)*ahead+Math.cos(yaw)*side)*speed*dt;let dz=(-Math.cos(yaw)*ahead-Math.sin(yaw)*side)*speed*dt;if(st&&st.mode==='dive'){const d=ARC.diveStep(dt);dx=d.dx;dz=d.dz}const prevZ=player.z;player.x=clamp(player.x+dx,-480,480);player.z=clamp(player.z+dz,st&&ARC.L?ARC.minZ(player.x,player.z+dz):-238,122);assaultGate(prevZ);if(st&&ARC.L)ARC.confine();if(sprint&&mag>.15)player.stamina=clamp(player.stamina-24*dt,0,100);else player.stamina=clamp(player.stamina+(player.crouched?21:13)*(1-.5*supp)*dt,0,100);player.suppression=clamp(player.suppression-12*dt,0,100);player.step+=mag*speed*dt;const gy=(typeof infantryGround==='function'?infantryGround(player.x,player.z):heightAt(player.z,player.x)),y=gy+(st?st.eye:player.crouched?1.05:1.75),bounce=mag>.1?Math.sin(player.step*2.8)*(.032+(sprint?.023:0)):0,wSurf=(typeof oceanHeightAt==='function'?oceanHeightAt(player.x,player.z,time):.075)+.30,surfFloor=wSurf-goingUnder*.36-dunkDepth*1.15,wadeBlend=clamp((player.z-34)/7,0,1),baseY=y+bounce-camDrop,camFloor=baseY+(Math.max(baseY,surfFloor)-baseY)*wadeBlend;const lean=st?st.lean:0;camera.position.set(player.x+Math.cos(yaw)*lean+rand(-shake,shake)*.04,camFloor+rand(-shake,shake)*.03,player.z-Math.sin(yaw)*lean);camera.rotation.set(pitch+rand(-shake,shake)*.015+Math.sin(time*19.3)*.007*supp*supp,yaw+Math.sin(time*23.7+1)*.007*supp*supp,camRoll-lean*.14,'YXZ');shake*=Math.max(0,1-dt*7);if(player.z<34&&checkpoint===0){checkpoint=1;objective('Cross the exposed sand. Use steel obstacles for cover. Left-click or F fires your rifle; hold the right mouse button (or press Q) to aim down the sights. Rounds on a gun slit make that gun duck.');showMsg('THE OPEN BEACH',3,'THE OPEN BEACH · TWO KNOCKS, STILL TOGETHER')}if(player.z<-90&&checkpoint===1){checkpoint=2;objective(A.stage>=2?'The gap is already open. Find the smoke at the seawall and pass through.':'Reach the seawall at the base of the bluffs.');showMsg('KEEP MOVING. ALMOST THERE.',3,'THE WHITE PENNANT · ABOVE THE WALL')}const protection=coverProtection();const cover=protection>.25;if(protection>.5)runCoverTime+=dt;if(player.bleeding>0){player.health=Math.max(0,player.health-player.bleeding*.45*dt);if(player.health<=0)killPlayer()}if(impactTimer>0){impactTimer-=dt;if(impactTimer<=0)$('damage').style.opacity='0'}if(typeof updateHitDir==='function')updateHitDir(dt);if(typeof updateCoastalFog==='function')updateCoastalFog(dt);const wounded=nearestWounded();$('prompt').style.opacity=wounded&&wounded.dist<3.4?'1':'0';$('prompt').textContent=wounded&&wounded.dist<3.4?'[ E / HELP ] Assist wounded soldier':'';$('staminabar').style.width=player.stamina+'%';$('stamval').textContent=Math.round(player.stamina)+'%';$('life').textContent=player.health>=75?'STATUS: STABLE':player.health>=35?'STATUS: WOUNDED':'STATUS: CRITICAL';$('injury').textContent=player.legInjury>.12?'LEG INJURY: MOBILITY REDUCED':player.bleeding>.1?(typeof mobile!=='undefined'&&mobile?'BLEEDING: TAP BANDAGE':'BLEEDING: PRESS R TO BANDAGE'):'INJURIES: '+(player.health<75?'MINOR':'NONE');if(typeof mobile!=='undefined'&&mobile&&$('mobBandage'))$('mobBandage').hidden=!(player.alive&&player.bleeding>0);$('suppression').textContent='SUPPRESSION: '+(player.suppression>65?'HEAVY · SLOWED, STAY LOW':player.suppression>30?'MODERATE':'LOW');$('healthval').textContent=Math.round(player.health)+' / 100';$('healthbar').style.width=player.health+'%';$('healthbar').classList.toggle('low',player.health<35);$('coverdetail').textContent='COVER PROTECTION: '+Math.round(protection*100)+'% · '+(protection>.5?'GOOD COVER':protection>.25?'PARTIAL COVER':player.crouched?'LOW PROFILE':'EXPOSED');$('life').style.color=player.health>=75?'#a7c4b6':player.health>=35?'#e6be76':'#fa8170';$('coverstatus').textContent='COVER: '+(protection>.5?'GOOD':protection>.25?'PARTIAL':'EXPOSED')+' ('+Math.round(protection*100)+'%)';$('distance').textContent=A.stage<1?'DISTANCE TO SEAWALL: '+Math.max(0,Math.round(player.z+185))+' M':A.stage===1||A.stage===2?'DISTANCE TO THE GAP: '+Math.round(Math.hypot(player.x-A.gapX,player.z-SEAWALL.z))+' M':'DISTANCE TO BUNKER: '+(A.target?Math.round(Math.hypot(player.x-A.target.x,player.z-A.target.z+3)):0)+' M';$('mission').textContent=A.stage===1?'TASK: COVER THE ENGINEERS':A.stage===2?'TASK: THROUGH THE GAP':A.stage>=3?'TASK: SILENCE THE BUNKER':checkpoint<1?'TASK: LEAVE THE SURF':checkpoint<2?'TASK: REACH THE SHINGLE':'TASK: REACH THE SEAWALL';$('squadcount').textContent='SOLDIERS NEARBY: '+(soldiers.filter(s=>s.alive&&!s.boat&&Math.hypot(s.x-player.x,s.z-player.z)<22).length+crowdAgents.slice(0,crowdActive).filter(s=>Math.hypot(s.x-player.x,s.z-player.z)<22).length)}
 function nearestWounded(){let nearest=null;for(const s of soldiers){if(!s.wounded||s.aided||s.boat)continue;const dist=Math.hypot(s.x-player.x,s.z-player.z);if(!nearest||dist<nearest.dist)nearest={soldier:s,dist}}return nearest}function assist(){if(phase!=='beach'||paused)return;if(typeof ARC!=='undefined'&&ARC.assist())return;let s=nearestWounded();if(s&&s.dist<3.4){s.soldier.aided=true;helped++;showMsg('YOU HELPED A SOLDIER TO HIS FEET',3);player.suppression=clamp(player.suppression+8,0,100)}}
 function hud(dt){$('clock').textContent=`06:${String(31+Math.floor(time/60)).padStart(2,'0')}:${String(Math.floor(time%60)).padStart(2,'0')}`;if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)$('message').style.opacity='0'}}
 
@@ -856,7 +902,7 @@ function animate(){
  const now=performance.now(), elapsed=prevFrame===null?0:(now-prevFrame)/1000;
  prevFrame=now;
  const dt=Math.min(elapsed,.05);
- sfxLoops();if(started&&!paused&&!aerial&&phase==='cinematic'){updateCinematic(dt);hud(dt)}else if(started&&!paused&&!aerial){time+=dt;move(dt);if(!paused){updateSoldiers(dt);updateCrowd(dt);updateBattle(dt);projectile(dt);updateGuns(dt);updateV35(dt);updateAssault(dt);updateModels(dt);soundTick(dt);hud(dt)}}if(skyDome)skyDome.position.copy(camera.position);if(typeof HORIZON_SPECTACLE!=='undefined'&&!aerial)HORIZON_SPECTACLE.update(dt,started&&!paused);if(started&&!paused){updateWater(dt);BEACH_FX.update(dt,true);if(cine.built)updateFlotilla()}if(renderer){TP.pre(dt);renderer.render(scene,camera);TP.post()}
+ sfxLoops();if(started&&!paused&&!aerial&&phase==='cinematic'){updateCinematic(dt);hud(dt)}else if(started&&!paused&&!aerial){time+=dt;move(dt);if(!paused){updateSoldiers(dt);updateCrowd(dt);updateBattle(dt);projectile(dt);updateGuns(dt);updateV35(dt);updateAssault(dt);updateModels(dt);soundTick(dt);hud(dt)}}if(skyDome)skyDome.position.copy(camera.position);if(typeof HORIZON_SPECTACLE!=='undefined'&&!aerial)HORIZON_SPECTACLE.update(dt,started&&!paused);if(started&&!paused){updateWater(dt);BEACH_FX.update(dt,true);if(cine.built&&phase!=='cinematic')updateFlotilla()}if(renderer){TP.pre(dt);renderer.render(scene,camera);TP.post()}
  if(elapsed<=0||document.hidden)return;
  frameAccumulator+=elapsed;
  frameSamples++;
@@ -926,8 +972,9 @@ function statsSummary(){return `Rounds survived: ${Math.round(time-runStartedAt)
 function formatDuration(sec){const s=Math.max(0,Math.round(Number(sec)||0));return s>=60?`${Math.floor(s/60)}m ${s%60}s`:`${s}s`}
 function formatRunDate(iso){const d=new Date(iso);if(Number.isNaN(d.getTime()))return '';return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}
 function renderServiceRecord(){const box=$('serviceRecord');if(!box)return;box.textContent='';const head=document.createElement('div');head.className='sr-head';const title=document.createElement('span');title.className='sr-title';title.textContent='SERVICE RECORD';const count=document.createElement('span');count.className='sr-count';const runs=Array.isArray(allRuns)?allRuns.slice(0,25):[];count.textContent=runs.length?`LAST ${runs.length} OF 25 LANDINGS`:'NO LANDINGS RECORDED';head.append(title,count);box.appendChild(head);if(!runs.length){const empty=document.createElement('div');empty.className='sr-empty';empty.textContent='No beach landings recorded yet. Your last 25 runs will appear here.';box.appendChild(empty);return}const survived=runs.filter(r=>r&&r.survived).length;const bestSec=runs.reduce((m,r)=>Math.max(m,Number(r&&r.seconds)||0),0);const totalHelped=runs.reduce((sum,r)=>sum+(Number(r&&r.helped)||0),0);const grid=document.createElement('div');grid.className='sr-grid';for(const [val,lbl]of [[`${runs.length}`,'RUNS'],[`${survived} (${Math.round(survived/runs.length*100)}%)`,'SURVIVED'],[formatDuration(bestSec),'BEST TIME'],[`${totalHelped}`,'HELPED']]){const cell=document.createElement('div');cell.className='sr-stat';const b=document.createElement('b');b.textContent=val;const sp=document.createElement('span');sp.textContent=lbl;cell.append(b,sp);grid.appendChild(cell)}box.appendChild(grid);const list=document.createElement('div');list.className='sr-list';for(const r of runs){if(!r||typeof r!=='object')continue;const row=document.createElement('div');row.className='sr-row';const badge=document.createElement('span');badge.className='sr-badge '+(r.survived?'ok':'fallen');badge.textContent=r.survived?'SURVIVED':'FALLEN';const dur=document.createElement('span');dur.textContent=formatDuration(r.seconds);const meta=document.createElement('span');meta.className='sr-meta';const helpedN=Number(r.helped)||0,coverS=Number(r.coverSeconds)||0;meta.textContent=`${helpedN} helped · ${formatDuration(coverS)} cover`;const dt=document.createElement('span');dt.className='sr-date';dt.textContent=formatRunDate(r.date);row.append(badge,dur,meta,dt);list.appendChild(row)}box.appendChild(list)}
-function recordRun(survived){const ts=new Date().toISOString(),timeSec=Math.max(0,Math.round(time-runStartedAt));const entry={date:ts,survived,seconds:timeSec,helped,shots:runShots,hits:runHits,coverSeconds:Math.round(runCoverTime),quality:qualityMode};
+function recordRun(survived, returnedKnock=false){const ts=new Date().toISOString(),timeSec=Math.max(0,Math.round(time-runStartedAt));const entry={date:ts,survived,seconds:timeSec,helped,shots:runShots,hits:runHits,coverSeconds:Math.round(runCoverTime),quality:qualityMode};
  const beachRun={survived:Boolean(survived),timeSec,helped:Number(helped)||0,weapon:typeof gunKey==='string'?gunKey:'garand',bandaged:Boolean(runBandaged),cameraMode:(typeof TP!=='undefined'&&TP&&TP.third)?'third':'first',timestamp:ts};
+ if(survived && returnedKnock)beachRun.returnedKnock=true;
  lastBeachRun=beachRun;
  try{localStorage.setItem('omaha.beachRun.v1',JSON.stringify(beachRun))}catch(e){}
  allRuns.unshift(entry);allRuns=allRuns.slice(0,25);try{localStorage.setItem('omahaRuns',JSON.stringify(allRuns))}catch(e){}renderServiceRecord();return beachRun}
@@ -2483,9 +2530,33 @@ let soldierProto=null,soldierClips=null,modelFrame=0;
 // Beyond this range (metres from the camera) a soldier is drawn with the low-poly body. ?lod=0 turns it off.
 const LOD={on:!/[?&]lod=0/.test(location.search),dist:100};
 function setLod(o,dist){if(!o.hi||!o.lo)return;const far=LOD.on&&RZ.lodFar(o,dist);o.hi.visible=!far;o.lo.visible=far}const modelInfo={loaded:false,error:null,height:1.83,names:[]};
-// Box figures remain as the fallback if the file fails to load.
-function loadSoldierModel(){new GLTFLoader().load('assets/models/gi.glb',g=>{try{const gi=buildGI(g);soldierClips=gi.clips;soldierProto=gi.root;Object.assign(modelInfo,gi.info,{loaded:true});buildCrews();RZ.onProto(gi.root,g.animations)}
- catch(e){modelInfo.error=String(e);console.warn('soldier model failed',e)}},undefined,e=>{modelInfo.error=String(e&&e.message||e);console.warn('soldier model not loaded',e)})}
+// Hold the title until the cast is ready for its close-up. After a failed
+// download players can retry here or take the quick route with simpler figures.
+async function loadSoldierModel(){
+ const start=$('start'),drop=$('instantDrop'),retry=modelInfo.error!==null;
+ modelInfo.error=null;
+ start.disabled=drop.disabled=true;
+ start.textContent='PLAY FULL INTRO';
+ landingStatus.hidden=false;
+ landingStatus.textContent='Loading the squad…';
+ try {
+  const g=await loadSquadModel(retry),gi=buildGI(g);
+  soldierClips=gi.clips;
+  soldierProto=gi.root;
+  RZ.onProto(gi.root,g.animations);
+  buildCrews();
+  Object.assign(modelInfo,gi.info,{loaded:true});
+  landingStatus.hidden=true;
+ } catch(e) {
+  soldierProto=soldierClips=null;
+  modelInfo.error=String(e?.message||e);
+  console.warn('Soldier model unavailable',e);
+  landingStatus.textContent='The squad couldn’t load. Retry the intro or jump into the surf with simpler figures.';
+  start.textContent='RETRY INTRO';
+ }
+ start.disabled=drop.disabled=false;
+ if(retry && document.activeElement===document.body)start.focus();
+}
 function attachModel(s){while(s.g.children.length)s.g.remove(s.g.children[0]);const m=SkeletonUtils.clone(soldierProto);m.scale.setScalar(.95);s.g.add(m);s.model=m;s.hi=m.getObjectByName('GI');s.lo=m.getObjectByName('GI_LOD');s.mixer=new THREE.AnimationMixer(m);s.acts={};
  for(const n in soldierClips){const a=s.mixer.clipAction(soldierClips[n]);if(n==='Death'||n==='Hit'){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}if(n==='Kneel')a.setLoop(THREE.LoopPingPong,Infinity);s.acts[n]=a}
  s.act='';s.arm='';s.px=s.x;s.pz=s.z;s.face=0;s.acc=0;s.hs=rand(.95,1.05);s.low=s.seed%10<4;s.aims=s.seed%3<1;RZ.onAttach(s)}
@@ -2592,12 +2663,17 @@ function buildCinematic(){
  for(const [x,dz] of [[-40,9],[-20,4],[20,-3],[41,7],[63,14],[-64,16]]){
   const g=new THREE.Group();for(const c of boat.children)g.add(c.clone(true));g.position.set(x,.25,cineBoatZ(0)+dz);
   g.add(lcvpTroops());scene.add(g);cine.boats.push({g,dz,ph:rand(0,6)})}
+ cine.wakes=createWakes(scene,[boat,...cine.boats.map(b=>b.g)]);
+ cine.tower=waterTower(THREE,mergeGeometries,true);
+ cine.tower.group.position.set(36,19,-264);
+ cine.tower.group.scale.setScalar(1.85);
+ scene.add(cine.tower.group);
 }
 function cineCoxswain(){
  if(cine.cox&&(cine.cox.userData.model||!soldierProto))return;
  if(cine.cox){boat.remove(cine.cox);cine.cox=null}
  let g;if(soldierProto){g=SkeletonUtils.clone(soldierProto);g.scale.setScalar(.95);g.userData.model=true;cine.coxRig={model:g,arm:'Ready'};cine.coxMixer=new THREE.AnimationMixer(g);const c=soldierClips.Idle||Object.values(soldierClips)[0];if(c)cine.coxMixer.clipAction(c).play();if(soldierClips.Ready)cine.coxMixer.clipAction(soldierClips.Ready).play()}
- else{const s=soldier(0,0,'runner',false);soldiers.pop();scene.remove(s.g);g=s.g;g.scale.setScalar(.82)}
+ else{const s=soldier(0,0,'runner',false);soldiers.pop();scene.remove(s.g);g=s.g}
  g.position.set(0,1.85,6.75);g.rotation.y=Math.PI;boat.add(g);cine.cox=g}
 // Shell geyser: a column of white water thrown up by a near miss, which hangs and falls back.
 function cineGeyser(x,z,big=1){
@@ -2611,8 +2687,8 @@ function cineSpray(n=7){boat.updateMatrixWorld();for(let i=0;i<n;i++){boat.local
  if(audio.ctx&&!audio.muted)soundNoise(.35,.03,900,0,0,rand(-.3,.3))}
 // Camera inside the boat: positions are in boat space, so the shot rides the swell with the men.
 function camBoat(px,py,pz,tx,ty,tz,roll=.7){boat.updateMatrixWorld();camera.position.copy(boat.localToWorld(_cv.set(px,py,pz)));camera.up.set(0,1,0);camera.lookAt(boat.localToWorld(_cw.set(tx,ty,tz)));camera.rotateZ(-boat.rotation.z*roll)}
-const CINE_CAPS=[[10,13,'NORMANDY · JUNE 6, 1944','06:28 — Landing craft of the 116th Infantry, two miles out'],[16,19.3,'COMPANY A','Thirty men to a boat. Seasick, soaked, silent.'],[22,26.6,'OMAHA BEACH · DOG GREEN','German guns have the range.']];
-const CINE_SUBS=[[13,15.6,'COXSWAIN: “Keep your heads down! Two minutes!”'],[28.6,31.6,'“Check your weapons. Stay off the ramp till it drops.”']];
+const sequence=createSequence({audio,isRunning:()=>phase==='cinematic'&&!paused});
+const CINE_CAPS=[[10,12.55,'6 JUNE 1944','Off the Normandy coast'],[21.6,26.6,'06:30  /  DOG GREEN','Omaha Beach']];
 // [start, fov, shot(t,u)] where u runs 0..1 across the shot.
 const CINE_SHOTS=[
  [0,44,(t,u)=>camBoat(-2.70+.08*u,3.04,-7.35+.08*u,-2.60,2.86,-4.30,.9)],
@@ -2626,20 +2702,25 @@ const CINE_SHOTS=[
 const CINE_EVENTS=[[2.2,()=>playSample('boom',.3,-.5,0,.8,2000)],[5.2,()=>cineGeyser(-75,boat.position.z-60,1.2)],[9.5,()=>playSample('boom',.35,.6,0,.9,1800)],[15.5,()=>playSample('boom',.4,-.3,0,.85,2200)],
  [22.4,()=>cineGeyser(-30,boat.position.z-22,1.4)],[23.9,()=>cineGeyser(9,boat.position.z-46,1.7)],[25.2,()=>cineGeyser(31,boat.position.z-12,1.4)],[24.6,()=>playSample('mg',.1,-.2,0,1,700)],
  [28.4,()=>{cineGeyser(-9,boat.position.z-15,1.1);setTimeout(()=>phase==='cinematic'&&cineSpray(14),350)}],[30.2,()=>playSample('mg',.14,.3,0,1,900)]];
-function startCinematic(){buildCinematic();cineCoxswain();phase='cinematic';cine.t=0;cine.shot=-1;cine.fired.clear();cine.shake=0;cine.nextSpray=1.2;cine.nextWave=.4;cine.ext.visible=true;for(const s of cine.ships)s.visible=true;
+function startCinematic(){sequence.reset();buildCinematic();cineCoxswain();phase='cinematic';cine.t=0;cine.shot=-1;cine.fired.clear();cine.shake=0;cine.nextSpray=1.2;cine.nextWave=.4;cine.ext.visible=true;for(const s of cine.ships)s.visible=true;
  // Pack the men in rows of four with an aisle down the middle, facing the ramp.
  const men=soldiers.filter(s=>s.boat);men.forEach((s,i)=>{s.x=[-2.6,-.92,.92,2.6][i%4]+rand(-.12,.12);s.z=110-5.3+Math.floor(i/4)*1.86+rand(-.15,.15);s.g.position.x=s.x});
  ensemble.cast(men);const extras=men.filter(s=>!s.ensembleRole);
  cine.sick=extras.find(s=>s.x>2&&s.z>106&&s.z<109)||extras[0];cine.pray=extras.find(s=>s.x<-.5&&s.x>-1.5&&s.z<107)||extras[1];
  boat.position.set(0,.25,cineBoatZ(0));document.body.classList.add('cine');$('cineFade').style.transition='none';$('cineFade').style.opacity='1';requestAnimationFrame(()=>{$('cineFade').style.transition='opacity 1.6s';$('cineFade').style.opacity='0'});
- renderer.domElement.style.filter='saturate(.5) contrast(1.12) brightness(.95)';lastFilter='(cine)';updateCinematic(0)}
+ renderer.domElement.style.filter='saturate(.83) contrast(1.13) brightness(1.07)';lastFilter='(cine)';updateCinematic(0)}
 function endCinematic(){if(phase!=='cinematic')return;phase='boat';time=0;document.body.classList.remove('cine');$('cineCap').style.opacity='0';$('cineSub').style.opacity='0';
  camera.fov=77;camera.updateProjectionMatrix();camera.up.set(0,1,0);boat.rotation.set(0,0,0);boat.position.set(0,.25,180);
  for(const s of soldiers)if(s.boat){s.g.rotation.set(0,Math.PI,0);s.g.position.set(s.x,boat.position.y+1.55,s.z+70)}
  cine.ext.visible=false;if(cine.coxMixer)cine.coxMixer.update(0);
  renderer.domElement.style.filter='';lastFilter='';move(0);
- showMsg('DOG GREEN SECTOR — 06:31',4);objective('Hold steady. Your landing craft is approaching shore.')}
-function updateFlotilla(){const t=phase==='cinematic'?cine.t:CINE_LEN+time;for(const b of cine.boats){const c=chop(t,b.ph);if(phase==='cinematic'||phase==='boat')b.g.position.z=boat.position.z+b.dz;b.g.position.y=.25+c.y;b.g.rotation.set(c.px,0,c.rz)}}
+ showMsg(sequence.answered?'TWO KNOCKS · MEET AT THE WHITE PENNANT':'DOG GREEN SECTOR — 06:31',4);
+ objective(!mobile && !document.pointerLockElement?'Click the scene to look around.':'Hold steady. Your landing craft is approaching shore.')}
+function updateFlotilla(){const t=phase==='cinematic'?cine.t:CINE_LEN+time;for(const b of cine.boats){const c=chop(t,b.ph);if(phase==='cinematic'||phase==='boat')b.g.position.z=boat.position.z+b.dz;b.g.position.y=.25+c.y;b.g.rotation.set(c.px,0,c.rz)}
+ const sailing=phase==='cinematic'||phase==='boat';
+ cine.wakes(t,sailing);
+ if(sailing||player.z<-80)cine.tower.wave(t);
+}
 function updateCinematic(dt){
  const t=cine.t+=dt;if(t>=CINE_LEN){endCinematic();return}
  // The main boat rides the chop, easing to the boat phase's gentler motion over the last seconds.
@@ -2649,7 +2730,7 @@ function updateCinematic(dt){
  for(const s of soldiers){if(!s.boat)continue;if(soldierProto&&!s.model)attachModel(s);
   s.g.position.copy(boat.localToWorld(_cv.set(s.x,1.55,s.z-110)));let lean=0,side=0,act='Idle',arm='Ready';
   if(s===cine.sick){lean=-.55-.18*Math.max(0,Math.sin(t*2.3));side=.32;act='CrouchIdle'}else if(s===cine.pray){lean=-.38;act='CrouchIdle';arm='Hold'}else if(s.low&&!s.ensembleRole)act='CrouchIdle';
-  s.g.rotation.set(boat.rotation.x+lean,Math.PI,boat.rotation.z+side);if(s.model){ensemble.reset(s);grip.reset(s);setAct(s,act,arm);s.mixer.update(dt);grip.pose(s);ensemble.cinematic(s,t,boat,VOICES)}}
+  s.g.rotation.set(boat.rotation.x+lean,Math.PI,boat.rotation.z+side);if(s.model){ensemble.reset(s);grip.reset(s);setAct(s,act,arm);s.mixer.update(dt);grip.pose(s);ensemble.cinematic(s,t,boat,VOICES,railLift(t))}}
  cineCoxswain();if(cine.coxMixer){grip.reset(cine.coxRig);cine.coxMixer.update(dt);grip.pose(cine.coxRig)}
  if(t>cine.nextSpray){cine.nextSpray=t+rand(1.1,2.4);cineSpray()}
  if(t>cine.nextWave){cine.nextWave=t+rand(1.8,3.4);const kk='wave'+(1+Math.floor(Math.random()*4));playSample(kk,.32,rand(-.6,.6),0,rand(.9,1.05))}
@@ -2663,11 +2744,16 @@ function updateCinematic(dt){
  // Hand-held unease plus shell shake.
  cine.shake=Math.max(0,cine.shake-dt*.8);const hh=(si===0||si===6?.003:.006)*(si===7?(1-smoothstepSand(t,CINE_LEN-2.5,CINE_LEN-.5)):1)+cine.shake*.03;
  camera.rotation.x+=Math.sin(t*7.3)*hh+Math.sin(t*12.1)*hh*.5;camera.rotation.y+=Math.sin(t*5.9+1)*hh;
- let cap=null,sub=null;for(const x of CINE_CAPS)if(t>=x[0]&&t<x[1])cap=x;for(const x of CINE_SUBS)if(t>=x[0]&&t<x[1])sub=x;
+ let cap=null;for(const x of CINE_CAPS)if(t>=x[0]&&t<x[1])cap=x;
  if(cap){if($('cineCap1').textContent!==cap[2]){$('cineCap1').textContent=cap[2];$('cineCap2').textContent=cap[3]}$('cineCap').style.opacity='1'}else $('cineCap').style.opacity='0';
- if(sub){if($('cineSub').textContent!==sub[2])$('cineSub').textContent=sub[2];$('cineSub').style.opacity='1'}else $('cineSub').style.opacity='0'}
-$('cineSkip').addEventListener('click',e=>{e.stopPropagation();endCinematic()});
-addEventListener('keydown',e=>{if(phase==='cinematic'&&['Space','Enter','Escape','NumpadEnter'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();endCinematic()}},true);
+ sequence.advance(t,CINE_LEN);
+}
+function skipOpening(){
+ if(!mobile)renderer.domElement.requestPointerLock?.()?.catch(()=>{});
+ endCinematic();
+}
+$('cineSkip').addEventListener('click',e=>{e.stopPropagation();skipOpening()});
+addEventListener('keydown',e=>{if(phase==='cinematic'&&['Space','Enter','Escape','NumpadEnter'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();skipOpening()}},true);
 // =====================================================================================================
 // V4.5 SOLDIER REALISM. Six self-contained sections, each with its own config and its own switch:
 //   SOLDIER_VARIETY ?variety=0   REACTIONS ?reactions=0   TERRAIN_GAIT ?gait=0
@@ -3224,11 +3310,7 @@ $('start').addEventListener('click',startGame);$('pause').addEventListener('clic
  requestAnimationFrame(tick);
  Object.assign(window.__omaha||(window.__omaha={}),{controls:on=>setHelp(on!==false)});
 })();
-landingStatus.hidden = true;
-if (webglAvailable) {
- $('start').disabled = false;
- $('instantDrop').disabled = false;
-}
+if (!webglAvailable) landingStatus.hidden = true;
 }
 bootLanding().catch(error => {
  console.warn('Landing unavailable', error);

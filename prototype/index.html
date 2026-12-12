@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#101d20" />
+    <title>Omaha — High Water</title>
+    <link rel="stylesheet" href="./game.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body class="cover">
+    <svg class="sprites" viewBox="0 0 32 32" aria-hidden="true">
+      <symbol id="wave" viewBox="0 0 36 36">
+        <path
+          d="M3 5H33V20Q33 28 18 33Q3 28 3 20Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+        />
+        <path
+          d="M18 7L19.7 11L24 11.2L20.6 14L21.7 18.2L18 15.9L14.3 18.2L15.4 14L12 11.2L16.3 11Z"
+          fill="currentColor"
+        />
+        <path
+          d="M7 21Q10 18 14 21T22 21T29 21M9 25Q11 23 14 25T22 25T27 25"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M3 12H21M14 5L21 12L14 19" stroke="currentColor" fill="none" stroke-width="2" />
+      </symbol>
+      <symbol id="people" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="9" cy="8" r="3.3" />
+          <path d="M2 20v-2a7 5 0 0 1 14 0v2M15 5a3 3 0 0 1 0 6M17 14q5 0 5 6" />
+        </g>
+      </symbol>
+      <symbol id="speaker" viewBox="0 0 24 24">
+        <path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor" />
+        <path
+          stroke="currentColor"
+          stroke-width="1.7"
+          d="M15 8Q19 12 15 16M18 5Q25 12 18 19"
+          fill="none"
+        />
+      </symbol>
+      <symbol id="tide" viewBox="0 0 24 24">
+        <path
+          d="M1 8Q4 5 7 8T13 8T19 8T25 8M1 13Q4 10 7 13T13 13T19 13T25 13M1 18Q4 15 7 18T13 18T19 18T25 18"
+          stroke="currentColor"
+          fill="none"
+          stroke-width="1.6"
+        />
+      </symbol>
+    </svg>
+    <div id="view" aria-hidden="true"></div>
+    <div class="film" aria-hidden="true"></div>
+    <header>
+      <div class="brand">
+        <svg><use href="#wave" /></svg>Omaha
+      </div>
+      <div class="tools">
+        <button id="sound" aria-label="Toggle sound" aria-pressed="false">
+          <svg><use href="#speaker" /></svg>
+        </button>
+        <button id="roster">
+          <svg><use href="#people" /></svg> Squad <span id="headcount">8</span>
+        </button>
+        <button id="menu" aria-label="Menu"><span></span><span></span></button>
+      </div>
+    </header>
+    <main id="title">
+      <div class="overline">Normandy, France &nbsp; / &nbsp; 6 June 1944</div>
+      <h1>High Water</h1>
+      <p>
+        Seven men came ashore with you. Beyond the seawall, six wounded men wait in a washhouse. The tide
+        is coming in.
+      </p>
+      <div class="launch">
+        <button class="primary" id="begin">
+          <span>Begin mission</span><svg><use href="#arrow" /></svg>
+        </button>
+        <button id="guide">How to play</button>
+      </div>
+      <div id="resume"></div>
+    </main>
+    <div id="caption">Omaha Beach <i></i> Squad prototype</div>
+    <section id="play" aria-label="Mission" hidden>
+      <div id="readout">
+        <div id="objective" role="status">
+          <div id="place"></div>
+          <h2 id="goal"></h2>
+        </div>
+        <div id="stats">
+          <div id="time">
+            <svg><use href="#tide" /></svg><span id="minutes"></span><small>to tide</small>
+          </div>
+          <div id="counts"></div>
+        </div>
+      </div>
+      <nav id="markers" aria-label="Walk to a location"></nav>
+      <div class="you"><b></b>You</div>
+      <div id="subtitles" aria-live="polite"></div>
+      <div id="ground">
+        <span class="hint"><kbd>WASD</kbd> or click to move</span>
+        <button id="interact">
+          <kbd>E</kbd><span></span><svg><use href="#arrow" /></svg>
+        </button>
+        <span class="hint"><kbd>Q</kbd> Squad &nbsp; <kbd>Esc</kbd> Menu</span>
+      </div>
+    </section>
+    <div id="notice" role="status"></div>
+    <dialog id="panel" aria-labelledby="heading"><div id="inside"></div></dialog>
+    <noscript>Enable JavaScript to play High Water.</noscript>
+    <script type="module" src="./game.mjs"></script>
+  </body>
+</html>
