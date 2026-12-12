@@ -35,6 +35,18 @@ try {
     }
     await checkout(page, subject);
   }
+  // Network quiet can happen before a dynamic import, or never happen on a
+  // busy runner. Wait for the selected chapter's actual playable state.
+  async function viewReady(t, mode) {
+    const ready = t.sketch
+      ? t.page.locator('#plateNo').filter({ hasText: '3D unavailable' })
+      : t.page.locator(`#green[data-mode="${mode}"][data-squad="rigged"][data-position] canvas`);
+    await ready.waitFor({ state: 'visible', timeout: 60000 });
+  }
+  async function resumeChapter(t, mode) {
+    await t.page.reload({ waitUntil: 'commit', timeout: 30000 });
+    await viewReady(t, mode);
+  }
   async function context(name, mobile = false, extra = {}) {
     const ctx = await browser.newContext({ ...((process.env.RECORD_VILLAGE || process.env.RECORD_ROAD || process.env.RECORD_ROLL) && !mobile && !extra.noVideo ? {recordVideo:{dir:output,size:{width:960,height:600}}}:{}), viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
     const page = await ctx.newPage();
@@ -51,8 +63,10 @@ try {
     if (extra.onRequest) page.on('request', extra.onRequest);
     page.setDefaultTimeout(15000);
     page.on('pageerror', error => { throw error; });
-    await page.goto(campaignURL.href, { waitUntil: 'networkidle' });
-    return { ctx, page, mobile, name };
+    await page.goto(campaignURL.href, { waitUntil: 'commit', timeout: 30000 });
+    const t = { ctx, page, mobile, name, sketch: Boolean(extra.disableWebGL) };
+    await viewReady(t, 'rally');
+    return t;
   }
   async function action(t, label) {
     const button = t.page.getByRole('button', { name: label, ...(typeof label === 'string' ? { exact: true } : {}) }).last();
@@ -76,7 +90,7 @@ try {
       }),
     );
   });
-  await t.page.reload({ waitUntil: 'networkidle' });
+  await resumeChapter(t, 'rally');
   await place(t, 'The white pennant');
   await snap(t, 'desktop-prologue.png');
   assert.equal(await t.page.locator('#actions button').count(), 2, 'prologue offers help and skip choices');
@@ -135,13 +149,13 @@ try {
   await t.page.locator('#closeDrawer').click();
   await drawer.waitFor({ state: 'hidden' });
 
-  const walked=await field.getAttribute('data-position');await t.page.reload();await field.waitFor();assert.equal(await field.getAttribute('data-position'),walked,'free-walk position resumes');
+  const walked=await field.getAttribute('data-position');await resumeChapter(t, 'village');assert.equal(await field.getAttribute('data-position'),walked,'free-walk position resumes');
   await t.page.keyboard.press('KeyE');await place(t,'Alder Hollow · Village green');
   await action(t, 'Visit the church'); await place(t, 'Alder Hollow · Hill lane');
   // A later failed landing must not overwrite the completed crossing in this checkpoint.
   await t.page.evaluate(() => localStorage.setItem('omaha.beachRun.v1',
     JSON.stringify({ survived: false, helped: 0, timeSec: 12 })));
-  await t.page.reload({ waitUntil: 'networkidle' }); await place(t, 'Alder Hollow · Hill lane');
+  await resumeChapter(t, 'village'); await place(t, 'Alder Hollow · Hill lane');
   const churchText = await t.page.locator('#body').innerText();
   assert.match(churchText, /Bell waits beside the church gate/);
   assert.match(churchText, /M1 Garand/, 'Chapter 1 companion dialogue reflects beach weapon');
@@ -179,7 +193,7 @@ try {
   }
   await t.page.waitForFunction(() => JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).roadPosition?.z < 6.5);
   const roadWalked = await roadField.getAttribute('data-position');
-  await t.page.reload({ waitUntil: 'networkidle' });
+  await resumeChapter(t, 'road');
   await roadField.waitFor({ timeout: 60000 });
   assert.equal(await roadField.getAttribute('data-position'), roadWalked, 'Chapter 2 free-walk position resumes');
   await action(t, /Take the longer road together/); await place(t, 'The inland switchback');
@@ -213,7 +227,7 @@ try {
   }
   await t.page.waitForFunction(() => JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).rollPosition?.z < 5.2);
   const rollWalked = await rollField.getAttribute('data-position');
-  await t.page.reload({ waitUntil: 'networkidle' });
+  await resumeChapter(t, 'roll');
   await rollField.waitFor({ timeout: 60000 });
   assert.equal(await rollField.getAttribute('data-position'), rollWalked, 'Chapter 3 free-walk position resumes');
   await action(t, 'Follow the orchard path and call Lane’s name'); await place(t, 'The orchard path');
@@ -246,7 +260,7 @@ try {
   }
   await t.page.waitForFunction(() => JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).dawnPosition?.z < 2.8);
   const dawnWalked = await dawnField.getAttribute('data-position');
-  await t.page.reload({ waitUntil: 'networkidle' });
+  await resumeChapter(t, 'dawn');
   await dawnField.waitFor({ timeout: 60000 });
   assert.equal(await dawnField.getAttribute('data-position'), dawnWalked, 'Chapter 4 free-walk position resumes');
 
@@ -361,7 +375,7 @@ try {
   await t.page.waitForFunction(() => JSON.parse(localStorage.getItem('omaha.fieldbook.v1')).rollPosition?.z < 5.4);
   const mobileRollWalked = await mobileRoll.getAttribute('data-position');
   await t.page.screenshot({ path: join(output, 'touch-roll-walk.png'), timeout: 60000 });
-  await t.page.reload({ waitUntil: 'networkidle' }); await place(t, 'The schoolhouse');
+  await resumeChapter(t, 'roll'); await place(t, 'The schoolhouse');
   await mobileRoll.waitFor({ timeout: 60000 });
   assert.equal(await mobileRoll.getAttribute('data-position'), mobileRollWalked, 'Chapter 3 touch free-walk position resumes');
   await snap(t, 'mobile-reloaded-rollcall.png');
@@ -375,6 +389,7 @@ try {
   await t.page.touchscreen.tap(point.x+point.width/2,point.y+point.height/2);
   await t.page.waitForURL(url => url.pathname.endsWith('/campaign/'), { waitUntil: 'commit' });
   await place(t, 'The schoolhouse');
+  await viewReady(t, 'roll');
   await snap(t, 'mobile-landing-resume.png');
   await t.ctx.close();
 
@@ -383,7 +398,7 @@ try {
   await t.page.evaluate(() => {
     localStorage.setItem('omaha.fieldbook.v1', JSON.stringify({ chapter: 3, node: 'start', helped: true, companion: 'Bell', route: 'together' }));
   });
-  await t.page.reload({ waitUntil: 'networkidle' });
+  await resumeChapter(t, 'roll');
   await place(t, 'The schoolhouse');
   await t.page.locator('#green').waitFor({ state: 'hidden' });
   assert.match(await t.page.locator('#plateNo').innerText(), /3D unavailable/);
@@ -399,7 +414,7 @@ try {
   await t.page.evaluate(() => {
     localStorage.setItem('omaha.fieldbook.v1', JSON.stringify({ chapter: 4, node: 'start', helped: true, companion: 'Ellis', route: 'split', rollEntry: 'orchard' }));
   });
-  await t.page.reload({ waitUntil: 'networkidle' });
+  await resumeChapter(t, 'dawn');
   await place(t, 'The dawn crossroads');
   await t.page.locator('#green').waitFor({ state: 'hidden' });
   assert.match(await t.page.locator('#plateNo').innerText(), /3D unavailable/);

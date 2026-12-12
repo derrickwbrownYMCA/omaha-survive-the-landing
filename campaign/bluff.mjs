@@ -88,14 +88,14 @@ export function exploreBluff(host, callbacks) {
     markerInset: 66,
     setup({ scene }) {
       const animate = buildBluff(scene);
-      const hero = figure(scene, 0, 0, 0x787655),
-        porter = figure(scene, -3.32, 6.35, 0x776856);
+      const hero = figure(scene, 0, 0),
+        porter = figure(scene, -3.32, 6.35);
       const circle = [
         [1.72, -2.12],
         [-0.34, -3.55],
         [1.07, -3.64],
-      ].map(([x, z]) => figure(scene, x, z, 0x777854));
-      const webb = figure(scene, -1.42, 12.7, 0x716656);
+      ].map(([x, z]) => figure(scene, x, z));
+      const webb = figure(scene, -1.42, 12.7);
       const { bundle, rug } = blanket(scene);
       const note = host.querySelector('.field-note');
       const title = host.querySelector('.land-caption b');

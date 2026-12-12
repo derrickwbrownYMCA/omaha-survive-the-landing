@@ -7,7 +7,8 @@ After `npm ci --prefix tests`, run the following commands from the repo root. Th
 - `node tests/landing-browser.mjs` checks a delayed or missing squad model, a retry after an invalid download, the simplified quick start, unavailable graphics, blocked storage, keyboard focus and touch targets.
 - `node tests/opening-browser.mjs` checks both reply windows, beach entry, a staged victory, Level 0 movement and resume, the tower encounter, and the Chapter 1 handoff. Set `OUTPUT` to save desktop and portrait screenshots. Set `REVIEW_COPY` to a standalone HTML build to block all external requests and run the same checks against that file.
 - `node tests/campaign-handoff.mjs` stages an assist and the final encounter, then follows Continue Inland and verifies the checkpoint.
-- `node tests/campaign-browser.mjs` exercises all four chapters, including a delayed chapter transition, the Field Book and checkpoint recovery.
+- `node tests/squad-loading-browser.mjs` delays and fails the model request at the tower, verifies a retry with the same checkpoint, then changes scenes during a delayed download.
+- `node tests/campaign-browser.mjs` exercises Level 0 and all four chapters, including a delayed chapter transition, the Field Book and checkpoint recovery. After navigation it waits for the selected chapter’s animated squad and position, or the field sketch in the WebGL-disabled test.
 
 ## Graphics and route checks
 

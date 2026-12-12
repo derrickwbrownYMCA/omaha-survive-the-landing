@@ -109,11 +109,11 @@ export function exploreRoll(host, callbacks) {
 
       // Five squad figures: player, Ellis, Bell, Lane, and the blanket-roll soldier.
       const [hero, ellis, bell, lane, straggler] = [
-        figure(scene, 0, 7.6, 0x938976),
-        figure(scene, -2.6, -2.5, 0x878574),
-        figure(scene, 2.4, -2.5, 0x777961),
-        figure(scene, -16.2, -7.2, 0x80796a),
-        figure(scene, 3.0, -0.7, 0x736f5c),
+        figure(scene, 0, 7.6),
+        figure(scene, -2.6, -2.5),
+        figure(scene, 2.4, -2.5),
+        figure(scene, -16.2, -7.2),
+        figure(scene, 3.0, -0.7),
       ];
       hero.group.rotation.y = Math.PI;
 

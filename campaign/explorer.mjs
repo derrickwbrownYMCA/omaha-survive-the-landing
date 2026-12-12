@@ -170,13 +170,8 @@ export function createExplorer(host, config) {
     joyX = 0,
     joyY = 0;
 
-  dressSquad(actors, () => active)
-    .then(() => {
-      if (active) host.dataset.squad = 'rigged';
-    })
-    .catch(() => {
-      if (active) host.dataset.squad = 'field-figures';
-    });
+  dressSquad(actors, config.squad);
+  host.dataset.squad = 'rigged';
 
   function commit() {
     if (dirty) {

@@ -110,9 +110,9 @@ export function exploreRoad(host, callbacks) {
         mapY = groundY(mapX, mapZ);
       const mapProp = buildMapCaseProp(scene, mapX, mapY, mapZ);
       const [hero, ellis, bell] = [
-        figure(scene, 0, 10.2, 0x938976),
-        figure(scene, -1.0, 9.6, 0x878574),
-        figure(scene, 1.0, 9.6, 0x777961),
+        figure(scene, 0, 10.2),
+        figure(scene, -1.0, 9.6),
+        figure(scene, 1.0, 9.6),
       ];
       hero.group.rotation.y = Math.PI;
 

@@ -19,6 +19,8 @@ The two knocks are audible with sound enabled and have a visual cue for muted pl
 
 The intro waits for the animated squad. If the model download fails, select **Retry intro** to try again. You can still jump into the surf with simplified figures or use the inland field book. The standalone review file includes the squad model and decodes it locally.
 
+At the bluff and inland, you can use the illustrated map while the squad loads. If the download fails, **Retry 3D** restores the current scene without restarting the chapter. Any choices made on the map carry over.
+
 ## After the wall: the inland field book
 
 Finishing the bluff brings you to the white pennant on the water tower. The landing menu also has **Start at the bluff** for players who want the non-combat inland chapters without playing the 3D opening. Follow the marked landmarks or the matching action buttons; mouse, touch, and Tab/Enter all work. Each action saves a local checkpoint in this browser. Use **Open inland checkpoint** from the landing menu to return.

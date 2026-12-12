@@ -1,5 +1,30 @@
 @import './bluff.css';
 
+#squadStatus:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  background: #242f2a;
+  border-left: 3px solid #e6bb7d;
+  color: #f5eedc;
+  font: 400 16px/1.35 Copy, sans-serif;
+}
+#retrySquad {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  background: #ffcf87;
+  color: #19231d;
+  font: 600 18px/1 Landing, sans-serif;
+}
+#retrySquad[hidden] {
+  display: none;
+}
+
 body.in-village main {
   max-width: 86rem;
   padding-inline: clamp(0px, 2vw, 28px);
