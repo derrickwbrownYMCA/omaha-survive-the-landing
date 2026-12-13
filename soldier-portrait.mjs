@@ -8,6 +8,14 @@ const profiles = [
   [0.97, 1.04, 0.93, 0.86, 0.28, 0x312a26],
   [1.04, 0.965, 1.08, 1.4, 0.65, 0x4c3d34],
   [0.94, 1.01, 1.02, 0.42, 0.17, 0x644032],
+  [1.025, 0.94, 1.14, 1.2, 0.44, 0x584333], // Pike
+  [0.9, 1.065, 0.9, 0.54, 0.09, 0x382f28], // Fenn
+  [1.04, 1.06, 0.97, 0.78, 0.3, 0x3e2d23], // Ellis
+  [0.93, 0.985, 1.12, 1.26, 0.21, 0x553722], // Bell
+  [1.09, 0.98, 1.03, 0.4, 0.32, 0x2f2420], // Lane
+  [0.98, 1.01, 0.93, 1.1, 0.19, 0x7b5737], // Webb
+  [1.02, 0.96, 1.01, 0.8, 0.37, 0x4c3726], // other bearer
+  [0.95, 1.055, 1, 0.94, 0.44, 0x43342c], // replacement
 ];
 
 // A transverse section runs from one temple across the face to the other.
@@ -44,7 +52,7 @@ function sculpt(T, id) {
   const positions = [],
     colors = [],
     indices = [];
-  const skin = new T.Color(0xc49273),
+  const skin = new T.Color([0xc49273, 0xb88360, 0xce9c78, 0x995f43, 0xb8815b, 0xd5a27f, 0xa97758, 0xc69778][id] ?? 0xc49273),
     shade = new T.Color(0x625047);
   const vertex = (x, y, z, c, light = 1) => {
     positions.push(x / 1000, y / 1000, z / 1000);

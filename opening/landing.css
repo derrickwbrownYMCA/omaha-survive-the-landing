@@ -1,4 +1,5 @@
 @import './fonts.css';
+@import './squad.css';
 #overlay {
   --paper: #fff8e5;
   --gold: #ffca7d;
@@ -175,11 +176,30 @@
 #overlay[data-screen='title'] .hero-actions button:disabled[aria-describedby='webglBanner'] {
   cursor: not-allowed;
 }
-#overlay #setup {
+#overlay:not([data-screen='title']) #meetSquad { display: none; }
+#overlay[data-screen='title'] .title-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
   width: 100%;
   order: 4;
   margin-top: 2vh;
 }
+#overlay #setup[open] { width: 100%; }
+#overlay #setup[open] + #meetSquad { display: none; }
+#overlay #meetSquad {
+  color: var(--gold);
+  background: none;
+  padding: 0;
+  border: none;
+  min-height: 40px;
+  cursor: pointer;
+  font: 500 12px/1.2 Field, monospace;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+#overlay #meetSquad:hover { color: white; }
 #setup > summary {
   color: #f5f0e1;
   cursor: pointer;
@@ -445,7 +465,7 @@ body.cine #ctrlBtn {
     margin-top: 4px !important;
     font-size: 11px;
   }
-  #overlay #setup {
+  #overlay[data-screen='title'] .title-tools {
     margin-top: 0;
   }
   #cineSub {

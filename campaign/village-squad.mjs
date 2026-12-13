@@ -4,6 +4,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tailorUniform, fitPortrait } from '../field-uniform.mjs';
 import { createStride } from './stride.mjs';
+import { cast } from '../squad-cast.mjs';
 
 let cachedPrototype = null;
 
@@ -101,8 +102,6 @@ export function loadSquadPrototype(retry = false) {
   return cachedPrototype;
 }
 
-const actorScales = [1, 0.98, 1.04, 0.96, 1.01];
-
 function createWaveCloth() {
   const cloth = new T.Mesh(
     new T.BoxGeometry(0.06, 0.34, 0.24),
@@ -152,9 +151,14 @@ export function figure(scene, x, z) {
 export function dressSquad(actors, { root, idle, walk, jog }) {
   for (const [i, a] of actors.entries()) {
     const model = clone(root);
-    fitPortrait(T, model.getObjectByName('FieldUniform'), i);
+    const id = a.squadId ?? a.id;
+    const identity = cast[id];
+    if (!identity) throw new Error('Unknown actor in the field book: ' + id);
+    fitPortrait(T, model.getObjectByName('FieldUniform'), identity.face);
+    a.group.userData.squadId = id;
+    a.group.userData.portrait = identity.face;
     a.group.add(model);
-    model.scale.setScalar(actorScales[i] ?? 1);
+    model.scale.setScalar(identity.scale);
     model.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = true;

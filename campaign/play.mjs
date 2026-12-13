@@ -1,3 +1,4 @@
+import { installSquadBook } from '../squad-book.mjs';
 import rally from './rally.mjs';
 import village from './ch1.mjs';
 import road from './ch2.mjs';
@@ -149,6 +150,8 @@ if (soundToggle) {
 // Field Book Index drawer controls.
 const indexToggle = el('indexToggle');
 const drawer = el('fieldbookDrawer');
+const meetSquad = el('meetSquad');
+installSquadBook(meetSquad, () => s);
 const closeDrawer = el('closeDrawer');
 
 function renderIndex() {
@@ -221,9 +224,8 @@ if (drawer) {
 window.addEventListener('keydown', (e) => {
   if (!drawer || drawer.hidden) return;
   if (e.key === 'Tab') {
-    // Close is the only control in the archive.
     e.preventDefault();
-    closeDrawer.focus();
+    (document.activeElement === closeDrawer ? meetSquad : closeDrawer).focus();
   } else if (e.key === 'Escape') {
     e.preventDefault();
     setDrawerOpen(false);
@@ -427,6 +429,7 @@ async function showGreen(page, version, retry = false) {
     audio.setScene(cfg.name);
     world = mod[cfg.fn](host, {
       squad,
+      crossing: s.beachRun,
       choose: select,
       checkpoint: (pos) => {
         s = { ...s, [cfg.posKey]: pos };

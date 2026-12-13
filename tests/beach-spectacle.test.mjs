@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { rollAtShore, seats } from '../squad-cast.mjs';
 import { parseBeachRun, formatBeachRunSummary, formatBeachRunDialogue } from '../campaign/beach-continuity.mjs';
 
 const indexHtml = fs.readFileSync(path.resolve(import.meta.dirname, '..', 'index.html'), 'utf8');
@@ -119,6 +120,8 @@ test('Frontline Dispatch Postcard (1200x630 PNG) is wired for both Survived and 
 test('Beach-to-bluff continuity export saves omaha.beachRun.v1 with exact required fields', () => {
   const store = new Map();
   const ctx = vm.createContext({
+    rollAtShore, deathCount: 0,
+    soldiers: seats.map(squadId => ({ squadId, alive: true })),
     time: 145.6,
     runStartedAt: 10.2,
     helped: 3,

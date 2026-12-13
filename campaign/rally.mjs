@@ -21,6 +21,7 @@ const shore =
   '</g><path d="M0 300Q148 212 322 228T800 192V360H0" fill="#67735b"/>';
 export default function rally(s) {
   const answered = s.beachRun?.returnedKnock === true;
+  const porter = s.beachRun?.missing?.includes('reed') ? 'A man' : 'Cal Reed';
   const helped = s.beachRun?.soldiersHelped || 0;
   const picture = sky + bluff + tower + men;
   const atTower = { title: 'Above the wall', art: picture };
@@ -34,7 +35,7 @@ export default function rally(s) {
         (answered
           ? 'The cloth Ames pointed out on the boat is a torn shirt. Every few seconds its sleeve taps the tank.'
           : 'A strip of white shirt flies from the rust-red tank. The roar from the beach has faded to a low hum.') +
-        ' A man beside the path is trying to shoulder his blanket roll with one good hand. Three others wait at the tower.',
+        ' ' + porter + ' is trying to shoulder his blanket roll with one good hand. The roll call has already started.',
       actions: [
         { label: 'Carry his blanket to the pennant', to: 'tower', set: { helped: true } },
         { label: 'Walk straight to the rally', to: 'tower', set: { helped: false } },
@@ -76,7 +77,7 @@ export default function rally(s) {
       : 'Take the roll inland and find the missing three.',
     body:
       (s.helped
-        ? 'The soldier spreads his blanket under the damp paper. The pencil finally takes. '
+        ? (porter === 'Cal Reed' ? 'Reed' : 'The soldier') + ' spreads his blanket under the damp paper. The pencil finally takes. '
         : 'Someone smooths the morning roll against a tank leg. ') +
       (s.foundWebb ? 'Webb puts his name on the back. “Just so the next man knows I made it.” ' : '') +
       'Three names go unanswered: Ellis, Bell, Lane. A muddy handprint on a village sign points inland.' +

@@ -41,7 +41,7 @@ test('fitting faces shares geometry by profile and leaves joints and boots untou
   const { root } = await buildCast();
   const template = root.getObjectByName('GI').geometry;
   const original = template.attributes.position.array.slice();
-  const fitted = [1, 2, 3, 4, 5, 7].map((id) => {
+  const fitted = [1, 2, 3, 4, 5, 6, 7, 1].map((id) => {
     const mesh = clone(root).getObjectByName('GI');
     fitPortrait(THREE, mesh, id);
     const g = mesh.geometry;

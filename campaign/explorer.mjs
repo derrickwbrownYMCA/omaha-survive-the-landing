@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { dressSquad } from './village-squad.mjs';
+import { dressSquad, figure } from './village-squad.mjs';
+import { inlandIdentity, people } from '../squad-cast.mjs';
 
 export function lerpAngle(a, b, t) {
   const diff = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
@@ -170,7 +171,20 @@ export function createExplorer(host, config) {
     joyX = 0,
     joyY = 0;
 
+  for (const actor of actors) actor.squadId = inlandIdentity(actor.squadId, config.crossing);
+  // Returning pairs wait on the verge. Leave a space when a man never checked in.
+  const companions = [];
+  for (const [id, x, z, facing] of config.companions ?? []) {
+    if (!inlandIdentity(id, config.crossing)) continue;
+    const actor = figure(scene, x, z);
+    actor.squadId = id;
+    actor.group.position.y = groundY(x, z);
+    actor.group.rotation.y = facing;
+    companions.push(actor);
+    actors.push(actor);
+  }
   dressSquad(actors, config.squad);
+  host.dataset.cast = actors.map(a => a.squadId).join(' ');
   host.dataset.squad = 'rigged';
 
   function commit() {
@@ -189,7 +203,9 @@ export function createExplorer(host, config) {
     }
   }
 
+  let speaker = null, originalNote = '';
   function setNote(text) {
+    speaker = null;
     noteEl.textContent = text || '';
     noteEl.hidden = !text;
   }
@@ -589,6 +605,24 @@ export function createExplorer(host, config) {
     }
     const effectiveJog = jogging && speed > moveSpeed * 1.15;
     hero.animate(dt, speed, { jogging: effectiveJog });
+    let closest = null, near = 1.9;
+    for (const a of companions) {
+      const { x, z } = a.group.position;
+      const distance = Math.hypot(p.x - x, p.z - z);
+      const angle = Math.atan2(p.x - x, p.z - z) - a.group.rotation.y;
+      const look = distance < 5 && Math.cos(angle) > 0 ? Math.sin(angle) * 0.62 : 0;
+      a.animate(dt, 0, { look });
+      if (distance < near) {
+        closest = a.squadId;
+        near = distance;
+      }
+    }
+    if (closest !== speaker) {
+      if (!speaker) originalNote = noteEl.textContent;
+      const man = people[closest];
+      setNote(man ? man.name + '  ·  ' + man.voice : originalNote);
+      speaker = closest;
+    }
     audio?.tick(dt, { speed, jogging: effectiveJog });
     host.dataset.gait =
       speed <= 0.15 ? 'idle' : effectiveJog ? 'jog' : 'walk';
@@ -715,6 +749,7 @@ export function createExplorer(host, config) {
         }
       }
     });
+    delete host.dataset.cast;
     for (const g of geos) g.dispose();
     for (const m of materials) {
       m.map?.dispose();

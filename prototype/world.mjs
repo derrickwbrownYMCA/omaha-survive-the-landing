@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { dressSquad, figure } from '../campaign/village-squad.mjs';
+import { dressSquad, figure, loadSquadPrototype } from '../campaign/village-squad.mjs';
 import { roster } from './squad.mjs';
 import { scenery } from './scenery.mjs';
 import { atmosphere } from './atmosphere.mjs';
@@ -90,8 +90,10 @@ export function world(view, pos, reduced, onLost) {
     scene.add(a.shadow);
     return a;
   });
-  dressSquad(actors, () => active)
-    .then(() => {
+  loadSquadPrototype()
+    .then((rig) => {
+      if (!active) return;
+      dressSquad(actors, rig);
       for (const a of actors)
         a.group.traverse((m) => {
           if (m.isMesh) {
@@ -189,7 +191,7 @@ export function world(view, pos, reduced, onLost) {
       a.group.rotation.y +=
         Math.atan2(Math.sin(diff), Math.cos(diff)) * (snap ? 1 : 1 - Math.exp(-10 * dt));
       a.group.rotation.x = !m.morale ? 0.13 : 0;
-      a.animate(reduced && !speed ? 0 : dt, speed);
+      a.animate?.(reduced && !speed ? 0 : dt, speed);
       a.shadow.position.set(v.x + 0.21, 0.033, v.z + 0.29);
       a.shadow.rotation.z = 0.5;
     }

@@ -25,15 +25,15 @@ export function railCaption(time, answeredAt) {
     return [
       'Cal Reed',
       answeredAt != null
-        ? 'Five flights. I still owe you for the last one.'
-        : 'Two knocks. Means I’ve got my end.',
+        ? 'Five flights. You never let go.'
+        : 'Two knocks, Will. I’ve got my end.',
     ];
   if (time >= 12.65 && time < 16.4) return ['Kit Ames', 'There. White cloth on the water tower.'];
   if (time >= 17.2 && time < 20.9) return ['Len Rusk', 'If we lose each other, that’s where we meet.'];
   if (time >= 27 && time < 31.85)
     return answeredAt != null
       ? ['Will Lyle', 'Two knocks when you get up there. We’ll be listening.']
-      : ['Will Lyle', 'You got your end?'];
+      : ['Will Lyle', 'Len? I can’t hear your end.'];
   return null;
 }
 

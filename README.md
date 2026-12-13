@@ -17,7 +17,9 @@ From this branch, run `python3 -m http.server 4173 --bind 127.0.0.1` and open [T
 
 The two knocks are audible with sound enabled and have a visual cue for muted play. The new title illustration was generated for Omaha. The animated boat scene keeps the original skeleton and all eight camera shots.
 
-Watch Lyle turn to Reed after the knocks. Their shoulders move with the boat and they meet each other’s eyes before nodding. At the bluff, the blanket carrier supports the roll with one arm and relaxes his posture if you help him. Try switching between walking and jogging on the path.
+Choose **Meet the squad** to learn the eight faces. In the first shot, watch Reed and Lyle when you answer the knocks, then try staying quiet. The hull creaks, water washes past, and the men breathe between lines. Dialogue is captioned. The eight camera shots keep their original timing.
+
+At the bluff, the blanket carrier supports the roll with one arm and relaxes his posture if you help him. Walk up to the others at the tower to hear from them. Open **Field Book → Squad roll** for notes on the crossing and your choices. The roster follows the checkpoint. A missing man is marked unaccounted for, and the surviving pairs reappear along the inland route. Webb, Ellis, Bell and Lane are separate from the eight. Older saves with no roll still work.
 
 The intro waits for the animated squad. If the model download fails, select **Retry intro** to try again. You can still jump into the surf with simplified figures or use the inland field book. The standalone review file includes the squad model and decodes it locally.
 

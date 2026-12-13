@@ -143,6 +143,12 @@ try {
   await t.page.keyboard.up('KeyW');
   assert.equal(await field.getAttribute('data-position'), beforeDrawer, 'index blocks walking');
   assert.equal(await field.getAttribute('data-photo-captured'), null, 'index blocks camera shortcut');
+  assert.equal(await t.page.evaluate(() => document.activeElement.id), 'meetSquad');
+  await t.page.keyboard.press('Enter');
+  await t.page.locator('#squadBook').waitFor();
+  await t.page.keyboard.press('Escape');
+  assert.ok(await drawer.isVisible());
+  await t.page.keyboard.press('Tab');
   assert.equal(await t.page.evaluate(() => document.activeElement.id), 'closeDrawer');
   assert.match(await t.page.locator('#fbDispatchHeading').innerText(), /1 \/ 3/);
   await t.page.screenshot({ path: join(output, 'desktop-fieldbook-index.png'), timeout: 60000 });

@@ -2,6 +2,8 @@
 // Handles missing, partial, or malformed storage gracefully so direct visitors
 // to `/campaign/` always have a seamless experience.
 
+import { missingFromCrossing } from '../squad-cast.mjs';
+
 export const BEACH_RUN_KEY = 'omaha.beachRun.v1';
 
 const WEAPON_LABELS = {
@@ -73,6 +75,7 @@ export function parseBeachRun(raw) {
     return null;
   }
 
+  const missing = outcome === 'cleared' ? missingFromCrossing(obj.missing) : [];
   return {
     weapon: weaponRaw ? weaponRaw.toLowerCase() : null,
     weaponLabel,
@@ -81,7 +84,9 @@ export function parseBeachRun(raw) {
     soldiersHelped,
     tookHeavyFire,
     completedAt,
-    ...(obj.returnedKnock === true && outcome === 'cleared' ? { returnedKnock: true } : {}),
+    ...(missing.length ? { missing } : {}),
+    ...(obj.returnedKnock === true && outcome === 'cleared' && !missing.includes('rusk')
+      ? { returnedKnock: true } : {}),
   };
 }
 

@@ -2,6 +2,16 @@ import * as T from 'three';
 import { createExplorer } from './explorer.mjs';
 import { figure } from './village-squad.mjs';
 import { buildBluff, tankX, tankZ } from './bluff-art.mjs';
+import { inlandIdentity, people } from '../squad-cast.mjs';
+
+const greetings = {
+  ames: '“Breakfast tomorrow. What’ll it be?”',
+  fenn: '“One L in Bell or two? I want it right.”',
+  pike: '“See that little gate? That’s our road.”',
+  ives: '“Hang on to that pencil stub. I can split it for you.”',
+  soto: '“First time I’ve seen the sun up without a cart in front of me.”',
+  lyle: '“Give me a corner to hold.”',
+};
 
 function valid(x, z) {
   return (
@@ -89,17 +99,25 @@ export function exploreBluff(host, callbacks) {
       const animate = buildBluff(scene);
       const hero = figure(scene, 0, 0),
         porter = figure(scene, -3.32, 6.35);
+      hero.squadId = 'rusk';
+      porter.squadId = 'reed';
       const circle = [
-        [1.72, -2.12],
-        [-0.34, -3.55],
-        [1.07, -3.64],
-      ].map(([x, z]) => figure(scene, x, z));
+        ['lyle', 1.72, -2.12],
+        ['ames', -0.34, -3.55],
+        ['fenn', 1.07, -3.64],
+        ['pike', -1.48, -4.18],
+        ['soto', -3.35, -2.6],
+        ['ives', -4.45, -2],
+      ].filter(([id]) => inlandIdentity(id, callbacks.crossing))
+        .map(([id, x, z]) => Object.assign(figure(scene, x, z), { squadId: id }));
       const webb = figure(scene, -1.42, 12.7);
+      webb.squadId = 'webb';
       const { bundle, rug } = blanket(scene);
       porter.bundle = bundle;
       const note = host.querySelector('.field-note');
       const title = host.querySelector('.land-caption b');
       let state,
+        defaultNote,
         elapsed = 0,
         echoed = false;
       return {
@@ -129,8 +147,10 @@ export function exploreBluff(host, callbacks) {
               : waiting
                 ? 'heard'
                 : 'quiet';
-          porter.group.position.set(...(first || !s.helped ? [-3.32, 0, 6.35] : [-0.82, 0, -2.15]));
-          porter.group.rotation.y = first || !s.helped ? 0.25 : 1.32;
+          // Leave the line of sight down the bank clear as Webb comes up.
+          porter.group.position.set(...(first || !s.helped ? [-3.32, 0, 6.35]
+            : answer ? [-2.38, 0, -1.58] : [-0.82, 0, -2.15]));
+          porter.group.rotation.y = first || !s.helped ? 0.25 : answer ? 0.12 : 1.32;
           bundle.visible = first || !s.helped;
           rug.visible = !first && s.helped;
           for (const a of circle) a.group.lookAt(0.41, 0, -1.53);
@@ -144,7 +164,7 @@ export function exploreBluff(host, callbacks) {
             : 'You can see the whole crossing from here.';
           setNote(
             first
-              ? '“Could you take this end? My hand won’t close.”'
+              ? (porter.squadId === 'reed' ? 'Cal Reed  ·  ' : '') + '“Could you take this end? My hand won’t close.”'
               : answer
                 ? 'You tap the tank twice. Listen.'
                 : s.node === 'look'
@@ -156,13 +176,31 @@ export function exploreBluff(host, callbacks) {
                       : (s.helped ? 'The blanket makes a dry place to write. ' : '') +
                         'No answer from Ellis, Bell or Lane.',
           );
+          defaultNote = note.textContent;
         },
         onTick(dt, { clock }) {
           animate(clock);
           elapsed += dt;
-          for (const a of circle) a.animate(dt, 0);
           const origin = porter.group.position,
             player = hero.group.position;
+          let speaker = null, nearest = 2.15;
+          for (const a of circle) {
+            const { x, z } = a.group.position;
+            const distance = Math.hypot(player.x - x, player.z - z);
+            const angle = Math.atan2(player.x - x, player.z - z) - a.group.rotation.y;
+            a.animate(dt, 0, { look: distance < 4 && Math.cos(angle) > 0 ? Math.sin(angle) * 0.65 : 0 });
+            if (distance < nearest) {
+              speaker = a.squadId;
+              nearest = distance;
+            }
+          }
+          if (state.node === 'tower' && elapsed > 0.8) {
+            const line = speaker === 'lyle' && state.beachRun?.returnedKnock
+              ? (state.foundWebb ? '“That’s one more we can count.”' : '“There. Hear him? Two, just like ours.”')
+              : greetings[speaker];
+            const words = speaker ? people[speaker].name + '  ·  ' + line : defaultNote;
+            if (words !== note.textContent) note.textContent = words;
+          }
           const angle = Math.atan2(player.x - origin.x, player.z - origin.z) - porter.group.rotation.y;
           const look = Math.atan2(Math.sin(angle), Math.cos(angle));
           porter.animate(dt, 0, { look: Math.abs(look) < 1.5 ? look * 0.66 : 0 });

@@ -63,6 +63,7 @@ const site = (node) => sites[node.split('-after-')[0]] || [-1, 8, 'Green'];
 export function explore(host, callbacks) {
   return createExplorer(host, {
     ...callbacks,
+    companions: [['pike', 1.95, 6.45, -0.8], ['fenn', 2.85, 6.8, -1.5]],
     chapterLabel: 'Chapter I &nbsp; / &nbsp; The Missing Three',
     title: 'Alder Hollow',
     ariaLabel: 'Explore Alder Hollow in 3D',
@@ -101,6 +102,9 @@ export function explore(host, callbacks) {
         figure(scene, -6.6, -3.3),
         figure(scene, 6.6, -8.75),
       ];
+      hero.squadId = 'rusk';
+      ellis.squadId = 'ellis';
+      bell.squadId = 'bell';
       hero.group.rotation.y = Math.PI;
       let follower = null,
         trail = [];

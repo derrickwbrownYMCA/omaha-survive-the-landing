@@ -73,6 +73,7 @@ const site = (node) => sites[node] || sites.start;
 export function exploreRoad(host, callbacks) {
   return createExplorer(host, {
     ...callbacks,
+    companions: [['ives', 1.85, 8.2, -0.4], ['soto', 2.7, 8.5, -1.2]],
     chapterLabel: 'Chapter II &nbsp; / &nbsp; The Long Road',
     title: 'The Long Road',
     ariaLabel: 'Explore The Long Road in 3D',
@@ -114,6 +115,9 @@ export function exploreRoad(host, callbacks) {
         figure(scene, -1.0, 9.6),
         figure(scene, 1.0, 9.6),
       ];
+      hero.squadId = 'rusk';
+      ellis.squadId = 'ellis';
+      bell.squadId = 'bell';
       hero.group.rotation.y = Math.PI;
 
       let companionActor = ellis,

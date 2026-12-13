@@ -1,7 +1,9 @@
 import { FIRST_KNOCK, GAP, canReply, railCaption, knock, knockTwice } from './rail.mjs';
+import { createBoatAudio } from './boat-audio.mjs';
 
 // Presentation adapter for the landing's simulation clock. No wall-clock timers or saved input.
 export function createSequence({ audio, isRunning }) {
+  const ambience = createBoatAudio();
   const byId = (id) => document.getElementById(id);
   const answer = byId('railAnswer'),
     speaker = byId('railSpeaker'),
@@ -53,10 +55,17 @@ export function createSequence({ audio, isRunning }) {
     true,
   );
   return {
+    get repliedAt() {
+      return repliedAt;
+    },
+    silence() {
+      ambience.reset();
+    },
     get answered() {
       return repliedAt !== null;
     },
     reset() {
+      ambience.reset();
       cursor = 0;
       repliedAt = null;
       time = 0;
@@ -65,6 +74,7 @@ export function createSequence({ audio, isRunning }) {
     },
     advance(t, duration) {
       time = t;
+      ambience.advance(t, audio.ctx, audio.master, audio.muted);
       while (cursor < cues.length && cues[cursor] <= time) {
         // During a seek, avoid stacking old sounds on top of the current line.
         if (time - cues[cursor] < 0.1 && !audio.muted)

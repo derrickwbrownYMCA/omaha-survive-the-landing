@@ -25,6 +25,7 @@ function actionSite(a) {
 export function exploreDawn(host, callbacks) {
   return createExplorer(host, {
     ...callbacks,
+    companions: [['fenn', -2.1, 2.45, 0.6], ['pike', -2.95, 2.92, 1.28]],
     chapterLabel: 'Chapter IV &nbsp; / &nbsp; Dawn Departure',
     title: 'Normandy Crossroads',
     ariaLabel: 'Explore the Normandy dawn crossroads courtyard in 3D',
@@ -68,6 +69,11 @@ export function exploreDawn(host, callbacks) {
         figure(scene, -0.9, -6.5),
         figure(scene, 3.1, -3.5),
       ];
+      hero.squadId = 'rusk';
+      ellis.squadId = 'ellis';
+      bell.squadId = 'bell';
+      lane.squadId = 'lane';
+      straggler.squadId = 'reed';
       hero.group.rotation.y = Math.PI;
 
       function placeOnGround(actor, x, z, rotY) {

@@ -89,6 +89,7 @@ function createLandingEnsemble(T) {
   function reset(s){
     const r=rigs.get(s);if(!r)return;
     if(s.rz?.u?.rzBlink)s.rz.u.rzBlink.value=0;
+    s.rz?.u?.rzFace?.value.set(0,0,0,0);
     for(let i=0;i<r.count;i++){const b=r.saved[i];b.bone.quaternion.copy(b.q)}
     r.count=0;
   }
@@ -112,12 +113,16 @@ function createLandingEnsemble(T) {
     gaze.identity().slerp(turnHead, turn);
     r.head.quaternion.multiply(gaze);
   }
-  function cinematic(s,t,boat,gestures,lift=0){
+  function cinematic(s,t,boat,gestures,lift=0,repliedAt=null){
     const r=rig(s);
     if(!r || !r.chest || !r.waist || !r.back || !r.head)return;
     if(s.ensembleRole)dress(s,r);
     const first=s.ensembleRole==='roll', second=s.ensembleRole==='net';
-    const turn=first?beat(t,2.15,3.35,7.55,8.85):second?beat(t,3.5,4.55,7.4,8.6):0;
+    // Reed checks the player's end of the boat. Lyle follows a fraction later.
+    // A missed signal holds their shared look, then both return to the bow.
+    const since=repliedAt==null?-1:t-repliedAt;
+    const answer=beat(since,first?.12:.34,first?.72:.9,1.67,2.46)*beat(t,0,.4,8.94,9.9);
+    const turn=(first?beat(t,2.15,3.35,7.55,8.85):second?beat(t,3.5,4.55,7.4,8.6):0)*(1-.75*answer);
     const offset=first?1.4:second?.45:s.seed;
     if(s.rz?.u?.rzBlink){
       // A short closure and slower reopening, staggered on cinematic time.
@@ -136,7 +141,7 @@ function createLandingEnsemble(T) {
     if(second)r.back.rotateY(.26*turn);
     r.waist.rotateZ(settling*(.027*brace-.42*boat.rotation.z));
     r.chest.rotateY(.48*shift);
-    r.chest.rotateX(settling*(.025+.024*breath+(first?.04:0)));
+    r.chest.rotateX(settling*(.025+.024*breath+(first?.04:0)+(first || second ? .034*answer : 0)));
     r.head.rotateZ(.018*breath*settling);
     const scan=.105*Math.sin(.94*t+offset)+.06*Math.sin(1.74*t+.6*offset);
     const listen=first?0:second?.34:.09;
@@ -144,7 +149,8 @@ function createLandingEnsemble(T) {
       (-.135+.026*brace-.018*breath)*settling);
     if(!s.ensembleRole || t>=10)return;
     meetEyes(r,partners.get(s),boat,turn);
-    r.head.rotateX(first?.12*beat(t,6.4,6.76,6.86,7.3):.20*beat(t,4.95,5.48,5.68,6.13));
+    r.head.rotateX(answer*.18*beat(since,.57,.86,.94,1.37) +
+      (1-answer)*(first?.12*beat(t,6.4,6.76,6.86,7.3):.20*beat(t,4.95,5.48,5.68,6.13)));
     const w=leftHandRelease(s,t);if(!w||!r.ua||!r.fa||!r.h)return;
     remember(r,r.ua);remember(r,r.fa);
     s.g.updateMatrixWorld(true);

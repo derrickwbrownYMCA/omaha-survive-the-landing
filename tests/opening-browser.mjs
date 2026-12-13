@@ -85,19 +85,37 @@ try {
   await p.locator('#start:enabled').waitFor();
   assert.equal(await p.evaluate(() => __omaha.modelInfo.loaded), true);
   await capture(p, 'title');
+  await p.locator('#meetSquad').click();
+  assert.equal(await p.locator('#squadBook [data-id]').count(), 8);
+  await p.locator('#squadBook [data-id="reed"]').click();
+  assert.match(await p.innerText('#squadBook h3'), /Cal Reed/);
+  assert.match(await p.innerText('#squadBook footer'), /Will Lyle/i);
+  await capture(p, 'squad');
+  await p.keyboard.press('Escape');
+  assert.equal(await p.isVisible('#squadBook'), false);
   await p.locator('#setup summary').first().click();
   assert.ok(await p.isVisible('#menuSettings'));
   await p.locator('#setup summary').first().click();
   await p.locator('#start').click();
   await p.evaluate(() => __omaha.cine.seek(5.35));
   await checkPassengers(p);
+  assert.deepEqual(await p.evaluate(() => __omaha.soldiers.filter(s => s.boat && s.squadId)
+    .map(s => s.squadId).sort()), ['ames', 'fenn', 'ives', 'lyle', 'pike', 'reed', 'soto']);
   await p.locator('#railAnswer').waitFor();
   await p.waitForFunction(() => getComputedStyle(document.getElementById('cineSub')).opacity === '1');
   await capture(p, 'rail');
   await p.keyboard.press('e');
   assert.match(await p.textContent('#railLine'), /Heard you/);
+  const relieved = await p.evaluate(() => {
+    __omaha.cine.seek(__omaha.cine.t + 0.85);
+    return __omaha.soldiers.filter(s => s.ensembleRole).map(s => s.rz.u.rzFace.value.z);
+  });
+  assert.ok(relieved.length === 2 && relieved.every(n => n > 0.7), 'Both men react to the answer');
+  await capture(p, 'heard');
   assert.ok(!(await p.isVisible('#railAnswer')));
   await p.evaluate(() => __omaha.cine.seek(23));
+  assert.ok(await p.evaluate(() => __omaha.soldiers.filter(s => s.ensembleRole)
+    .every(s => !s.rz.u.rzFace.value.lengthSq())));
   await p.waitForFunction(() => getComputedStyle(document.getElementById('cineCap')).opacity === '1');
   await capture(p, 'flotilla');
   await p.evaluate(() => __omaha.cine.seek(28));
@@ -114,6 +132,16 @@ try {
   );
   await p.locator('#continueInland').click();
   await scene(p, 'start');
+  const crossing = (await read(p)).beachRun;
+  const names = (await p.getAttribute('#green', 'data-cast')).split(' ');
+  for (const id of ['ames', 'fenn', 'ives', 'lyle', 'pike', 'reed', 'soto']) {
+    assert.equal(names.includes(id), !crossing.missing?.includes(id), id + ' at the pennant');
+  }
+  await p.locator('#indexToggle').click();
+  await p.locator('#meetSquad').click();
+  assert.equal(await p.locator('#squadBook .missing').count(), crossing.missing?.length ?? 0);
+  await p.locator('#squadBook .roll-close').click();
+  await p.locator('#closeDrawer').click();
   await capture(p, 'bluff');
   await p.keyboard.down('w');
   await p.waitForFunction(
@@ -158,6 +186,10 @@ try {
   await m.goto(url);
   await m.locator('#start:enabled').waitFor();
   await capture(m, 'mobile-title');
+  await m.locator('#meetSquad').tap();
+  await m.locator('#squadBook [data-id="lyle"]').tap();
+  await capture(m, 'mobile-squad');
+  await m.locator('#squadBook .roll-close').tap();
   await m.locator('#start').tap();
   await m.evaluate(() => __omaha.cine.seek(27.5));
   await checkPassengers(m);
