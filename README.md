@@ -98,7 +98,7 @@ URL switches for testing: `?fps=1` performance readout, `?lod=0` no low-poly bod
 Controls: WASD movement, mouse look, left-click or F fire, right-click or Q aim, G grenade, V aerial view, T third-person view, Shift sprint, C crouch, E assist, R bandage, Esc pause.
 Use TEST AUDIO if sound isn't playing. Chrome requires a user click to start audio.
 
-The game depends on Three.js from an external CDN.
+The landing and field book serve Three.js 0.165.0 from `vendor/three/` alongside the game. Keep this directory in static builds. For upgrades, install the updated lockfile with `npm ci --prefix tests`, copy the runtime files and license listed in `tests/preview-assets.test.mjs` from `tests/node_modules/three/` with the same directory structure, and run that test.
 
 ## Draw Ascent and tactical tools
 The Bangalore breach is now the midpoint of the mission. Once the wire blows, a winding **draw** opens in the bluff behind the gap. It is cut into the sand and the bluff face, lined with sandbag cover, and guarded by two sandbagged MG42 nests. Each nest falls to three rounds on its gunner, to a man on top of it, or to being taken from behind. The draw levels out on the crest. From there you can look back over the smoke, the landing craft and the surf, while a cliffside **casemate** shells the beach below. Stay out of its slit's field of fire, work round to its flank or rear, and grenade it (G) to win.

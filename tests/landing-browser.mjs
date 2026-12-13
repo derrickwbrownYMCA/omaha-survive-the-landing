@@ -17,14 +17,17 @@ async function openPage(touch = false) {
   page.setDefaultTimeout(60000);
   page.on('pageerror', e => errors.push(e.message));
   await checkout(page);
+  // The prototype fixture can provide Three.js from a simulated CDN. The
+  // landing must load its own copy even when that CDN is unavailable.
+  await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
   return page;
 }
 
 try {
-  for (const failure of ['cdn', 'webgl']) {
+  for (const failure of ['engine', 'webgl']) {
     const page = await openPage();
-    if (failure === 'cdn') {
-      await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+    if (failure === 'engine') {
+      await page.route('**/vendor/three/build/three.module.min.js', route => route.abort());
     } else {
       await page.addInitScript(() => {
         const getContext = HTMLCanvasElement.prototype.getContext;
@@ -34,8 +37,18 @@ try {
       });
     }
     await page.goto(url);
-    await page.locator(failure === 'cdn' ? '#landingStatus button' : '#webglBanner').waitFor();
+    await page.locator(failure === 'engine' ? '#landingStatus button' : '#webglBanner').waitFor();
     for (const id of ['#start', '#instantDrop']) assert(await page.locator(id).isDisabled());
+    if (failure === 'webgl') {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => document.fonts.ready);
+      for (const id of ['#start', '#instantDrop']) {
+        const button = page.locator(id);
+        assert.equal(await button.getAttribute('aria-describedby'), 'webglBanner');
+        assert(await button.evaluate(el => el.getBoundingClientRect().right <= innerWidth),
+          id + ' fits the portrait title screen without WebGL');
+      }
+    }
     await page.locator('#inlandLink').click();
     await page.locator('#actions button').first().waitFor();
     await page.close();

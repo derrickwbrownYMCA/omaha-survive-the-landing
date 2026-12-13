@@ -172,6 +172,9 @@
   opacity: 0.55;
   cursor: wait;
 }
+#overlay[data-screen='title'] .hero-actions button:disabled[aria-describedby='webglBanner'] {
+  cursor: not-allowed;
+}
 #overlay #setup {
   width: 100%;
   order: 4;

@@ -6,14 +6,16 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { checkout } from './checkout.mjs';
 
-const { CHROMIUM, OUTPUT, REVIEW_COPY } = process.env;
+const { CHROMIUM, GAME_URL, OUTPUT, REVIEW_COPY } = process.env;
+assert.ok(!(GAME_URL && REVIEW_COPY), 'Choose either GAME_URL or REVIEW_COPY');
 if (OUTPUT) await mkdir(OUTPUT, { recursive: true });
 const browser = await chromium.launch({
   executablePath: CHROMIUM || undefined,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'],
 });
 const errors = [];
-const url = 'http://checkout.test/';
+const url = GAME_URL || 'http://checkout.test/';
+const origin = new URL(url).origin;
 async function open(mobile = false) {
   const page = await browser.newPage({
     viewport: mobile ? { width: 390, height: 844 } : { width: 1100, height: 675 },
@@ -42,7 +44,16 @@ async function open(mobile = false) {
       errors.push('Outside request ' + route.request().url().slice(0, 128));
       return route.abort();
     });
-  } else await checkout(page);
+  } else {
+    if (!GAME_URL) await checkout(page);
+    // The real intro and Level 0 must work even if external hosts are blocked.
+    await page.route(/^https?:/, (route) => {
+      const requestURL = new URL(route.request().url());
+      if (requestURL.origin === origin) return route.fallback();
+      errors.push('Outside request ' + requestURL.href.slice(0, 128));
+      return route.abort();
+    });
+  }
   await page.addInitScript(() => {
     localStorage.setItem('omahaQuality', 'low');
     localStorage.setItem('omahaMute', 'true');
