@@ -7,6 +7,24 @@ https://derrickwbrownYMCA.github.io/omaha-survive-the-landing/
 
 Enable GitHub Pages at Settings → Pages → Deploy from a branch → main / (root) if it isn't live yet.
 
+## Review the opening and Level 0
+
+From this branch, run `python3 -m http.server 4173 --bind 127.0.0.1` and open [The Landing](http://127.0.0.1:4173/). The published game stays on its existing revision during review. The separate [High Water squad prototype](GAME_DESIGN.md) has its own save.
+
+1. Choose **Play full intro**. When Reed taps the rail, press **E** or tap **Knock twice**. There’s a second chance just before the intro ends. **Jump into the surf** still skips the crossing.
+2. Finish the landing with the same soldier and choose **Continue inland to the bluff**. A replacement soldier starts without the previous soldier’s reply.
+3. In **Above the wall**, carry the blanket or go straight to the tower. If you answered on the boat, try **Tap twice on the tank** before you take the village road. Look back downhill to see the crossing. Either route lets you continue to Chapter 1.
+
+The two knocks are audible with sound enabled and have a visual cue for muted play. The new title illustration was generated for Omaha. The animated boat scene keeps the original skeleton and all eight camera shots.
+
+Choose **Meet the squad** to learn the eight faces. In the first shot, watch Reed and Lyle when you answer the knocks, then try staying quiet. The hull creaks, water washes past, and the men breathe between lines. Dialogue is captioned. The eight camera shots keep their original timing.
+
+At the bluff, follow the wheel tracks uphill. Carry the blanket to see it spread beneath the paper at the tower. Walk up to someone in the circle and press **C** or tap **Check in** for a personal reply. Try it again after bringing Webb up from the bank. Choose **Look back downhill** to see the crossing. Reduced motion skips the dissolves, wind animation and blanket handoff. Open **Field Book → Squad roll** for notes on the crossing and your choices. The roster follows the checkpoint. A missing man is marked unaccounted for, and the surviving pairs reappear along the inland route. Webb, Ellis, Bell and Lane are separate from the eight. Older saves with no roll still work.
+
+The intro waits for the animated squad. If the model download fails, select **Retry intro** to try again. You can still jump into the surf with simplified figures or use the inland field book. The standalone review file includes the squad model and decodes it locally.
+
+At the bluff and inland, you can use the illustrated map while the squad loads. If the download fails, **Retry 3D** restores the current scene without restarting the chapter. Any choices made on the map carry over.
+
 ## After the wall: the inland field book
 
 Finishing the bluff brings you to the white pennant on the water tower. The landing menu also has **Start at the bluff** for players who want the non-combat inland chapters without playing the 3D opening. Follow the marked landmarks or the matching action buttons; mouse, touch, and Tab/Enter all work. Each action saves a local checkpoint in this browser. Use **Open inland checkpoint** from the landing menu to return.
@@ -15,7 +33,7 @@ Finishing the bluff brings you to the white pennant on the water tower. The land
 - **The Long Road:** explore the washed-out crossing in third person with your Chapter 1 companion. Walk the inland switchback, pine ridge, and far-bank orchard together, or split along the narrow bank path and signal across the flooded valley to reunite at the old gate. Stopping saves your position.
 - **Roll Call:** search the orchard, reunite in the schoolhouse, and mark each person present yourself.
 
-The field book is a fictional interactive story, not a reconstruction of a particular unit. Chapters 1 and 2 use Three.js and the landing’s local animated mannequin. If WebGL or the renderer is unavailable, the story remains playable through the illustrated field book. The prologue and Chapter 3 still use local SVG illustrations. Run `node --test tests/*.test.mjs` for the simulation and campaign graph checks.
+The field book tells a fictional story. The prologue and Chapters 1–4 use Three.js and the landing’s local animated soldier model. If WebGL or the renderer is unavailable, the story remains playable through the illustrated field book. Run `node --test tests/*.test.mjs` for the simulation and campaign graph checks.
 
 ## Landing-party animation
 The first ten seconds follow two men at the gunwale: one steadies himself on the rail, they exchange a look and a nod, and their shoulder blanket and netted helmet stay with them onto the beach. A nearby soldier can turn and acknowledge a wave a moment later. These beats don't need captions or audio; soldier speech is **off by default** (`?voice=1` opts in).
@@ -23,6 +41,8 @@ The first ten seconds follow two men at the gunwale: one steadies himself on the
 The third-person soldier leans into motion, settles after a sprint and shifts weight when crouching or getting up. Both hands follow the carried prop; the support hand can leave it to signal or brace. These are display poses only: movement speed, aim and weapon behavior are unchanged.
 
 ## Soldier realism (v4.5)
+The boat and field book use six original face shapes from `soldier-portrait.mjs`. The near mesh combines the head, fitted helmet and tailored jacket on the existing rig. Soldiers with the same face share geometry. The distant figures retain their simpler silhouettes. Inland, `campaign/stride.mjs` keeps the two movement clips on the same step as speed changes.
+
 Soldier realism, in six self-contained sections near the end of `index.html` (each with its own config constants and switch; `?realism=0` turns all six off):
 - **Movement variety** (`SOLDIER_VARIETY`, `?variety=0`): each man has his own pace with slow surges, stride length, step-rate drift, hunch and sway, and every loop starts at his own point in the cycle, so the crowd no longer moves in step.
 - **Reactions to fire** (`REACTIONS`, `?reactions=0`): men flinch at near misses, dive flat when there is no steel close by, crawl to the next obstacle and sometimes freeze behind it. Deaths and wounds fall differently (crumple, stagger, drop to the knees, pitch forward; wounded lie on their backs, sit, double over or crawl). Nearby men drag wounded comrades back to cover and kneel by them.
@@ -80,7 +100,7 @@ URL switches for testing: `?fps=1` performance readout, `?lod=0` no low-poly bod
 Controls: WASD movement, mouse look, left-click or F fire, right-click or Q aim, G grenade, V aerial view, T third-person view, Shift sprint, C crouch, E assist, R bandage, Esc pause.
 Use TEST AUDIO if sound isn't playing. Chrome requires a user click to start audio.
 
-The game depends on Three.js from an external CDN.
+The landing and field book serve Three.js 0.165.0 from `vendor/three/` alongside the game. Keep this directory in static builds. For upgrades, install the updated lockfile with `npm ci --prefix tests`, copy the runtime files and license listed in `tests/preview-assets.test.mjs` from `tests/node_modules/three/` with the same directory structure, and run that test.
 
 ## Draw Ascent and tactical tools
 The Bangalore breach is now the midpoint of the mission. Once the wire blows, a winding **draw** opens in the bluff behind the gap. It is cut into the sand and the bluff face, lined with sandbag cover, and guarded by two sandbagged MG42 nests. Each nest falls to three rounds on its gunner, to a man on top of it, or to being taken from behind. The draw levels out on the crest. From there you can look back over the smoke, the landing craft and the surf, while a cliffside **casemate** shells the beach below. Stay out of its slit's field of fire, work round to its flank or rear, and grenade it (G) to win.

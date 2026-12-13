@@ -1,0 +1,23 @@
+@font-face {
+  font-family: Landing;
+  src: url('../prototype/fonts/barlow-condensed-800.woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Landing;
+  src: url('../prototype/fonts/barlow-condensed-600.woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: Field;
+  src: url('../prototype/fonts/ibm-plex-mono-500.woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: Copy;
+  src: url('../prototype/fonts/source-sans-3-400.woff2');
+  font-display: swap;
+}

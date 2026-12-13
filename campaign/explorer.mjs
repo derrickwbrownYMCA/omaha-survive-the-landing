@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { dressSquad } from './village-squad.mjs';
+import { dressSquad, figure } from './village-squad.mjs';
+import { inlandIdentity, people } from '../squad-cast.mjs';
 
 export function lerpAngle(a, b, t) {
   const diff = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
@@ -50,6 +51,7 @@ export function createExplorer(host, config) {
     jogMultiplier = 1.55,
     interactRadius = 2.0,
     markerHeight = 2.18,
+    markerInset = 0,
     pitchMin = -0.06,
     pitchMax = 0.65,
     defaultPitch = 0.13,
@@ -127,6 +129,9 @@ export function createExplorer(host, config) {
     actors,
     valid,
     groundY = () => 0,
+    surfaceAt,
+    onCheckIn,
+    dissolve = false,
     cameraBlocked,
     siteForAction,
     dispatches = [],
@@ -169,13 +174,21 @@ export function createExplorer(host, config) {
     joyX = 0,
     joyY = 0;
 
-  dressSquad(actors, () => active)
-    .then(() => {
-      if (active) host.dataset.squad = 'rigged';
-    })
-    .catch(() => {
-      if (active) host.dataset.squad = 'field-figures';
-    });
+  for (const actor of actors) actor.squadId = inlandIdentity(actor.squadId, config.crossing);
+  // Returning pairs wait on the verge. Leave a space when a man never checked in.
+  const companions = [];
+  for (const [id, x, z, facing] of config.companions ?? []) {
+    if (!inlandIdentity(id, config.crossing)) continue;
+    const actor = figure(scene, x, z);
+    actor.squadId = id;
+    actor.group.position.y = groundY(x, z);
+    actor.group.rotation.y = facing;
+    companions.push(actor);
+    actors.push(actor);
+  }
+  dressSquad(actors, config.squad);
+  host.dataset.cast = actors.map(a => a.squadId).join(' ');
+  host.dataset.squad = 'rigged';
 
   function commit() {
     if (dirty) {
@@ -193,7 +206,9 @@ export function createExplorer(host, config) {
     }
   }
 
+  let speaker = null, originalNote = '';
   function setNote(text) {
+    speaker = null;
     noteEl.textContent = text || '';
     noteEl.hidden = !text;
   }
@@ -222,7 +237,7 @@ export function createExplorer(host, config) {
 
   function triggerAction(a) {
     if (!active || !actions.includes(a)) return;
-    audio?.playCue('landmark');
+    audio?.playCue(a.cue || 'landmark');
     choose(a);
   }
 
@@ -322,7 +337,25 @@ export function createExplorer(host, config) {
     cameraBtn.onclick = () => captureSnapshot();
   }
 
+  let oldFrame;
   function update(s, page, saved) {
+    // Cross-dissolve only between actual chapter-zero camera cuts. Input,
+    // checkpoints and accessible actions always move to the next page at once.
+    oldFrame?.remove();
+    oldFrame = null;
+    if (dissolve && state && state.node !== s.node && canvas.width && canvas.height) {
+      const still = document.createElement('canvas');
+      const ctx = still.getContext('2d');
+      if (ctx) {
+        still.width = canvas.width;
+        still.height = canvas.height;
+        still.className = 'bluff-cut';
+        still.setAttribute('aria-hidden', 'true');
+        ctx.drawImage(canvas, 0, 0);
+        canvas.after(still);
+        oldFrame = still;
+      }
+    }
     state = s;
     actions = page.actions;
     dirty = false;
@@ -356,6 +389,14 @@ export function createExplorer(host, config) {
       return el;
     });
     draw(0);
+    if (oldFrame) {
+      const still = oldFrame;
+      const fade = still.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
+      fade.onfinish = () => {
+        still.remove();
+        if (oldFrame === still) oldFrame = null;
+      };
+    }
   }
 
   function resetInput() {
@@ -410,6 +451,7 @@ export function createExplorer(host, config) {
         e.preventDefault();
         captureSnapshot();
       }
+      if (!e.repeat && e.code === 'KeyC') onCheckIn?.();
     },
     opts,
   );
@@ -518,7 +560,10 @@ export function createExplorer(host, config) {
     if (onScreen) {
       pin.classList.remove('offscreen');
       delete pin.dataset.offscreen;
-      pin.style.left = `${50 + tmp.x * 50}%`;
+      const left = `${50 + tmp.x * 50}%`;
+      pin.style.left = markerInset
+        ? `clamp(${markerInset}px, ${left}, 100% - ${markerInset}px)`
+        : left;
       pin.style.top = `${50 - tmp.y * 50}%`;
       pin.style.removeProperty('--dir');
     } else {
@@ -590,7 +635,26 @@ export function createExplorer(host, config) {
     }
     const effectiveJog = jogging && speed > moveSpeed * 1.15;
     hero.animate(dt, speed, { jogging: effectiveJog });
-    audio?.tick(dt, { speed, jogging: effectiveJog });
+    let closest = null, near = 1.9;
+    for (const a of companions) {
+      const { x, z } = a.group.position;
+      const distance = Math.hypot(p.x - x, p.z - z);
+      const angle = Math.atan2(p.x - x, p.z - z) - a.group.rotation.y;
+      const look = distance < 5 && Math.cos(angle) > 0 ? Math.sin(angle) * 0.62 : 0;
+      a.animate(dt, 0, { look });
+      if (distance < near) {
+        closest = a.squadId;
+        near = distance;
+      }
+    }
+    if (closest !== speaker) {
+      if (!speaker) originalNote = noteEl.textContent;
+      const man = people[closest];
+      setNote(man ? man.name + '  ·  ' + man.voice : originalNote);
+      speaker = closest;
+    }
+    if (closest && noteEl.hidden) noteEl.hidden = false;
+    audio?.tick(dt, { speed, jogging: effectiveJog, surface: surfaceAt?.(p.x, p.z) });
     host.dataset.gait =
       speed <= 0.15 ? 'idle' : effectiveJog ? 'jog' : 'walk';
 
@@ -716,6 +780,7 @@ export function createExplorer(host, config) {
         }
       }
     });
+    delete host.dataset.cast;
     for (const g of geos) g.dispose();
     for (const m of materials) {
       m.map?.dispose();

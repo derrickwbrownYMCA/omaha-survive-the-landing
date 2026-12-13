@@ -4,13 +4,17 @@
 
 After `npm ci --prefix tests`, run the following commands from the repo root. These checks use the local checkout and the locked Three.js package when `GAME_URL` is unset. Set `CHROMIUM` to a system Chromium executable or use Playwright's Chromium.
 
-- `node tests/landing-browser.mjs` checks unavailable graphics, blocked storage, keyboard focus and touch targets.
+- `node --test tests/preview-assets.test.mjs` checks both import maps under a project subpath and compares the shipped engine, add-ons and license to the locked Three.js package.
+- `node tests/landing-browser.mjs` blocks the CDN and checks a missing local engine, a delayed or missing squad model, a retry after an invalid download, the simplified quick start, unavailable graphics, blocked storage, keyboard focus and touch targets.
+- `node tests/opening-browser.mjs` checks both reply windows, beach entry, a staged victory, Level 0 movement and resume, the tower encounter, and the Chapter 1 handoff. Set `OUTPUT` to save desktop and portrait screenshots. Set `GAME_URL` to the served game root (for example `http://127.0.0.1:4173/`) to check the actual HTTP responses without the checkout fixture. Requests to other origins fail the check. For a standalone HTML build, set `REVIEW_COPY` to the file path and leave `GAME_URL` unset.
 - `node tests/campaign-handoff.mjs` stages an assist and the final encounter, then follows Continue Inland and verifies the checkpoint.
-- `node tests/campaign-browser.mjs` exercises all four chapters, including a delayed chapter transition, the Field Book and checkpoint recovery.
+- `node tests/squad-loading-browser.mjs` delays and fails the model request at the tower, verifies a retry with the same checkpoint, then changes scenes during a delayed download.
+- `node tests/campaign-browser.mjs` exercises Level 0 and all four chapters, including a delayed chapter transition, the Field Book and checkpoint recovery. After navigation it waits for the selected chapter’s animated squad and position, or the field sketch in the WebGL-disabled test.
+- `node tests/bluff-browser.mjs` checks the Level 0 ascent, blanket choice, nearby check-in, checkpoint reload, overlook, signal and village handoff with keyboard and touch. The touch run uses reduced motion. Set `REVIEW_COPY` to test a standalone review build.
 
 ## Graphics and route checks
 
-`node --test tests/*.test.mjs` (after `npm ci --prefix tests`) checks the actual GI clips, terrain triangles, crowd joints and boots, and the relationship between the breach geometry and collision gate.
+`node --test tests/*.test.mjs` (after `npm ci --prefix tests`) checks the actual GI clips, terrain triangles, crowd joints and boots, and the relationship between the breach geometry and collision gate. The portrait tests also check that faces share geometry, the body stays intact, the two speakers face one another on a rolling deck and the pose resets cleanly. The gait tests cover changing speed and stopping inland.
 
 `wall-route.mjs` is a full-route gameplay regression. Supply `GAME_URL` (ending in `/`), `SUBJECT` (the checkout expected to match that URL), `SCREEN=desktop` or `touch`, and `OUTPUT`. It verifies the HTML, scripts and GLB bytes actually loaded; starts and skips the intro via player controls; and drives from surf to wall by keyboard or emulated joystick. `BASELINE=1` selects the older five-asset manifest and disables the new timing limit. The manual Pages workflow runs it on both viewports. For an offline checkout, use `GAME_URL=http://checkout.test/` and `OFFLINE_THREE` pointing to the unpacked `three@0.165.0` package. `CHROMIUM` optionally selects a system Chromium.
 

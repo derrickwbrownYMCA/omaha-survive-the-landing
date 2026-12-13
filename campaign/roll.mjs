@@ -72,6 +72,7 @@ function actionSite(a, s) {
 export function exploreRoll(host, callbacks) {
   return createExplorer(host, {
     ...callbacks,
+    companions: [['lyle', -1.9, 5.1, 0.6], ['ames', -2.75, 5.8, 1.2]],
     chapterLabel: 'Chapter III &nbsp; / &nbsp; Roll Call',
     title: 'The Schoolhouse',
     ariaLabel: 'Explore the schoolhouse and misty orchard in 3D',
@@ -109,12 +110,17 @@ export function exploreRoll(host, callbacks) {
 
       // Five squad figures: player, Ellis, Bell, Lane, and the blanket-roll soldier.
       const [hero, ellis, bell, lane, straggler] = [
-        figure(scene, 0, 7.6, 0x938976),
-        figure(scene, -2.6, -2.5, 0x878574),
-        figure(scene, 2.4, -2.5, 0x777961),
-        figure(scene, -16.2, -7.2, 0x80796a),
-        figure(scene, 3.0, -0.7, 0x736f5c),
+        figure(scene, 0, 7.6),
+        figure(scene, -2.6, -2.5),
+        figure(scene, 2.4, -2.5),
+        figure(scene, -16.2, -7.2),
+        figure(scene, 3.0, -0.7),
       ];
+      hero.squadId = 'rusk';
+      ellis.squadId = 'ellis';
+      bell.squadId = 'bell';
+      lane.squadId = 'lane';
+      straggler.squadId = 'reed';
       hero.group.rotation.y = Math.PI;
 
       let follower = null,

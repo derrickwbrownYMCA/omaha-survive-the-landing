@@ -1,17 +1,17 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadSquadModel } from '../squad-model.mjs';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { tailorUniform } from '../field-uniform.mjs';
+import { tailorUniform, fitPortrait } from '../field-uniform.mjs';
+import { createStride } from './stride.mjs';
+import { cast } from '../squad-cast.mjs';
 
 let cachedPrototype = null;
 
-function loadSquadPrototype() {
+export function loadSquadPrototype(retry = false) {
   if (!cachedPrototype) {
     cachedPrototype = (async () => {
-      const { scene: root, animations } = await new GLTFLoader().loadAsync(
-        new URL('../assets/models/gi.glb', import.meta.url).href,
-      );
+      const { scene: root, animations } = await loadSquadModel(retry);
       const bodies = [];
       root.traverse((o) => {
         if (o.isSkinnedMesh) bodies.push(o);
@@ -46,31 +46,6 @@ function loadSquadPrototype() {
         WEB: 0x686952,
       };
       tailorUniform(T, part, B, parts, colors);
-      const helmet = new T.SphereGeometry(
-        0.126,
-        24,
-        12,
-        0,
-        Math.PI * 2,
-        0,
-        Math.PI * 0.56,
-      ).scale(1, 0.9, 1.12);
-      parts.push(
-        part(
-          helmet,
-          B('DEF-head'),
-          0x52594a,
-          new T.Matrix4().makeTranslation(0, 1.738, 0.013),
-        ),
-      );
-      parts.push(
-        part(
-          new T.CylinderGeometry(0.124, 0.132, 0.022, 24).scale(1, 1, 1.12),
-          B('DEF-head'),
-          0x414b40,
-          new T.Matrix4().makeTranslation(0, 1.707, 0.013),
-        ),
-      );
       const mat = new T.MeshStandardMaterial({
         vertexColors: true,
         roughness: 1,
@@ -84,8 +59,7 @@ function loadSquadPrototype() {
           c = new T.Color();
         for (let i = 0; i < idx.count; i++) {
           let k = 0;
-          for (let j = 1; j < 4; j++)
-            if (weight.getComponent(i, j) > weight.getComponent(i, k)) k = j;
+          for (let j = 1; j < 4; j++) if (weight.getComponent(i, j) > weight.getComponent(i, k)) k = j;
           const n = bones[idx.getComponent(i, k)].name;
           c.set(
             /head|neck|forearm|hand|f_|thumb/.test(n)
@@ -105,6 +79,7 @@ function loadSquadPrototype() {
       const kitGeo = mergeGeometries(parts);
       kitGeo.userData.shared = true;
       const kit = new T.SkinnedMesh(kitGeo, mat);
+      kit.name = 'FieldUniform';
       kit.bind(src.skeleton, src.bindMatrix);
       src.parent.add(kit);
       for (const g of parts) g.dispose();
@@ -127,8 +102,6 @@ function loadSquadPrototype() {
   return cachedPrototype;
 }
 
-const actorScales = [1, 0.98, 1.04, 0.96, 1.01];
-
 function createWaveCloth() {
   const cloth = new T.Mesh(
     new T.BoxGeometry(0.06, 0.34, 0.24),
@@ -150,7 +123,8 @@ const _localDir = new T.Vector3();
 const _upY = new T.Vector3(0, 1, 0);
 const _targetDir = new T.Vector3();
 
-function aimBoneLocalY(bone, actorGroup, dirInActorSpace) {
+const _aim = new T.Quaternion();
+function aimBoneLocalY(bone, actorGroup, dirInActorSpace, weight) {
   if (!bone?.parent) return;
   bone.parent.updateWorldMatrix(true, false);
   bone.parent.getWorldQuaternion(_parentWorldQ);
@@ -162,141 +136,112 @@ function aimBoneLocalY(bone, actorGroup, dirInActorSpace) {
     .applyQuaternion(_actorWorldQ)
     .applyQuaternion(_parentWorldQ.invert())
     .normalize();
-  bone.quaternion.setFromUnitVectors(_upY, _localDir);
+  _aim.setFromUnitVectors(_upY, _localDir);
+  bone.quaternion.slerp(_aim, weight);
 }
 
-// Refit the landing mannequin for a walking search party (hands free), reusing
-// the cached GLB prototype across chapter transitions.
-export async function dressSquad(actors, active) {
-  const { root, idle, walk, jog } = await loadSquadPrototype();
-  if (active()) {
-    for (const [i, a] of actors.entries()) {
-      const wasWaving = Boolean(a.waving);
-      a.group.traverse((o) => {
-        if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose();
-        if (o.material && !o.material.userData?.shared) o.material.dispose();
-      });
-      const model = clone(root);
-      a.group.clear();
-      a.group.add(model);
-      model.scale.setScalar(actorScales[i] ?? 1);
-      model.traverse((o) => {
-        if (o.isMesh) {
-          o.castShadow = true;
-          o.frustumCulled = false;
-        }
-      });
-      const upperArmR =
-        model.getObjectByName('DEF-upper_armR') ||
-        model.getObjectByName('DEF-upper_arm.R');
-      const forearmR =
-        model.getObjectByName('DEF-forearmR') ||
-        model.getObjectByName('DEF-forearm.R');
-      const handR =
-        model.getObjectByName('DEF-handR') ||
-        model.getObjectByName('DEF-hand.R');
-      const cloth = createWaveCloth();
-      if (handR) handR.add(cloth);
-      else if (forearmR) forearmR.add(cloth);
-      else model.add(cloth);
-      cloth.visible = wasWaving;
-      a.waving = wasWaving;
-      a.setWaving = (flag) => {
-        a.waving = Boolean(flag);
-        cloth.visible = a.waving;
-      };
-
-      const mixer = new T.AnimationMixer(model),
-        stand = mixer.clipAction(idle).play(),
-        stride = mixer.clipAction(walk).play(),
-        run = mixer.clipAction(jog).play();
-      run.setEffectiveWeight(0);
-      mixer.update(0.22 * i);
-      let jogBlend = 0;
-      let waveClock = 0;
-      a.animate = (dt, speed, opts = {}) => {
-        const moveW = Math.min(1, speed / 0.8);
-        const wantJog =
-          moveW > 0.2 && (Boolean(opts.jogging) || speed > 4.15) ? 1 : 0;
-        jogBlend += (wantJog - jogBlend) * (1 - Math.exp(-10 * (dt || 0.016)));
-        stand.setEffectiveWeight(1 - moveW);
-        stride.setEffectiveWeight(moveW * (1 - jogBlend));
-        run.setEffectiveWeight(moveW * jogBlend);
-        stride.timeScale = Math.min(1.8, speed / 1.55);
-        run.timeScale = Math.min(1.65, Math.max(0.75, speed / 4.35));
-        mixer.update(dt);
-
-        if (a.waving && upperArmR && forearmR) {
-          waveClock += dt || 0.016;
-          const sway = Math.sin(waveClock * 5.0);
-          _targetDir.set(-0.42 + sway * 0.14, 0.88, 0.22);
-          aimBoneLocalY(upperArmR, a.group, _targetDir);
-          _targetDir.set(-0.22 + sway * 0.56, 0.88, 0.18);
-          aimBoneLocalY(forearmR, a.group, _targetDir);
-          cloth.rotation.z = sway * 0.35;
-        }
-      };
-    }
-  }
-  return root;
-}
-
-export function figure(scene, x, z, shade) {
+// Each scene gets independent actors and mixers backed by the same cached mesh.
+export function figure(scene, x, z) {
   const group = new T.Group();
   scene.add(group);
   group.position.set(x, 0, z);
-  function mesh(g, c, x, y, z, parent = group) {
-    const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: c }));
-    m.position.set(x, y, z);
-    m.castShadow = true;
-    parent.add(m);
-    return m;
-  }
-  for (const s of [-1, 1]) {
-    mesh(new T.CapsuleGeometry(0.087, 0.64, 4, 8), 0x726956, s * 0.1, 0.46, 0);
-  }
-  // Left arm static; right arm pivoted at shoulder so fallback figure can wave too.
-  mesh(new T.CapsuleGeometry(0.068, 0.43, 3, 8), shade, 0.23, 1.18, 0);
-  const rightArmPivot = new T.Group();
-  rightArmPivot.position.set(-0.23, 1.38, 0);
-  group.add(rightArmPivot);
-  mesh(
-    new T.CapsuleGeometry(0.068, 0.43, 3, 8),
-    shade,
-    0,
-    -0.2,
-    0,
-    rightArmPivot,
-  );
-  const cloth = createWaveCloth();
-  cloth.position.set(0, -0.48, 0.05);
-  rightArmPivot.add(cloth);
+  return { group };
+}
 
-  mesh(new T.CapsuleGeometry(0.21, 0.31, 4, 10), shade, 0, 1.16, 0);
-  mesh(new T.SphereGeometry(0.138), 0xb58e71, 0, 1.61, 0);
-  mesh(
-    new T.SphereGeometry(0.16, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
-    0x505443,
-    0,
-    1.66,
-    0,
-  );
-  mesh(new T.BoxGeometry(0.31, 0.37, 0.14), 0x68644a, 0, 1.26, -0.18);
-  let waveClock = 0;
-  const actor = {
-    group,
-    waving: false,
-    setWaving(flag) {
-      actor.waving = Boolean(flag);
-      cloth.visible = actor.waving;
-      if (!actor.waving) rightArmPivot.rotation.set(0, 0, 0);
-    },
-    animate(dt) {
-      if (actor.waving) {
-        waveClock += dt || 0.016;
-        rightArmPivot.rotation.z = Math.PI * 0.86 + Math.sin(waveClock * 5.0) * 0.32;
+export function dressSquad(actors, { root, idle, walk, jog }) {
+  for (const [i, a] of actors.entries()) {
+    const model = clone(root);
+    const id = a.squadId ?? a.id;
+    const identity = cast[id];
+    if (!identity) throw new Error('Unknown actor in the field book: ' + id);
+    fitPortrait(T, model.getObjectByName('FieldUniform'), identity.face);
+    a.group.userData.squadId = id;
+    a.group.userData.portrait = identity.face;
+    a.group.add(model);
+    model.scale.setScalar(identity.scale);
+    model.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.frustumCulled = false;
       }
-    },
-  };
-  return actor;
+    });
+    const upperArmR =
+      model.getObjectByName('DEF-upper_armR') || model.getObjectByName('DEF-upper_arm.R');
+    const forearmR = model.getObjectByName('DEF-forearmR') || model.getObjectByName('DEF-forearm.R');
+    const handR = model.getObjectByName('DEF-handR') || model.getObjectByName('DEF-hand.R');
+    const upperArmL = model.getObjectByName('DEF-upper_armL');
+    const forearmL = model.getObjectByName('DEF-forearmL');
+    const neck = model.getObjectByName('DEF-neck');
+    const chest = model.getObjectByName('DEF-spine003');
+    const waist = model.getObjectByName('DEF-spine001');
+    if (a.bundle) {
+      chest.add(a.bundle);
+      a.bundle.position.set(0.13, 0.2, -0.097);
+      a.bundle.rotation.set(-0.31, -0.15, 1.29, 'YXZ');
+    }
+    const cloth = createWaveCloth();
+    if (handR) handR.add(cloth);
+    else if (forearmR) forearmR.add(cloth);
+    else model.add(cloth);
+    a.waving = false;
+    a.setWaving = (flag) => {
+      a.waving = Boolean(flag);
+      cloth.visible = a.waving;
+    };
+
+    const mixer = new T.AnimationMixer(model),
+      stand = mixer.clipAction(idle).play(),
+      stride = mixer.clipAction(walk).play(),
+      run = mixer.clipAction(jog).play();
+    const step = createStride(stand, stride, run, model.scale.y);
+    mixer.update(0.22 * i);
+    // Restore the mixer's pose even if a constant animation track skips
+    // writing a joint. Breath and gaze must never accumulate between frames.
+    const layers = [waist, chest, neck, upperArmR, forearmR, upperArmL, forearmL]
+      .filter(Boolean)
+      .map((bone) => ({ bone, base: bone.quaternion.clone() }));
+    let t = i * 1.73,
+      wave = 0,
+      load = 0,
+      glance = 0;
+    a.animate = (dt, speed, opts = {}) => {
+      for (const { bone, base } of layers) bone.quaternion.copy(base);
+      step(dt, speed, opts.jogging);
+      mixer.update(dt);
+      for (const { bone, base } of layers) base.copy(bone.quaternion);
+      t += dt;
+      const rest = 1 - T.MathUtils.smoothstep(speed, 0.1, 1.4);
+      const breathing = Math.sin(t * (1.65 + (i % 3) * 0.12));
+      const shift = Math.sin(t * 0.82);
+      load = T.MathUtils.damp(load, a.bundle?.visible ? 1 : 0, 9, dt);
+      wave = T.MathUtils.damp(wave, a.waving ? 1 : 0, 10, dt);
+      glance = T.MathUtils.damp(glance, opts.look ?? 0, 5, dt);
+      waist.rotateZ(0.032 * shift * rest - 0.095 * load);
+      chest.rotateX(0.028 + 0.018 * breathing + 0.115 * load);
+      neck.rotateY(glance + rest * (0.13 * Math.sin(t * 0.7) + 0.055 * shift));
+      neck.rotateX(0.035 * breathing - 0.07 * load - 0.04 * wave + 0.21 * (opts.nod ?? 0));
+      if (opts.stoop) {
+        const bend = opts.stoop;
+        waist.rotateX(0.53 * bend);
+        chest.rotateX(0.36 * bend);
+        neck.rotateX(0.18 * bend);
+        aimBoneLocalY(upperArmL, a.group, _targetDir.set(0.22, -0.91, 0.38), bend);
+        aimBoneLocalY(forearmL, a.group, _targetDir.set(0.11, -0.88, 0.44), bend);
+      }
+
+      if (load > 0.001) {
+        // One arm supports the roll. His sore hand stays tucked near his ribs.
+        aimBoneLocalY(upperArmL, a.group, _targetDir.set(0.51, -0.68, 0.52), load);
+        aimBoneLocalY(forearmL, a.group, _targetDir.set(0.12, 0.95, 0.1), load);
+        aimBoneLocalY(upperArmR, a.group, _targetDir.set(-0.09, -0.93, 0.35), load);
+        aimBoneLocalY(forearmR, a.group, _targetDir.set(0.73, 0.37, 0.53), load);
+      }
+      if (wave > 0.001 && upperArmR && forearmR) {
+        const sway = Math.sin(t * 5.0);
+        aimBoneLocalY(upperArmR, a.group, _targetDir.set(-0.42 + sway * 0.14, 0.88, 0.22), wave);
+        aimBoneLocalY(forearmR, a.group, _targetDir.set(-0.22 + sway * 0.56, 0.88, 0.18), wave);
+        cloth.rotation.z = sway * 0.35;
+      }
+    };
+  }
 }

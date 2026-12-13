@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { rollAtShore, seats } from '../squad-cast.mjs';
 import { parseBeachRun, formatBeachRunSummary, formatBeachRunDialogue } from '../campaign/beach-continuity.mjs';
 
 const indexHtml = fs.readFileSync(path.resolve(import.meta.dirname, '..', 'index.html'), 'utf8');
@@ -27,7 +28,28 @@ test('Zero-friction instant drop-in ("JUMP INTO THE SURF") and camera/weapon cus
   assert.match(indexHtml, /function instantDropIn\(\)/);
   assert.match(indexHtml, /phase='boat';time=9\.8;/);
   assert.match(indexHtml, /dropBtnEl\.addEventListener\('click',instantDropIn\)/);
-  assert.match(indexHtml, /const dropBtn=\$\('instantDrop'\);if\(dropBtn\)\{dropBtn\.disabled=true/);
+});
+
+test('Unavailable WebGL disables both landing actions without lengthening their labels', () => {
+  const button = textContent => ({
+    textContent,
+    setAttribute(key, value) { this[key] = value; },
+  });
+  const ui = {
+    start: button('PLAY FULL INTRO'),
+    instantDrop: button('JUMP INTO THE SURF'),
+    webglBanner: { id: 'webglBanner', hidden: true },
+    inlandLink: { classList: new Set() },
+  };
+  vm.runInNewContext(extractFunc('showWebGLFallback') + '\nshowWebGLFallback()', { $: id => ui[id] });
+  assert.equal(ui.webglBanner.hidden, false);
+  assert.equal(ui.start.textContent, 'PLAY FULL INTRO');
+  assert.equal(ui.instantDrop.textContent, 'JUMP INTO THE SURF');
+  for (const action of [ui.start, ui.instantDrop]) {
+    assert.equal(action.disabled, true);
+    assert.equal(action['aria-describedby'], ui.webglBanner.id);
+  }
+  assert.ok(ui.inlandLink.classList.has('webgl-highlight'));
 });
 
 test('D-Day Horizon Spectacle defines naval armada salvoes, flybys, audio, quality scaling, and zero hitbox impact', () => {
@@ -98,6 +120,8 @@ test('Frontline Dispatch Postcard (1200x630 PNG) is wired for both Survived and 
 test('Beach-to-bluff continuity export saves omaha.beachRun.v1 with exact required fields', () => {
   const store = new Map();
   const ctx = vm.createContext({
+    rollAtShore, deathCount: 0,
+    soldiers: seats.map(squadId => ({ squadId, alive: true })),
     time: 145.6,
     runStartedAt: 10.2,
     helped: 3,

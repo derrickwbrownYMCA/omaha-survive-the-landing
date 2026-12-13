@@ -93,7 +93,7 @@ test('FPS and automatic quality use real frame intervals even below 20 FPS, excl
     performance: { now: () => now }, requestAnimationFrame() {}, sfxLoops() {},
     document: { hidden: false, addEventListener(name, fn) { visibility = fn; } },
     prevFrame: null, frameSamples: 0, frameAccumulator: 0, adaptationStreak: 0,
-    started: false, skyDome: null, renderer: null, FPSX: false,
+    started: true, paused: true, skyDome: null, renderer: null, FPSX: false,
     $: () => display, adaptiveQuality: fps => readings.push(fps),
   };
   vm.runInNewContext(slice("document.addEventListener('visibilitychange'", 'function resize()'), ctx);

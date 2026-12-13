@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "runs": [
+    {
+      "history": ["stay", "lane", "copy", "copy", "porters", "unload", "partners", "unload", "carry", "unload"],
+      "expected": { "minutes": 0, "safe": 6, "names": 6, "outcome": "accounted", "ives": "resting", "soto": 3, "lyle": 2, "rusk": 2 }
+    },
+    {
+      "history": ["salvage", "list", "reassure", "copy", "wheels", "unload", "wheels", "unload"],
+      "expected": { "minutes": 0, "safe": 6, "names": 6, "outcome": "accounted", "ives": "evacuated", "soto": 0, "lyle": 0, "rusk": 3 }
+    },
+    {
+      "history": ["stay", "list", "partners", "unload", "count", "porters", "unload", "copy"],
+      "expected": { "minutes": 0, "safe": 4, "names": 6, "outcome": "divided", "ives": "resting", "soto": 3, "lyle": 2, "rusk": 3 }
+    },
+    {
+      "history": ["stay", "lane", "partners", "unload", "count", "porters", "unload", "carry", "unload", "copy"],
+      "expected": { "minutes": 0, "safe": 6, "names": 3, "outcome": "unknown", "ives": "resting", "soto": 3, "lyle": 2, "rusk": 2 }
+    },
+    {
+      "history": ["salvage", "lane", "leave"],
+      "expected": { "minutes": 8, "safe": 0, "names": 0, "outcome": "cutoff", "ives": "evacuated", "soto": 0, "lyle": 2, "rusk": 2 }
+    }
+  ]
+}
