@@ -129,6 +129,9 @@ export function createExplorer(host, config) {
     actors,
     valid,
     groundY = () => 0,
+    surfaceAt,
+    onCheckIn,
+    dissolve = false,
     cameraBlocked,
     siteForAction,
     dispatches = [],
@@ -334,7 +337,25 @@ export function createExplorer(host, config) {
     cameraBtn.onclick = () => captureSnapshot();
   }
 
+  let oldFrame;
   function update(s, page, saved) {
+    // Cross-dissolve only between actual chapter-zero camera cuts. Input,
+    // checkpoints and accessible actions always move to the next page at once.
+    oldFrame?.remove();
+    oldFrame = null;
+    if (dissolve && state && state.node !== s.node && canvas.width && canvas.height) {
+      const still = document.createElement('canvas');
+      const ctx = still.getContext('2d');
+      if (ctx) {
+        still.width = canvas.width;
+        still.height = canvas.height;
+        still.className = 'bluff-cut';
+        still.setAttribute('aria-hidden', 'true');
+        ctx.drawImage(canvas, 0, 0);
+        canvas.after(still);
+        oldFrame = still;
+      }
+    }
     state = s;
     actions = page.actions;
     dirty = false;
@@ -368,6 +389,14 @@ export function createExplorer(host, config) {
       return el;
     });
     draw(0);
+    if (oldFrame) {
+      const still = oldFrame;
+      const fade = still.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
+      fade.onfinish = () => {
+        still.remove();
+        if (oldFrame === still) oldFrame = null;
+      };
+    }
   }
 
   function resetInput() {
@@ -422,6 +451,7 @@ export function createExplorer(host, config) {
         e.preventDefault();
         captureSnapshot();
       }
+      if (!e.repeat && e.code === 'KeyC') onCheckIn?.();
     },
     opts,
   );
@@ -623,7 +653,8 @@ export function createExplorer(host, config) {
       setNote(man ? man.name + '  ·  ' + man.voice : originalNote);
       speaker = closest;
     }
-    audio?.tick(dt, { speed, jogging: effectiveJog });
+    if (closest && noteEl.hidden) noteEl.hidden = false;
+    audio?.tick(dt, { speed, jogging: effectiveJog, surface: surfaceAt?.(p.x, p.z) });
     host.dataset.gait =
       speed <= 0.15 ? 'idle' : effectiveJog ? 'jog' : 'walk';
 

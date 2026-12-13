@@ -447,20 +447,24 @@ export function createCampaignAudio() {
     src.start(now, Math.random() * 1.5, 0.08);
   }
 
-  function playFootstep(jogging = false) {
+  function playFootstep(jogging = false, surface = null) {
     if (!ctx || !master || muted || !pinkBuf) return;
     const now = ctx.currentTime;
     const src = ctx.createBufferSource();
     src.buffer = pinkBuf;
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = (jogging ? 460 : 320) + Math.random() * 140;
+    const grass = surface === 'grass';
+    // Keep the existing footfall for other chapters; the bluff gets a softer,
+    // lower verge step against the slightly drier dirt lane.
+    bp.frequency.value = (jogging ? 460 : 320) + Math.random() * 140 +
+      (grass ? -75 : surface === 'lane' ? 35 : 0);
     bp.Q.value = 0.9;
     const g = ctx.createGain();
-    const peak = jogging ? 0.11 : 0.068;
+    const peak = (jogging ? 0.11 : 0.068) * (grass ? 0.78 : surface === 'lane' ? 1.06 : 1);
     g.gain.setValueAtTime(0.0001, now);
     g.gain.linearRampToValueAtTime(peak, now + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + (jogging ? 0.085 : 0.105));
+    g.gain.exponentialRampToValueAtTime(0.0001, now + (jogging ? 0.085 : 0.105) * (grass ? 1.18 : 1));
     src.connect(bp);
     bp.connect(g);
     g.connect(master);
@@ -522,6 +526,26 @@ export function createCampaignAudio() {
       tg.connect(master);
       tone.start(now + 0.04);
       tone.stop(now + 0.24);
+      return;
+    }
+
+    if (kind === 'blanket') {
+      // The cloth unfolds as the player helps with the blanket.
+      const src = ctx.createBufferSource();
+      src.buffer = pinkBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(720, now);
+      bp.frequency.exponentialRampToValueAtTime(390, now + 0.28);
+      bp.Q.value = 0.72;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.038, now + 0.055);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(master);
+      src.start(now, Math.random() * 1.2, 0.32);
       return;
     }
 
@@ -591,14 +615,14 @@ export function createCampaignAudio() {
       spatialState = { ...spatialState, ...next };
       applySpatial();
     },
-    tick(dt, { speed = 0, jogging = false } = {}) {
+    tick(dt, { speed = 0, jogging = false, surface = null } = {}) {
       if (!ctx || muted || !dt) return;
       // Footsteps synced to walk vs jog speed.
       if (speed > 0.35) {
         const cadence = jogging ? 0.31 : 0.48;
         stepTimer -= dt * clamp(speed / (jogging ? 5.0 : 3.2), 0.7, 1.4);
         if (stepTimer <= 0) {
-          playFootstep(jogging);
+          playFootstep(jogging, surface);
           stepTimer = cadence;
         }
       } else {

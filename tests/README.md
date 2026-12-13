@@ -10,6 +10,7 @@ After `npm ci --prefix tests`, run the following commands from the repo root. Th
 - `node tests/campaign-handoff.mjs` stages an assist and the final encounter, then follows Continue Inland and verifies the checkpoint.
 - `node tests/squad-loading-browser.mjs` delays and fails the model request at the tower, verifies a retry with the same checkpoint, then changes scenes during a delayed download.
 - `node tests/campaign-browser.mjs` exercises Level 0 and all four chapters, including a delayed chapter transition, the Field Book and checkpoint recovery. After navigation it waits for the selected chapter’s animated squad and position, or the field sketch in the WebGL-disabled test.
+- `node tests/bluff-browser.mjs` checks the Level 0 ascent, blanket choice, nearby check-in, checkpoint reload, overlook, signal and village handoff with keyboard and touch. The touch run uses reduced motion. Set `REVIEW_COPY` to test a standalone review build.
 
 ## Graphics and route checks
 

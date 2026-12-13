@@ -219,7 +219,15 @@ export function dressSquad(actors, { root, idle, walk, jog }) {
       waist.rotateZ(0.032 * shift * rest - 0.095 * load);
       chest.rotateX(0.028 + 0.018 * breathing + 0.115 * load);
       neck.rotateY(glance + rest * (0.13 * Math.sin(t * 0.7) + 0.055 * shift));
-      neck.rotateX(0.035 * breathing - 0.07 * load - 0.04 * wave);
+      neck.rotateX(0.035 * breathing - 0.07 * load - 0.04 * wave + 0.21 * (opts.nod ?? 0));
+      if (opts.stoop) {
+        const bend = opts.stoop;
+        waist.rotateX(0.53 * bend);
+        chest.rotateX(0.36 * bend);
+        neck.rotateX(0.18 * bend);
+        aimBoneLocalY(upperArmL, a.group, _targetDir.set(0.22, -0.91, 0.38), bend);
+        aimBoneLocalY(forearmL, a.group, _targetDir.set(0.11, -0.88, 0.44), bend);
+      }
 
       if (load > 0.001) {
         // One arm supports the roll. His sore hand stays tucked near his ribs.

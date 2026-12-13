@@ -37,7 +37,7 @@ export default function rally(s) {
           : 'A strip of white shirt flies from the rust-red tank. The roar from the beach has faded to a low hum.') +
         ' ' + porter + ' is trying to shoulder his blanket roll with one good hand. The roll call has already started.',
       actions: [
-        { label: 'Carry his blanket to the pennant', to: 'tower', set: { helped: true } },
+        { label: 'Carry his blanket to the pennant', to: 'tower', set: { helped: true }, cue: 'blanket' },
         { label: 'Walk straight to the rally', to: 'tower', set: { helped: false } },
       ],
     };

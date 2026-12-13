@@ -400,6 +400,7 @@ async function showGreen(page, version, retry = false) {
   }
   // Retire the outgoing controls synchronously. A second tap during import
   // must not advance the newly saved chapter using the old @next marker.
+  const leavingBluff = worldChapter === 0 && s.chapter === 1;
   if (world) closeWorld();
   showSketchStatus(false);
   try {
@@ -424,6 +425,7 @@ async function showGreen(page, version, retry = false) {
     squadStatus.hidden = true;
     host.setAttribute('aria-label', cfg.label);
     host.dataset.mode = cfg.name;
+    host.classList.toggle('arrive-from-bluff', leavingBluff);
     host.hidden = false;
     document.body.classList.add('in-village');
     audio.setScene(cfg.name);

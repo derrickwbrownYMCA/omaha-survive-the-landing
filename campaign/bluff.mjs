@@ -1,17 +1,10 @@
 import * as T from 'three';
 import { createExplorer } from './explorer.mjs';
 import { figure } from './village-squad.mjs';
-import { buildBluff, tankX, tankZ } from './bluff-art.mjs';
-import { inlandIdentity, people } from '../squad-cast.mjs';
-
-const greetings = {
-  ames: '“Breakfast tomorrow. What’ll it be?”',
-  fenn: '“One L in Bell or two? I want it right.”',
-  pike: '“See that little gate? That’s our road.”',
-  ives: '“Hang on to that pencil stub. I can split it for you.”',
-  soto: '“First time I’ve seen the sun up without a cart in front of me.”',
-  lyle: '“Give me a corner to hold.”',
-};
+import { buildBluff } from './bluff-art.mjs';
+import { tankX, tankZ, bluffY, surfaceAt, smooth } from './bluff-ground.mjs';
+import { inlandIdentity } from '../squad-cast.mjs';
+import { bluffLine } from './bluff-dialogue.mjs';
 
 function valid(x, z) {
   return (
@@ -53,7 +46,7 @@ function blanket(scene) {
     new T.BoxGeometry(1.94, 0.065, 1.23),
     new T.MeshStandardMaterial({ color: 0x927546 }),
   );
-  rug.position.set(0.46, 0.052, -2.25);
+  rug.position.set(0.46, bluffY(0.46, -2.25) + 0.036, -2.25);
   rug.rotation.y = -0.17;
   const sheet = new T.Mesh(
     new T.BoxGeometry(0.46, 0.018, 0.33),
@@ -62,7 +55,14 @@ function blanket(scene) {
   sheet.position.y = 0.048;
   rug.add(sheet);
   scene.add(bundle, rug);
-  return { bundle, rug };
+  // Two faded woven stripes and the edge of the morning roll.
+  for (const x of [-0.86, -0.79, 0.79, 0.86]) {
+    const stripe = new T.Mesh(new T.BoxGeometry(0.034, 0.007, 1.23),
+      new T.MeshStandardMaterial({ color: 0x645039 }));
+    stripe.position.set(x, 0.033, 0);
+    rug.add(stripe);
+  }
+  return { bundle, rug, sheet };
 }
 
 const angles = {
@@ -78,14 +78,14 @@ export function exploreBluff(host, callbacks) {
     chapterLabel: 'Level 00 &nbsp; / &nbsp; Above the wall',
     title: 'The white pennant',
     ariaLabel: 'Explore the bluff above Omaha Beach',
-    fogColor: 0xefdbb9,
-    fogDensity: 0.009,
+    fogColor: 0xf2e2cb,
+    fogDensity: 0.0118,
     cameraFar: 235,
-    hemiLight: [0xfff2ce, 0x9e8a6f, 1.75],
+    hemiLight: [0xdfeaf2, 0xa69983, 1.82],
     sunLight: {
-      color: 0xffda9b,
-      intensity: 2.8,
-      pos: [-14, 18, -16],
+      color: 0xffdb9d,
+      intensity: 3.14,
+      pos: [-9, 12, -21],
       target: [0, 0, -1],
       range: 22,
       top: 23,
@@ -97,6 +97,7 @@ export function exploreBluff(host, callbacks) {
     markerInset: 66,
     setup({ scene }) {
       const animate = buildBluff(scene);
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const hero = figure(scene, 0, 0),
         porter = figure(scene, -3.32, 6.35);
       hero.squadId = 'rusk';
@@ -112,22 +113,44 @@ export function exploreBluff(host, callbacks) {
         .map(([id, x, z]) => Object.assign(figure(scene, x, z), { squadId: id }));
       const webb = figure(scene, -1.42, 12.7);
       webb.squadId = 'webb';
-      const { bundle, rug } = blanket(scene);
+      const { bundle, rug, sheet } = blanket(scene);
       porter.bundle = bundle;
       const note = host.querySelector('.field-note');
       const title = host.querySelector('.land-caption b');
+      const ask = document.createElement('button');
+      ask.type = 'button';
+      ask.className = 'bluff-check';
+      ask.textContent = 'Check in';
+      ask.setAttribute('aria-keyshortcuts', 'C');
+      const listeners = [...circle, porter, webb];
       let state,
         defaultNote,
+        nearby = null,
+        checkedAt = null,
+        spread = false,
         elapsed = 0,
         echoed = false;
+      function checkIn() {
+        if (!nearby || checkedAt !== null || !ask.isConnected) return;
+        checkedAt = elapsed;
+        note.textContent = bluffLine(nearby, state, true);
+      }
+      ask.onclick = checkIn;
       return {
         hero,
         actors: [hero, porter, ...circle, webb],
         valid,
+        groundY: bluffY,
+        surfaceAt,
+        onCheckIn: checkIn,
+        dissolve: !reduced,
         siteForAction,
         datasetKeys: ['signal', 'view'],
         cameraBlocked: (x, z) => Math.abs(x - tankX) < 1.99 && Math.abs(z - tankZ) < 2.16,
         onUpdate(s, page, saved, { placeHero, setMission, setNote }) {
+          spread = !reduced && state?.node === 'start' && s.node === 'tower' && s.helped;
+          nearby = null;
+          checkedAt = null;
           state = s;
           host.dataset.view = s.node;
           elapsed = 0;
@@ -151,11 +174,22 @@ export function exploreBluff(host, callbacks) {
           porter.group.position.set(...(first || !s.helped ? [-3.32, 0, 6.35]
             : answer ? [-2.38, 0, -1.58] : [-0.82, 0, -2.15]));
           porter.group.rotation.y = first || !s.helped ? 0.25 : answer ? 0.12 : 1.32;
+          const pos = porter.group.position;
+          pos.y = bluffY(pos.x, pos.z);
           bundle.visible = first || !s.helped;
           rug.visible = !first && s.helped;
-          for (const a of circle) a.group.lookAt(0.41, 0, -1.53);
+          rug.scale.x = 1;
+          rug.position.x = 0.46;
+          sheet.visible = true;
+          for (const a of circle) {
+            const p = a.group.position;
+            p.y = bluffY(p.x, p.z);
+            a.group.lookAt(0.41, p.y, -1.53);
+          }
           webb.group.visible = answer || Boolean(s.foundWebb);
           webb.group.position.set(...(answer ? [-1.45, 0, 12.95] : [0.52, 0, -0.97]));
+          const w = webb.group.position;
+          w.y = bluffY(w.x, w.z);
           webb.group.rotation.y = Math.PI;
           setMission(page.objective);
           const count = s.beachRun?.soldiersHelped;
@@ -183,27 +217,54 @@ export function exploreBluff(host, callbacks) {
           elapsed += dt;
           const origin = porter.group.position,
             player = hero.group.position;
+          // The first visit shows Reed laying the blanket out. Restoring the
+          // checkpoint shows the finished action, never a second handoff.
+          let stoop = 0;
+          if (spread) {
+            const width = 0.08 + 0.92 * smooth(0.3, 1.34, elapsed);
+            rug.scale.x = width;
+            rug.position.x = 0.46 - (1 - width) * 0.94;
+            sheet.visible = elapsed > 1.32;
+            stoop = smooth(0, 0.47, elapsed) * (1 - smooth(1.03, 1.98, elapsed));
+            if (elapsed > 2) spread = false;
+          }
           let speaker = null, nearest = 2.15;
+          if (state.node === 'tower' && elapsed > 0.8) {
+            for (const a of listeners) {
+              if (!a.group.visible || (a === porter && !state.helped)) continue;
+              const { x, z } = a.group.position;
+              const d = Math.hypot(player.x - x, player.z - z);
+              if (d < nearest) {
+                speaker = a.squadId;
+                nearest = d;
+              }
+            }
+          }
+          if (nearby !== speaker) {
+            nearby = speaker;
+            checkedAt = null;
+            note.textContent = nearby ? bluffLine(nearby, state) : defaultNote;
+            if (nearby) note.append(ask);
+          }
+          // Moving dismisses the objective caption. A nearby conversation
+          // stays readable even if the player took another step toward it.
+          if (nearby && note.hidden) note.hidden = false;
+          const nod = checkedAt === null || reduced ? 0 : Math.sin(Math.PI * smooth(0.05, 0.91, elapsed - checkedAt));
           for (const a of circle) {
             const { x, z } = a.group.position;
             const distance = Math.hypot(player.x - x, player.z - z);
             const angle = Math.atan2(player.x - x, player.z - z) - a.group.rotation.y;
-            a.animate(dt, 0, { look: distance < 4 && Math.cos(angle) > 0 ? Math.sin(angle) * 0.65 : 0 });
-            if (distance < nearest) {
-              speaker = a.squadId;
-              nearest = distance;
-            }
-          }
-          if (state.node === 'tower' && elapsed > 0.8) {
-            const line = speaker === 'lyle' && state.beachRun?.returnedKnock
-              ? (state.foundWebb ? '“That’s one more we can count.”' : '“There. Hear him? Two, just like ours.”')
-              : greetings[speaker];
-            const words = speaker ? people[speaker].name + '  ·  ' + line : defaultNote;
-            if (words !== note.textContent) note.textContent = words;
+            a.animate(dt, 0, {
+              look: distance < 4 && Math.cos(angle) > 0 ? Math.sin(angle) * 0.65 : 0,
+              nod: nearby === a.squadId ? nod : 0,
+            });
           }
           const angle = Math.atan2(player.x - origin.x, player.z - origin.z) - porter.group.rotation.y;
           const look = Math.atan2(Math.sin(angle), Math.cos(angle));
-          porter.animate(dt, 0, { look: Math.abs(look) < 1.5 ? look * 0.66 : 0 });
+          porter.animate(dt, 0, {
+            look: Math.abs(look) < 1.5 ? look * 0.66 : 0, stoop,
+            nod: nearby === porter.squadId ? nod : 0,
+          });
           if (!webb.group.visible) return;
           const arriving = state.node === 'knock';
           if (arriving && !echoed && elapsed >= 1.16) {
@@ -215,8 +276,9 @@ export function exploreBluff(host, callbacks) {
           const p = webb.group.position;
           const speed = arriving && echoed && p.z > 7.85 ? 1.56 : 0;
           if (arriving) p.z = Math.max(7.85, p.z - speed * dt);
+          p.y = bluffY(p.x, p.z);
           webb.setWaving?.(arriving && echoed);
-          webb.animate(dt, speed);
+          webb.animate(dt, speed, { nod: nearby === 'webb' ? nod : 0 });
         },
       };
     },
