@@ -22,3 +22,26 @@ test('nearby soldiers match clip speed to actual world speed and retain their ga
  const pick=new Function('rzFlag','clamp','waterDepth',section('const TERRAIN_GAIT=', '// ----- 4.')+';return TERRAIN_GAIT.pick.bind(TERRAIN_GAIT)')(()=>true,THREE.MathUtils.clamp,()=>0);
  for(const gait of ['Walk','Jog']){const [name,rate]=pick({hs:1.02,z:0,act:gait},{},2.08);assert.equal(name,gait);assert.ok(Math.abs(rate*(gait==='Walk'?1.1:5.9)*.95*1.02-2.08)<1e-8)}
 });
+
+test('inland feet share a phase through starts, pace changes and stops', async () => {
+  const {createStride} = await import('../campaign/stride.mjs');
+  const mixer = new THREE.AnimationMixer(new THREE.Group());
+  const action = (name, seconds) => mixer.clipAction(new THREE.AnimationClip(name, seconds, [])).play();
+  const idle = action('Idle', 2.5), walk = action('Walk', 4/3), jog = action('Jog', 14/15);
+  const step = createStride(idle, walk, jog, 1);
+  for (const speed of [1.1, 3.35, 5.2, 3.35, 0]) {
+    const before = walk.time;
+    for (let i=0; i<30; i++) {
+      step(1/30, speed, speed>4);
+      mixer.update(1/30);
+      const walkPhase = walk.time / walk.getClip().duration;
+      const jogPhase = jog.time / jog.getClip().duration;
+      assert.ok(Math.abs((walkPhase + .95) % 1 - jogPhase) < 1e-6);
+      assert.ok(Math.abs(walk.weight + jog.weight + idle.weight - 1) < 1e-6);
+      if (i===0 && !speed) assert.ok(idle.weight < 1, 'ease into idle');
+    }
+    if (!speed) assert.equal(walk.time,before,'feet stop advancing when stationary');
+    if (speed===1.1) assert.ok(Math.abs(walk.time - 1) < 1e-6);
+  }
+  assert.ok(idle.weight > .999);
+});

@@ -15,7 +15,9 @@ From this branch, run `python3 -m http.server 4173 --bind 127.0.0.1` and open [T
 2. Finish the landing with the same soldier and choose **Continue inland to the bluff**. A replacement soldier starts without the previous soldier’s reply.
 3. In **Above the wall**, carry the blanket or go straight to the tower. If you answered on the boat, try **Tap twice on the tank** before you take the village road. Look back downhill to see the crossing. Either route lets you continue to Chapter 1.
 
-The two knocks are audible with sound enabled and have a visual cue for muted play. The new title illustration was generated for Omaha. It is separate from the animated boat scene, which keeps the original soldier models and camera shots.
+The two knocks are audible with sound enabled and have a visual cue for muted play. The new title illustration was generated for Omaha. The animated boat scene keeps the original skeleton and all eight camera shots.
+
+Watch Lyle turn to Reed after the knocks. Their shoulders move with the boat and they meet each other’s eyes before nodding. At the bluff, the blanket carrier supports the roll with one arm and relaxes his posture if you help him. Try switching between walking and jogging on the path.
 
 The intro waits for the animated squad. If the model download fails, select **Retry intro** to try again. You can still jump into the surf with simplified figures or use the inland field book. The standalone review file includes the squad model and decodes it locally.
 
@@ -37,6 +39,8 @@ The first ten seconds follow two men at the gunwale: one steadies himself on the
 The third-person soldier leans into motion, settles after a sprint and shifts weight when crouching or getting up. Both hands follow the carried prop; the support hand can leave it to signal or brace. These are display poses only: movement speed, aim and weapon behavior are unchanged.
 
 ## Soldier realism (v4.5)
+The boat and field book use six original face shapes from `soldier-portrait.mjs`. The near mesh combines the head, fitted helmet and tailored jacket on the existing rig. Soldiers with the same face share geometry. The distant figures retain their simpler silhouettes. Inland, `campaign/stride.mjs` keeps the two movement clips on the same step as speed changes.
+
 Soldier realism, in six self-contained sections near the end of `index.html` (each with its own config constants and switch; `?realism=0` turns all six off):
 - **Movement variety** (`SOLDIER_VARIETY`, `?variety=0`): each man has his own pace with slow surges, stride length, step-rate drift, hunch and sway, and every loop starts at his own point in the cycle, so the crowd no longer moves in step.
 - **Reactions to fire** (`REACTIONS`, `?reactions=0`): men flinch at near misses, dive flat when there is no steel close by, crawl to the next obstacle and sometimes freeze behind it. Deaths and wounds fall differently (crumple, stagger, drop to the knees, pitch forward; wounded lie on their backs, sit, double over or crawl). Nearby men drag wounded comrades back to cover and kneel by them.

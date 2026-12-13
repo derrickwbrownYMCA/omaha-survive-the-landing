@@ -1,6 +1,10 @@
+import { addPortrait } from './soldier-portrait.mjs';
+export { fitPortrait } from './soldier-portrait.mjs';
+
 // Original bind-space tailoring for the existing CC0 mannequin. These surfaces are
 // merged into its near LOD, not attached as separately drawn objects per soldier.
 export function tailorUniform(T, part, B, parts, C) {
+  addPortrait(T, part, B, parts);
   const vec=(x,y,z)=>new T.Vector3(x,y,z), tr=(x,y,z)=>new T.Matrix4().makeTranslation(x,y,z);
   const add=(g,b,c,m)=>{const p=part(g,B('DEF-'+b),c,m);parts.push(p);return p};
   function oval(b,c,x,y,z,rx,ry,rz) {return add(new T.SphereGeometry(1,12,8).scale(rx,ry,rz),b,c,tr(x,y,z))}
@@ -20,7 +24,11 @@ export function tailorUniform(T, part, B, parts, C) {
     return p;
   }
   const shirt=C.JACKET,fold=0xa99a82,seam=0x716659,canvas=C.PACK,web=C.WEB,hide=C.BOOT;
-  cloth([[0,.925,-.006,.175,.146,'hips'],[0,.947,-.005,.179,.149,'hips'],[0,1.057,-.003,.148,.140,'spine001'],[0,1.11,-.002,.16,.144,'spine001'],[0,1.2,-.006,.169,.15,'spine002'],[0,1.33,-.012,.194,.156,'spine003'],[0,1.416,-.021,.205,.147,'spine003'],[0,1.464,-.029,.169,.115,'spine003'],[0,1.51,-.023,.078,.079,'neck']],shirt);
+  cloth([[0,.925,-.006,.169,.14,'hips'],[0,.947,-.005,.173,.144,'hips'],[0,1.057,-.003,.147,.14,'spine001'],[0,1.11,-.002,.153,.14,'spine001'],[0,1.2,-.006,.163,.147,'spine002'],[0,1.33,-.012,.19,.155,'spine003'],[0,1.416,-.021,.202,.147,'spine003'],[0,1.464,-.029,.175,.115,'spine003'],[0,1.51,-.023,.096,.096,'neck']],shirt);
+  // The turned collar rises up the neck. Both edges follow the same joint so
+  // the neckline stays closed as a man turns his head over his shoulder.
+  cloth([[0,1.474,-.019,.105,.102,'spine003'],[0,1.502,-.012,.089,.095,'neck'],[0,1.54,-.012,.078,.084,'neck']],seam,{fold:.011});
+  cloth([[0,1.506,-.012,.094,.10,'neck'],[0,1.54,-.012,.082,.088,'neck']],fold,{fold:.009});
   strip('spine002',seam,[0,1.11,.145],[0,1.42,.132],.012,.007);
   for(const s of [-1,1]) {const sd=s===1?'L':'R',th='thigh'+sd,sh='shin'+sd,foot='foot'+sd,ua='upper_arm'+sd,fa='forearm'+sd;
     // Pleated, bloused trousers over the boot top and a strapped cargo pocket.
@@ -41,14 +49,19 @@ export function tailorUniform(T, part, B, parts, C) {
         skinIndex.setY(i,B('DEF-toe'+sd));skinWeight.setXY(i,1-t,t)}}
     for(const y of [.192,.229]){cloth([leg(y,-.037,.070,.077,sh),leg(y+.015,-.037,.071,.078,sh)],0x625046,{fold:0});strip(sh,0x807765,[s*.162,y,-.043],[s*.162,y+.019,-.043],.012,.022)}
     for(let k=0;k<4;k++){let y=.088+k*.018,z=.061-k*.009;strip(k?'shin'+sd:foot,0x817565,[s*.094-.025,y,z],[s*.094+.024,y+.009,z-.006],.005,.006)}
-    const sleeve=(x,w,d,b,crease=0)=>[s*x,1.442,-.066,w,d,b,crease];
+    // Thin the clustered folds along the upper arm but leave room for the
+    // elbow inside the fabric. The roll at the cuff still stands proud.
+    const sleeve=(x,w,d,b,crease=0)=>{
+      const taper=.885+.085*T.MathUtils.smoothstep(x,.31,.47);
+      return [s*x,1.442,-.066,w*taper,d*taper,b,crease];
+    };
     const sleeveGeo=cloth([sleeve(.135,.057,.066,ua),sleeve(.174,.089,.096,ua),sleeve(.206,.094,.098,ua),sleeve(.251,.085,.088,ua),sleeve(.317,.078,.081,ua),sleeve(.362,.074,.075,ua,.016),sleeve(.385,.078,.080,ua,.018),sleeve(.401,.071,.071,ua,.018),sleeve(.435,.078,.073,ua,-.012),sleeve(.449,.071,.073,ua,-.011),sleeve(.47,.070,.068,fa),sleeve(.512,.069,.064,fa)],shirt,{arm:s});
     const {position,skinIndex,skinWeight}=sleeveGeo.attributes;
     for(let i=0;i<position.count;i++){const x=Math.abs(position.getX(i));if(x<.205){const t=.72*(1-T.MathUtils.smoothstep(x,.135,.205));skinIndex.setY(i,B('DEF-shoulder'+sd));skinWeight.setXY(i,1-t,t)}}
     cloth([sleeve(.487,.069,.068,fa),sleeve(.494,.077,.072,fa),sleeve(.518,.074,.074,fa),sleeve(.541,.069,.068,fa),sleeve(.544,.062,.062,fa)],fold,{arm:s});
     // Sloped collar points, pleated pockets and continuous over-shoulder suspenders.
     const lapel=new T.BufferGeometry();lapel.setAttribute('position',new T.Float32BufferAttribute([
-      s*.014,1.481,.093, s*.055,1.512,.056, s*.098,1.483,.066, s*.069,1.436,.119],3));
+      s*.012,1.483,.103, s*.043,1.537,.067, s*.097,1.494,.069, s*.069,1.43,.122],3));
     lapel.setIndex(s>0?[0,3,1,1,3,2]:[0,1,3,1,2,3]);lapel.computeVertexNormals();add(lapel,'spine003',fold);
     for(const [y,z,b] of [[1.319,.135,'spine003'],[.991,.129,'hips']]){
       strip(b,0x877965,[s*.08,y-.048,z],[s*.08,y+.029,z],.092,.021);

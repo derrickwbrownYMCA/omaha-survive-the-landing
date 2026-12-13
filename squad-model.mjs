@@ -1,4 +1,5 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { trimMannequin } from './soldier-portrait.mjs';
 
 // The standalone review file carries the same self-contained GLB as the website.
 // Decode it locally so the preview never has to fetch a multi-megabyte data URL.
@@ -32,5 +33,9 @@ export async function loadSquadModel(retry = false) {
   if (data.byteLength < 12 || new DataView(data).getUint32(0, true) !== 0x46546c67) {
     throw new Error('Expected a binary glTF squad model');
   }
-  return new GLTFLoader().parseAsync(data, '');
+  const model = await new GLTFLoader().parseAsync(data, '');
+  model.scene.traverse(node => {
+    if (node.isSkinnedMesh) trimMannequin(node.geometry);
+  });
+  return model;
 }

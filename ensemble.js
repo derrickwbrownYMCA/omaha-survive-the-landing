@@ -1,7 +1,8 @@
 // Two men in the same landing party from the opening shot through the surf.
 // The module passes THREE in; this deliberately has no game-state or audio dependencies.
 function createLandingEnsemble(T) {
-  const rigs = new WeakMap(), replies = new Map();
+  const rigs = new WeakMap(), partners = new WeakMap(), replies = new Map();
+  const turnHead = new T.Quaternion(), gaze = new T.Quaternion();
   const target = new T.Vector3(), pole = new T.Vector3(), palm = new T.Vector3(), wrist = new T.Vector3();
   const ease = x => (x = Math.min(1, Math.max(0, x)), x*x*(3-2*x));
   const beat = (t,a,b,c,d) => ease((t-a)/(b-a)) * (1-ease((t-c)/(d-c)));
@@ -41,13 +42,13 @@ function createLandingEnsemble(T) {
   function helmet(parent,box) {
     if(box.isEmpty())return;
     const center = box.getCenter(new T.Vector3()), size=box.getSize(new T.Vector3());
-    const rx=size.x*.49, rz=size.z*.495, high=size.y*.81, brim=box.max.y-high;
+    const rx=size.x*.439, rz=size.z*.43, high=size.y*.81, brim=box.max.y-high;
     const point=(a,p)=>[center.x+rx*Math.cos(a)*Math.sin(p),brim+high*Math.cos(p),center.z+rz*Math.sin(a)*Math.sin(p)];
     // The shared shell material carries the mesh; this man's short scrim strips
     // still distinguish him from the blanket carrier in the opening exchange.
     const tabs=new T.InstancedMesh(new T.BoxGeometry(.016,.037,.008),new T.MeshStandardMaterial({color:0x696c56,roughness:1}),7);
     const tmp=new T.Object3D();
-    for(let i=0;i<7;i++){const a=i*.898+.4;tmp.position.fromArray(point(a,1.38));tmp.rotation.set(.21,a+.96,(i%3-1)*.46);tmp.updateMatrix();tabs.setMatrixAt(i,tmp.matrix)}
+    for(let i=0;i<7;i++){const a=i*.898+.4;tmp.position.fromArray(point(a,1.38));tmp.rotation.set(-.2,Math.PI/2-a,(i%3-1)*.37,'YXZ');tmp.updateMatrix();tabs.setMatrixAt(i,tmp.matrix)}
     parent.add(tabs);
   }
   function rig(s) {
@@ -56,8 +57,13 @@ function createLandingEnsemble(T) {
     if(!s.model)return null;
     const bone=n=>s.model.getObjectByName('DEF-'+n);
     r={model:s.model,neck:bone('neck'),ua:bone('upper_armL'),fa:bone('forearmL'),h:bone('handL'),knuckle:bone('f_middle01L'),head:bone('head'), saved:[], count:0};
+    r.waist=bone('spine001');r.back=bone('spine002');r.chest=bone('spine003');
     const j=s.hi?.skeleton.bones.indexOf(r.head)??-1;
-    if(j>=0)r.forward=new T.Vector3(0,0,1).transformDirection(s.hi.bindMatrix).transformDirection(s.hi.skeleton.boneInverses[j]);
+    if(j>=0){
+      const local=s.hi.skeleton.boneInverses[j].clone().multiply(s.hi.bindMatrix);
+      r.forward=new T.Vector3(0,0,1).transformDirection(local);
+      r.eyes=new T.Vector3(0,1.669,.09).applyMatrix4(local);
+    }
     rigs.set(s,r);return r;
   }
   function dress(s,r) {
@@ -80,24 +86,65 @@ function createLandingEnsemble(T) {
   // Mixer tracks can cache constant samples and LOD can skip an update. Restore the
   // underlying pose explicitly; multiplying a nod into last frame's nod would drift.
   function remember(r,bone){if(!bone)return;const i=r.count++, item=r.saved[i]||(r.saved[i]={q:new T.Quaternion()});item.bone=bone;item.q.copy(bone.quaternion)}
-  function reset(s){const r=rigs.get(s);if(!r)return;for(let i=0;i<r.count;i++){const b=r.saved[i];b.bone.quaternion.copy(b.q)}r.count=0}
+  function reset(s){
+    const r=rigs.get(s);if(!r)return;
+    if(s.rz?.u?.rzBlink)s.rz.u.rzBlink.value=0;
+    for(let i=0;i<r.count;i++){const b=r.saved[i];b.bone.quaternion.copy(b.q)}
+    r.count=0;
+  }
   function look(r,yaw,pitch){if(!r.neck)return;remember(r,r.neck);r.neck.rotateY(yaw);r.neck.rotateX(pitch)}
   function cast(men){
     if(men.length<2)return;
     const [a,b]=men;a.ensembleRole='roll';b.ensembleRole='net';
+    partners.set(a,b);partners.set(b,a);
     a.x=-3.36;a.z=105.79;b.x=-2.18;b.z=105.6;
     a.g.position.x=a.x;b.g.position.x=b.x;
   }
   function leftHandRelease(s,t){return s.ensembleRole==='roll'?beat(t,.3,1.65,8.15,9.7):0}
+  // The eyes are above and in front of the pivot. Finish the turn in the
+  // head's local frame, after the torso has absorbed most of the boat roll.
+  function meetEyes(r, other, boat, turn) {
+    if (!other?.model || !r.eyes || !turn) return;
+    boat.localToWorld(target.set(other.x, 1.55 + 1.669 * other.model.scale.y, other.z - 110));
+    r.head.worldToLocal(target).sub(r.eyes).normalize();
+    gaze.setFromUnitVectors(r.forward, target);
+    turnHead.identity().rotateTowards(gaze, .46);
+    gaze.identity().slerp(turnHead, turn);
+    r.head.quaternion.multiply(gaze);
+  }
   function cinematic(s,t,boat,gestures,lift=0){
-    if(!s.ensembleRole)return;const r=rig(s);if(!r)return;dress(s,r);
-    if(t>=10)return;
-    const first=s.ensembleRole==='roll', turn=first?beat(t,2.15,3.35,7.55,8.85):beat(t,3.5,4.55,7.4,8.6);
-    const nod=first?.15*beat(t,6.4,6.76,6.86,7.3):.34*beat(t,4.95,5.48,5.68,6.13);
-    // The carry clip already angles the face toward the aisle. The second man
-    // turns a shoulder as well as his neck to look back across that stance.
-    s.g.rotateY((first?-.07:.69)*turn);
-    look(r,(first?-1:1)*turn*.93,nod);
+    const r=rig(s);
+    if(!r || !r.chest || !r.waist || !r.back || !r.head)return;
+    if(s.ensembleRole)dress(s,r);
+    const first=s.ensembleRole==='roll', second=s.ensembleRole==='net';
+    const turn=first?beat(t,2.15,3.35,7.55,8.85):second?beat(t,3.5,4.55,7.4,8.6):0;
+    const offset=first?1.4:second?.45:s.seed;
+    if(s.rz?.u?.rzBlink){
+      // A short closure and slower reopening, staggered on cinematic time.
+      const cycle=(t+offset)%(3.9+.38*Math.sin(offset));
+      s.rz.u.rzBlink.value=beat(cycle,.03,.095,.127,.24);
+    }
+    const breath=Math.sin(t*(1.75+.23*Math.cos(offset))+offset);
+    const brace=Math.sin(t*1.6+offset*.3);
+    const settling=1-ease((t-30)/2);
+    const twist=second?.61*turn:-.08*turn;
+    // Counterbalance through the waist. The shoulders follow the glance a
+    // fraction later, leaving both boots on the same patch of deck.
+    const shift=twist*ease(turn*1.4);
+    remember(r,r.waist);remember(r,r.back);remember(r,r.chest);remember(r,r.head);
+    r.waist.rotateY(.52*shift);
+    if(second)r.back.rotateY(.26*turn);
+    r.waist.rotateZ(settling*(.027*brace-.42*boat.rotation.z));
+    r.chest.rotateY(.48*shift);
+    r.chest.rotateX(settling*(.025+.024*breath+(first?.04:0)));
+    r.head.rotateZ(.018*breath*settling);
+    const scan=.105*Math.sin(.94*t+offset)+.06*Math.sin(1.74*t+.6*offset);
+    const listen=first?0:second?.34:.09;
+    look(r,(first?-.92:1.12)*turn+(scan+listen)*(1-turn)*settling,
+      (-.135+.026*brace-.018*breath)*settling);
+    if(!s.ensembleRole || t>=10)return;
+    meetEyes(r,partners.get(s),boat,turn);
+    r.head.rotateX(first?.12*beat(t,6.4,6.76,6.86,7.3):.20*beat(t,4.95,5.48,5.68,6.13));
     const w=leftHandRelease(s,t);if(!w||!r.ua||!r.fa||!r.h)return;
     remember(r,r.ua);remember(r,r.fa);
     s.g.updateMatrixWorld(true);

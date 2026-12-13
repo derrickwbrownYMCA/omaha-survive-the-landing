@@ -39,7 +39,6 @@ function blanket(scene) {
     tube.position.y = y;
     bundle.add(tube);
   }
-  bundle.rotation.z = 1.29;
   const rug = new T.Mesh(
     new T.BoxGeometry(1.94, 0.065, 1.23),
     new T.MeshStandardMaterial({ color: 0x927546 }),
@@ -97,9 +96,9 @@ export function exploreBluff(host, callbacks) {
       ].map(([x, z]) => figure(scene, x, z));
       const webb = figure(scene, -1.42, 12.7);
       const { bundle, rug } = blanket(scene);
+      porter.bundle = bundle;
       const note = host.querySelector('.field-note');
       const title = host.querySelector('.land-caption b');
-      const others = [...circle, porter];
       let state,
         elapsed = 0,
         echoed = false;
@@ -133,7 +132,6 @@ export function exploreBluff(host, callbacks) {
           porter.group.position.set(...(first || !s.helped ? [-3.32, 0, 6.35] : [-0.82, 0, -2.15]));
           porter.group.rotation.y = first || !s.helped ? 0.25 : 1.32;
           bundle.visible = first || !s.helped;
-          bundle.position.copy(porter.group.position).add(new T.Vector3(0.02, 1.42, -0.18));
           rug.visible = !first && s.helped;
           for (const a of circle) a.group.lookAt(0.41, 0, -1.53);
           webb.group.visible = answer || Boolean(s.foundWebb);
@@ -162,7 +160,12 @@ export function exploreBluff(host, callbacks) {
         onTick(dt, { clock }) {
           animate(clock);
           elapsed += dt;
-          for (const a of others) a.animate(dt, 0);
+          for (const a of circle) a.animate(dt, 0);
+          const origin = porter.group.position,
+            player = hero.group.position;
+          const angle = Math.atan2(player.x - origin.x, player.z - origin.z) - porter.group.rotation.y;
+          const look = Math.atan2(Math.sin(angle), Math.cos(angle));
+          porter.animate(dt, 0, { look: Math.abs(look) < 1.5 ? look * 0.66 : 0 });
           if (!webb.group.visible) return;
           const arriving = state.node === 'knock';
           if (arriving && !echoed && elapsed >= 1.16) {

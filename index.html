@@ -109,7 +109,7 @@ import {createSequence} from './opening/sequence.mjs';
 // Keep the field book reachable even when a 3D dependency fails to load.
 const landingStatus = document.getElementById('landingStatus');
 async function bootLanding() {
-const [THREE, {waterTower}, {createWakes}, {tailorUniform}, {createCrowdRig}, TAC, {loadSquadModel}, SkeletonUtils, {mergeGeometries}] =
+const [THREE, {waterTower}, {createWakes}, {tailorUniform, fitPortrait}, {createCrowdRig}, TAC, {loadSquadModel}, SkeletonUtils, {mergeGeometries}] =
  await Promise.all([
   import('three'),
   import('./opening/tower.mjs'),
@@ -2473,21 +2473,8 @@ function buildGI(g,opt=giOpt){
   const gg=new THREE.BufferGeometry();gg.setIndex(visible);gg.setAttribute('position',P);gg.setAttribute('normal',src.attributes.normal);gg.setAttribute('color',new THREE.BufferAttribute(c,3));gg.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));gg.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));parts.push(gg)}
  const T=(x,y,z)=>new THREE.Matrix4().makeTranslation(x,y,z),wp=n=>{const v=new THREE.Vector3();bone(n).getWorldPosition(v);return v};
  const hb=box.head,hs=hb.getSize(new THREE.Vector3()),hc=hb.getCenter(new THREE.Vector3()),ch=box.chest,ws=box.waist;info.head=hs.toArray();info.chest=[ch.min.toArray(),ch.max.toArray()];info.waist=[ws.min.toArray(),ws.max.toArray()];
- // M1 helmet: a deep steel shell with a slight flare at the rim, worn low over the brow.
+ // Dimensions of the distant silhouette. The near mesh uses the shared portrait.
  const r=Math.max(hs.x,hs.z)*.6,hy=hb.max.y-r*.74;
- const shell=new THREE.SphereGeometry(r,16,9,0,Math.PI*2,0,Math.PI*.55);shell.scale(1,.9,1.1);parts.push(giPart(shell,B('DEF-head'),GI.HELMET,T(hc.x,hy,hc.z+.012)));
- const rim=new THREE.CylinderGeometry(r*.985,r*1.07,.028,16,1,true);rim.scale(1,1,1.1);parts.push(giPart(rim,B('DEF-head'),GI.HELMET,T(hc.x,hy-r*.9*Math.sin(.05*Math.PI)-.012,hc.z+.012)));
- // Chin web follows the jaw, not a hoop perpendicular to the face.
- const chin=[[0,1.552,.064],[.035,1.564,.059],[.058,1.607,.045],[.076,1.656,.031],[.09,1.728,.022]];
- for(const side of [-1,1])for(let i=1;i<chin.length;i++){const v=p=>new THREE.Vector3(side*p[0],p[1],p[2]),a=v(chin[i-1]),b=v(chin[i]),d=b.clone().sub(a),g=new THREE.BoxGeometry(.009,d.length()+.004,.014);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()));parts.push(giPart(g,B('DEF-head'),0x565946,T(...a.lerp(b,.5).toArray())))}
- // Recessed eyes, projecting nose bridge, ears and lips follow the head in bind space.
- const face=(x,y,z,w,h,d,color,slant=0)=>{const g=new THREE.SphereGeometry(1,10,6).scale(w,h,d);g.rotateZ(slant);parts.push(giPart(g,B('DEF-head'),color,T(x,y,z)))};
- face(0,1.663,.115,.012,.029,.017,GI.SKIN);face(0,1.645,.129,.015,.010,.012,0xb4876b);
- face(0,1.605,.109,.023,.003,.005,0x996c59);
- // Hair peeking from the rear rim gives the nape a clean neckline.
- const hair=new THREE.SphereGeometry(1,16,8,Math.PI*.98,Math.PI*1.04,.38,Math.PI*.56).scale(.091,.116,.113);
- parts.push(giPart(hair,B('DEF-head'),0x514239,T(0,1.721,-.001)));
- for(const side of [-1,1]){face(side*.081,1.648,.009,.013,.027,.017,GI.SKIN);face(side*.034,1.677,.109,.018,.007,.006,0x897562);face(side*.033,1.676,.115,.010,.0035,.0025,0xbbb09b);face(side*.032,1.676,.117,.0036,.0038,.002,0x4a4136);face(side*.034,1.688,.108,.021,.004,.006,0x614e40,-side*.11)}
  tailorUniform(THREE,giPart,B,parts,GI);
  // Shared bind landmarks for belt, extra kit and far LOD.
  const s3=wp('DEF-spine003'),s1=wp('DEF-spine001'),hip=wp('DEF-hips'),bz=ch.min.z;
@@ -2558,6 +2545,7 @@ async function loadSoldierModel(){
  if(retry && document.activeElement===document.body)start.focus();
 }
 function attachModel(s){while(s.g.children.length)s.g.remove(s.g.children[0]);const m=SkeletonUtils.clone(soldierProto);m.scale.setScalar(.95);s.g.add(m);s.model=m;s.hi=m.getObjectByName('GI');s.lo=m.getObjectByName('GI_LOD');s.mixer=new THREE.AnimationMixer(m);s.acts={};
+ fitPortrait(THREE,s.hi,s.ensembleRole==='roll'?1:s.ensembleRole==='net'?2:Math.floor(s.seed));
  for(const n in soldierClips){const a=s.mixer.clipAction(soldierClips[n]);if(n==='Death'||n==='Hit'){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}if(n==='Kneel')a.setLoop(THREE.LoopPingPong,Infinity);s.acts[n]=a}
  s.act='';s.arm='';s.px=s.x;s.pz=s.z;s.face=0;s.acc=0;s.hs=rand(.95,1.05);s.low=s.seed%10<4;s.aims=s.seed%3<1;RZ.onAttach(s)}
 // A soldier plays a movement clip for legs and trunk plus a carrying pose for the arms; deaths and kneeling use the whole body.
@@ -2911,7 +2899,17 @@ const APPEARANCE={on:rzFlag('appearance'),
  pivot:new THREE.Vector3(0,1.7,0),
  onProto(root){const hi=root.getObjectByName('GI'),lo=root.getObjectByName('GI_LOD');if(!hi)return;
   const P=this.PART,byCol=[[GI.HELMET,P.helmet],[0x4a442c,P.helmet],[GI.PACK,P.pack],[0x73745f,P.pack],[0x494c40,P.pack],[0x68604c,P.roll],[0x65623f,P.roll],[0x2c2f25,P.shovel],[GI.SKIN,P.skin],[0xa87b5d,P.skin],[0x8a845f,P.lifebelt],[0x55553a,P.canteen],[0x4f5236,P.gasmask],[0x857f5a,P.bandolier]].map(([h,p])=>[new THREE.Color(h),p]);
-  const tag=geo=>{const c=geo.attributes.color,n=c.count,a=new Float32Array(n);for(let i=0;i<n;i++){const r=c.getX(i),g=c.getY(i),b=c.getZ(i);for(const[k,p]of byCol)if(Math.abs(k.r-r)+Math.abs(k.g-g)+Math.abs(k.b-b)<.003){a[i]=p;break}}geo.setAttribute('rzPart',new THREE.BufferAttribute(a,1));return geo};
+  const head=hi.skeleton.bones.findIndex(b=>b.name==='DEF-head');
+  const tag=geo=>{
+   const {color:c,skinIndex}=geo.attributes,a=new Float32Array(c.count);
+   for(let i=0;i<c.count;i++){
+    // Blended facial tones should receive the same lighting as neck and hands.
+    if(skinIndex.getX(i)===head)a[i]=P.skin;
+    const r=c.getX(i),g=c.getY(i),b=c.getZ(i);
+    for(const[k,p]of byCol)if(Math.abs(k.r-r)+Math.abs(k.g-g)+Math.abs(k.b-b)<.003){a[i]=p;break}
+   }
+   geo.setAttribute('rzPart',new THREE.BufferAttribute(a,1));return geo
+  };
   // Extra kit: the assault gas-mask bag worn on the chest and a cloth bandolier, both optional per man.
   const geo=hi.geometry,bones=hi.skeleton.bones,B=n=>Math.max(0,bones.findIndex(b=>b.name===n)),pos=geo.attributes.position,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,chest=new THREE.Box3(),s3=B('DEF-spine003'),s2=B('DEF-spine002');
   for(let i=0;i<pos.count;i++){let bi=0,bw=-1;for(let k=0;k<4;k++){const w=sw.getComponent(i,k);if(w>bw){bw=w;bi=si.getComponent(i,k)}}if(bi===s3||bi===s2)chest.expandByPoint(new THREE.Vector3(pos.getX(i),pos.getY(i),pos.getZ(i)))}
@@ -2928,14 +2926,19 @@ const APPEARANCE={on:rzFlag('appearance'),
   const cloth=new THREE.Vector3(c.r/base.r,c.g/base.g,c.b/base.b),skin=new THREE.Vector3(...rzPick(this.SKIN)),helm=new THREE.Vector3().setScalar(rand(.85,1.1));
   let hide=0;const off=k=>{hide+=Math.pow(2,P[k])};const pack=Math.random()<K.pack;if(!pack){off('pack');off('roll');off('shovel')}else{if(Math.random()>K.roll)off('roll');if(Math.random()>K.shovel)off('shovel')}
   for(const k of['lifebelt','canteen','gasmask','bandolier'])if(Math.random()>K[k])off(k);
-  const u=r.u={rzPivot:{value:this.pivot},rzTilt:{value:new THREE.Vector2(rzR(this.HELMET_PITCH),rzR(this.HELMET_ROLL))},rzHide:{value:hide},rzFeetY:{value:0},rzWetH:{value:0},rzSandH:{value:0},rzSandFront:{value:0},rzCloth:{value:cloth},rzSkin:{value:skin},rzHelm:{value:helm}};
+  const u=r.u={rzBlink:{value:0},rzPivot:{value:this.pivot},rzTilt:{value:new THREE.Vector2(rzR(this.HELMET_PITCH),rzR(this.HELMET_ROLL))},rzHide:{value:hide},rzFeetY:{value:0},rzWetH:{value:0},rzSandH:{value:0},rzSandFront:{value:0},rzCloth:{value:cloth},rzSkin:{value:skin},rzHelm:{value:helm}};
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
    sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
-attribute float rzPart;varying vec3 vTailor;uniform vec3 rzPivot;uniform vec2 rzTilt;uniform float rzHide;uniform float rzFeetY;varying float vRzPart;varying float vRzH;varying float vRzNy;varying vec3 vRzW;`)
+attribute float rzPart;varying vec3 vTailor;uniform float rzBlink;uniform vec3 rzPivot;uniform vec2 rzTilt;uniform float rzHide;uniform float rzFeetY;varying float vRzPart;varying float vRzH;varying float vRzNy;varying vec3 vRzW;`)
     .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
 mat3 rzRot=mat3(1.);if(abs(rzPart-1.)<.5){float cp=cos(rzTilt.x),sp=sin(rzTilt.x),cr=cos(rzTilt.y),sr=sin(rzTilt.y);rzRot=mat3(cr,sr,0.,-sr,cr,0.,0.,0.,1.)*mat3(1.,0.,0.,0.,cp,sp,0.,-sp,cp);objectNormal=rzRot*objectNormal;}`)
     .replace('#include <begin_vertex>',`#include <begin_vertex>
-vTailor=position;if(abs(rzPart-1.)<.5)transformed=rzRot*(transformed-rzPivot)+rzPivot;if(rzPart>1.5&&mod(floor((rzHide+.5)/exp2(rzPart)),2.)>.5)transformed=rzPivot;`)
+vTailor=position;if(abs(rzPart-1.)<.5)transformed=rzRot*(transformed-rzPivot)+rzPivot;if(rzPart>1.5&&mod(floor((rzHide+.5)/exp2(rzPart)),2.)>.5)transformed=rzPivot;
+// Close the lids against the lower lash line in bind space, before skinning.
+if(rzBlink>0. && rzPart==5. && abs(abs(position.x)-.032)<.016 && abs(position.y-1.669)<.0075 && position.z>.06){
+ transformed.y=mix(position.y,1.667+.1*(position.y-1.669),rzBlink);
+ transformed.z-=.002*rzBlink;
+}`)
     .replace('#include <skinning_vertex>',`#include <skinning_vertex>
 vec4 rzWp=modelMatrix*vec4(transformed,1.);vRzW=rzWp.xyz;vRzH=rzWp.y-rzFeetY;vRzPart=rzPart;vRzNy=normalize(mat3(modelMatrix)*objectNormal).y;`);
    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
@@ -2964,7 +2967,7 @@ rzSand*=smoothstep(.2,.7,rzN+.25)*(1.-.6*rzSk);
 diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.36,.27,.15),vec3(.16,.12,.07),rzWet),clamp(rzSand,0.,1.)*.65);`)
     .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 roughnessFactor=mix(roughnessFactor,.42,rzWet*(1.-.7*clamp(rzSand,0.,1.)));`)};
-  m.customProgramCacheKey=()=>'rz-field-uniform-2';return m},
+  m.customProgramCacheKey=()=>'rz-field-uniform-3';return m},
  onAttach(s,r){if(!this.ready)return;const m=this.makeMaterial(s,r);if(s.hi)s.hi.material=m;if(s.lo)s.lo.material=m;r.wetH=0;r.sandH=0;r.sandFront=0},
  update(s,r,dt,v){if(!r.u)return;const u=r.u,depth=waterDepth(s.z),lying=s.down||s.wounded||r.st==='prone'||r.st==='crawl';
   let wetTo=s.boat?0:depth>0?depth+.12+(s.z<60?this.SURF_SPLASH:0):0;if(lying&&s.z>-42&&!s.boat)wetTo=Math.max(wetTo,.35);

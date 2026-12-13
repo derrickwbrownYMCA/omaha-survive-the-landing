@@ -12,7 +12,7 @@ After `npm ci --prefix tests`, run the following commands from the repo root. Th
 
 ## Graphics and route checks
 
-`node --test tests/*.test.mjs` (after `npm ci --prefix tests`) checks the actual GI clips, terrain triangles, crowd joints and boots, and the relationship between the breach geometry and collision gate.
+`node --test tests/*.test.mjs` (after `npm ci --prefix tests`) checks the actual GI clips, terrain triangles, crowd joints and boots, and the relationship between the breach geometry and collision gate. The portrait tests also check that faces share geometry, the body stays intact, the two speakers face one another on a rolling deck and the pose resets cleanly. The gait tests cover changing speed and stopping inland.
 
 `wall-route.mjs` is a full-route gameplay regression. Supply `GAME_URL` (ending in `/`), `SUBJECT` (the checkout expected to match that URL), `SCREEN=desktop` or `touch`, and `OUTPUT`. It verifies the HTML, scripts and GLB bytes actually loaded; starts and skips the intro via player controls; and drives from surf to wall by keyboard or emulated joystick. `BASELINE=1` selects the older five-asset manifest and disables the new timing limit. The manual Pages workflow runs it on both viewports. For an offline checkout, use `GAME_URL=http://checkout.test/` and `OFFLINE_THREE` pointing to the unpacked `three@0.165.0` package. `CHROMIUM` optionally selects a system Chromium.
 
