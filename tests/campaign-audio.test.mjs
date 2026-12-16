@@ -25,7 +25,7 @@ function mockAudioContext() {
   return { AudioContext, nodes };
 }
 
-test('bluff footfalls subtly vary between grass and lane while preserving default footfalls', () => {
+test('bluff footfalls subtly vary between grass and lane while preserving default footfalls', (t) => {
   const previousWindow = globalThis.window;
   const previousStorage = globalThis.localStorage;
   const mock = mockAudioContext();
@@ -34,12 +34,15 @@ test('bluff footfalls subtly vary between grass and lane while preserving defaul
   try {
     const audio = createCampaignAudio();
     audio.unlock();
+    // Compare surfaces at equal pitch jitter: the 140 Hz random range exceeds the 110 Hz surface difference.
+    t.mock.method(Math, 'random', () => 0.5);
     audio.tick(0.01, { speed: 3.2, surface: 'grass' });
     const grassFreq = mock.nodes.find(n => n.frequency)?.frequency.value;
     const grassGain = Math.max(...mock.nodes.filter(n => n.gain).at(-1).gain.calls);
     audio.tick(0.5, { speed: 3.2, surface: 'lane' });
     const laneFilter = mock.nodes.filter(n => n.frequency).at(-1);
     const laneGain = Math.max(...mock.nodes.filter(n => n.gain).at(-1).gain.calls);
+    assert.equal(laneFilter.frequency.value - grassFreq, 110);
     assert.ok(grassFreq < laneFilter.frequency.value, 'grass has a softer, lower filtered thud');
     assert.ok(grassGain < laneGain, 'grass footfall is quieter than the lane');
   } finally {
