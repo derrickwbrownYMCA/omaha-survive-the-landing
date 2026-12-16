@@ -54,19 +54,40 @@ export function smokeTryThrow(inv, now) {
   return { ok: true, reason: null, inv: { count: inv.count - 1, readyAt: now + SMOKE.cooldown, thrown: inv.thrown + 1 } };
 }
 export function smokeResupply(inv, n = 1) { const count = clamp(inv.count + n, 0, SMOKE.max); return { inv: { ...inv, count }, gained: count - inv.count }; }
-/** Landing point from (px,pz). Forward is (-sin yaw, -cos yaw); looking up throws farther. */
-export function smokeLanding(px, pz, yaw, pitch) {
-  const k = clamp((pitch + .35) / .9, 0, 1), d = SMOKE.throwMin + (SMOKE.throwMax - SMOKE.throwMin) * k;
+/** Whether a stance mode or state object represents a prone/crawling soldier. */
+export function stanceIsProne(s) {
+  return s === 'prone' || s === 'crawl' || Boolean(s && (s.mode === 'prone' || s.mode === 'crawl'));
+}
+/** Landing point from (px,pz). Forward is (-sin yaw, -cos yaw); looking up throws farther; prone scales range by 0.65x. */
+export function smokeLanding(px, pz, yaw, pitch, stance = null) {
+  const mul = stanceIsProne(stance) ? STANCE.proneThrowMul : 1;
+  const k = clamp((pitch + .35) / .9, 0, 1), d = (SMOKE.throwMin + (SMOKE.throwMax - SMOKE.throwMin) * k) * mul;
   return { x: px - Math.sin(yaw) * d, z: pz - Math.cos(yaw) * d, d };
 }
+/** Effective fragmentation grenade throw reach (m), scaled when throwing from prone. */
+export function grenadeRange(stance = null, base = 12) {
+  return base * (stanceIsProne(stance) ? STANCE.proneThrowMul : 1);
+}
 
-// ---------- Stance: crouch, crouch-to-peek, sprint-to-dive ----------
+// ---------- Stance: stand, crouch, sustained prone & crawl, crouch/prone-peek, sprint-to-dive ----------
 export const STANCE = {
-  stand: 1.75, crouch: 1.05, prone: .52, ease: 14,
+  stand: 1.75, crouch: 1.05, prone: .46, ease: 14,
+  maxWaterDepth: .3, proneThrowMul: .65, proneSpreadMul: .5,
+  crawl: { eye: .48, speedMul: .46, staminaDrain: 3.5, cycle: 1.15 },
+  pronePitch: { min: -.46, max: 1.02 },
   dive: { dur: .62, land: .4, speed: 11.5, minStamina: 14, cost: 14, prone: .35, cooldown: .9 },
-  peek: { rise: .5, lean: .62, ease: 16, exposure: .55 }
+  peek: { rise: .5, proneRise: .36, lean: .62, proneLean: .46, ease: 16, exposure: .55 }
 };
-export function stanceInit() { return { mode: 'stand', t: 0, cd: 0, eye: STANCE.stand, peekK: 0, peekSide: 0, lean: 0, prevCrouch: false, wasSprint: false, dirX: 0, dirZ: -1, landed: false, started: false }; }
+export function stanceInit() {
+  return {
+    mode: 'stand', t: 0, cd: 0, eye: STANCE.stand, peekK: 0, peekSide: 0, lean: 0,
+    prevCrouch: false, prevProne: false, wasSprint: false, sustained: false, waterForced: false,
+    crawlPhase: 0, dirX: 0, dirZ: -1, landed: false, started: false
+  };
+}
+export function canProneInWater(waterDepth = 0, dunk = 0) {
+  return !(dunk > 0) && !(waterDepth > STANCE.maxWaterDepth);
+}
 export function diveSpeed(t) { const D = STANCE.dive; return !(t >= 0) || t >= D.dur ? 0 : D.speed * Math.pow(1 - t / D.dur, 1.6); }
 /** Eye height through a dive: a short lift as the legs drive, then down on the sand at `land`. */
 export function diveEye(t) {
@@ -74,40 +95,382 @@ export function diveEye(t) {
   const u = clamp(t / D.land, 0, 1); return STANCE.stand + (STANCE.prone - STANCE.stand) * u * u + .12 * Math.sin(Math.PI * u) * (1 - u);
 }
 /**
- * One tick. inp: { crouch, sprint, moving, stamina, aiming, cover: 'low'|'tall'|null, coverSide: -1|1, fwdX, fwdZ, blocked }
- * stand <-> crouch (hold) ; sprint + crouch press -> dive -> prone -> crouch|stand.
- * Peek: crouched + aiming beside cover rises over low cover or leans round tall cover.
+ * One tick. inp: { crouch, prone, sprint, moving, stamina, aiming, cover: 'low'|'tall'|null, coverSide: -1|1,
+ *                  fwdX, fwdZ, blocked, deepWater, waterDepth, dunk }
+ * stand <-> crouch ; Z / hold-crouch(mobile) / Shift+Z dive -> sustained prone <-> crawl (when moving).
+ * Sprint+crouch dives into transient prone (or sustained prone if inp.prone is active).
+ * Peek: crouched or stationary prone + aiming beside cover rises over low cover or leans round tall cover.
  */
 export function stanceStep(s, inp, dt) {
-  const D = STANCE.dive, P = STANCE.peek, n = { ...s, landed: false, started: false };
+  const D = STANCE.dive, P = STANCE.peek, C = STANCE.crawl;
+  const n = { ...s, landed: false, started: false, waterForced: false };
   n.cd = Math.max(0, s.cd - dt);
+  const waterBlocked = !!inp.deepWater || !canProneInWater(inp.waterDepth || 0, inp.dunk || 0);
   const press = !!inp.crouch && !s.prevCrouch;
+  const pronePress = !!inp.prone && !s.prevProne;
+  const wantProne = !!inp.prone && !waterBlocked && !inp.blocked;
+  if (waterBlocked && (inp.prone || s.sustained || s.mode === 'prone' || s.mode === 'crawl' || s.mode === 'dive')) {
+    n.waterForced = true;
+  }
   if (s.mode === 'dive') {
-    n.t = s.t + dt; if (s.t < D.land && n.t >= D.land) n.landed = true;
-    if (n.t >= D.dur) { n.mode = 'prone'; n.t = 0; }
-  } else if (s.mode === 'prone') {
-    n.t = s.t + dt; if (n.t >= D.prone) { n.mode = inp.crouch ? 'crouch' : 'stand'; n.t = 0; }
-  } else if (press && (inp.sprint || s.wasSprint) && inp.moving && inp.stamina >= D.minStamina && n.cd <= 0 && !inp.blocked) {
-    n.mode = 'dive'; n.t = 0; n.cd = D.cooldown; n.started = true;
+    if (waterBlocked || inp.blocked) {
+      n.mode = 'crouch'; n.sustained = false; n.t = 0;
+    } else {
+      n.t = s.t + dt;
+      if (s.t < D.land && n.t >= D.land) n.landed = true;
+      if (wantProne) n.sustained = true;
+      if (n.t >= D.dur) { n.mode = n.sustained && inp.moving ? 'crawl' : 'prone'; n.t = 0; }
+    }
+  } else if ((s.mode === 'prone' || s.mode === 'crawl') && !s.sustained && !wantProne) {
+    if (waterBlocked || inp.blocked) { n.mode = 'crouch'; n.t = 0; }
+    else {
+      n.t = s.t + dt;
+      if (n.t >= D.prone) { n.mode = inp.crouch ? 'crouch' : 'stand'; n.t = 0; }
+    }
+  } else if ((press || pronePress) && (inp.sprint || s.wasSprint) && inp.moving && inp.stamina >= D.minStamina && n.cd <= 0 && !inp.blocked && !waterBlocked && !s.sustained) {
+    n.mode = 'dive'; n.t = 0; n.cd = D.cooldown; n.started = true; n.sustained = wantProne;
     const L = Math.hypot(inp.fwdX || 0, inp.fwdZ ?? -1) || 1; n.dirX = (inp.fwdX || 0) / L; n.dirZ = (inp.fwdZ ?? -1) / L;
-  } else { n.mode = inp.crouch || inp.blocked ? 'crouch' : 'stand'; n.t = 0; }
-  const canPeek = n.mode === 'crouch' && !!inp.aiming && !!inp.cover && !inp.blocked;
+  } else if (wantProne) {
+    if (inp.sprint && s.sustained) {
+      n.sustained = false; n.mode = 'stand'; n.t = 0;
+    } else {
+      n.sustained = true;
+      n.mode = inp.moving ? 'crawl' : 'prone';
+      n.t = 0;
+    }
+  } else {
+    n.sustained = false;
+    n.mode = inp.crouch || inp.blocked || n.waterForced ? 'crouch' : 'stand';
+    n.t = 0;
+  }
+  if (n.mode === 'crawl') n.crawlPhase = ((s.crawlPhase || 0) + dt / C.cycle) % 1;
+  else if (n.mode !== 'prone') n.crawlPhase = 0;
+
+  const isProne = n.mode === 'prone';
+  const canPeek = (n.mode === 'crouch' || isProne) && !!inp.aiming && !!inp.cover && !inp.blocked && !waterBlocked;
   if (canPeek) n.peekSide = inp.cover === 'tall' ? (inp.coverSide < 0 ? -1 : 1) : 0;
   n.peekK = s.peekK + ((canPeek ? 1 : 0) - s.peekK) * Math.min(1, P.ease * dt);
   if (n.peekK < .002) { n.peekK = 0; if (!canPeek) n.peekSide = 0; }
-  const base = n.mode === 'dive' ? diveEye(n.t) : n.mode === 'prone' ? STANCE.prone : n.mode === 'crouch' ? STANCE.crouch : STANCE.stand;
-  const want = base + (n.peekSide === 0 ? P.rise : P.rise * .3) * n.peekK;
+
+  const base = n.mode === 'dive' ? diveEye(n.t)
+    : n.mode === 'crawl' ? C.eye
+    : n.mode === 'prone' ? STANCE.prone
+    : n.mode === 'crouch' ? STANCE.crouch : STANCE.stand;
+  const rise = isProne ? (n.peekSide === 0 ? P.proneRise : P.proneRise * .35)
+    : (n.peekSide === 0 ? P.rise : P.rise * .3);
+  const leanAmt = isProne ? P.proneLean : P.lean;
+  const want = base + rise * n.peekK;
   n.eye = n.mode === 'dive' ? want : s.eye + (want - s.eye) * Math.min(1, STANCE.ease * dt);
-  n.lean = n.peekSide * P.lean * n.peekK;
-  n.prevCrouch = !!inp.crouch; n.wasSprint = !!inp.sprint && n.mode !== 'dive';
+  n.lean = n.peekSide * leanAmt * n.peekK;
+  n.prevCrouch = !!inp.crouch;
+  n.prevProne = !!inp.prone;
+  n.wasSprint = !!inp.sprint && n.mode !== 'dive' && !n.sustained;
   return n;
 }
-export function stanceLow(s) { return s.mode === 'dive' || s.mode === 'prone' || s.mode === 'crouch'; }
+export function stanceLow(s) { return s.mode === 'dive' || s.mode === 'prone' || s.mode === 'crawl' || s.mode === 'crouch'; }
 export function stancePeeking(s) { return s.peekK > .5; }
 /** Multiplier on cover protection: peeking exposes head and shoulders. */
 export function stanceExposure(s) { return 1 - STANCE.peek.exposure * clamp(s.peekK, 0, 1); }
-/** Multiplier on walking speed (the dive itself moves by diveSpeed). */
-export function stanceSpeedMul(s) { return s.mode === 'prone' ? .15 : s.mode === 'dive' ? 0 : 1; }
+/** Multiplier on walking speed (the dive itself moves by diveSpeed; crawl uses crouch base * crawl.speedMul ≈ 0.97 m/s). */
+export function stanceSpeedMul(s) { return s.mode === 'crawl' ? STANCE.crawl.speedMul : s.mode === 'prone' ? .15 : s.mode === 'dive' ? 0 : 1; }
+/** Multiplier on weapon spread & sway: stationary prone halves dispersion; prone-peek keeps most of that brace. */
+export function stanceSpreadMul(s) { return !s ? 1 : s.mode === 'prone' ? STANCE.proneSpreadMul + .12 * clamp(s.peekK || 0, 0, 1) : 1; }
+/** Camera pitch clamp (radians) for the current stance, preventing sand clipping while flat on the beach. */
+export function stancePitchLimits(s) {
+  if (s && (s.mode === 'prone' || s.mode === 'crawl')) {
+    const pk = s.mode === 'prone' ? clamp(s.peekK || 0, 0, 1) : 0;
+    return { min: STANCE.pronePitch.min - .1 * pk, max: STANCE.pronePitch.max + .04 * pk };
+  }
+  return { min: -1.35, max: 1.35 };
+}
+
+// ---------- 3D Height-Aware Obstruction Cover ----------
+export const COVER = {
+  // Vital target silhouette [bottom, top] in metres above local ground for each stance.
+  profile: {
+    stand: [.46, 1.82],
+    crouch: [.37, 1.12],
+    crouchPeek: [.44, 1.56],
+    pronePeek: [.16, .82],
+    crawl: [.05, .48],
+    prone: [.03, .38]
+  },
+  solidity: {
+    steel: 1, bunker: 1, seawall: 1, sandbag: 1,
+    crater: .96, log: .96, shingle: .95, timber: .94, stake: .88, crate: .86
+  },
+  seawall: { z: -187, h: 1.29, reach: 6.5 },
+  shingle: { z: -182.2, h: .45, reach: 5.4 },
+  crater: { h: .48, inside: .82 },
+  bluffGun: { z: -229, y: 11.15 }
+};
+
+/** [bottom, top] silhouette heights (m above target ground) for a stance object, mode name, or crouch flag. */
+export function stanceSilhouette(stance, crouched = false) {
+  const P = COVER.profile;
+  if (!stance) return crouched ? P.crouch : P.stand;
+  if (typeof stance === 'string') return P[stance] || P.stand;
+  const k = clamp(stance.peekK || 0, 0, 1);
+  if (stance.mode === 'dive') {
+    const u = clamp((STANCE.stand - diveEye(stance.t)) / (STANCE.stand - STANCE.prone || 1), 0, 1);
+    return [P.stand[0] + (P.prone[0] - P.stand[0]) * u, P.stand[1] + (P.prone[1] - P.stand[1]) * u];
+  }
+  if (stance.mode === 'prone') {
+    if (k > 0) {
+      return stance.peekSide === 0
+        ? [P.prone[0] + (P.pronePeek[0] - P.prone[0]) * k, P.prone[1] + (P.pronePeek[1] - P.prone[1]) * k]
+        : [P.prone[0] + .03 * k, P.prone[1] + .16 * k];
+    }
+    return P.prone;
+  }
+  if (stance.mode === 'crawl') return P.crawl;
+  if (stance.mode === 'crouch') {
+    if (k > 0) {
+      return stance.peekSide === 0
+        ? [P.crouch[0] + (P.crouchPeek[0] - P.crouch[0]) * k, P.crouch[1] + (P.crouchPeek[1] - P.crouch[1]) * k]
+        : [P.crouch[0], P.crouch[1] + .16 * k];
+    }
+    return P.crouch;
+  }
+  return P.stand;
+}
+
+/**
+ * 0..1 protection granted by a single obstacle against a 3D plunging/grazing shot from shooter -> target.
+ * Uses exact collinear grazing height grazingY = gy + (oy + h - gy) / tEdge at the target's ground position.
+ */
+export function obstacleShield(shooter, target, obs) {
+  if (!shooter || !target || !obs) return 0;
+  const gx = shooter.x, gz = shooter.z, tx = target.x, tz = target.z;
+  const vx = tx - gx, vz = tz - gz, D = Math.hypot(vx, vz);
+  if (!(D > .2)) return 0;
+  const ux = vx / D, uz = vz / D;
+  const proj = (obs.x - gx) * ux + (obs.z - gz) * uz;
+  const dCenter = D - proj;
+  if (proj <= .1 || dCenter < -.35) return 0;
+
+  let backR, useBaseH = false;
+  if (obs.halfL > 0 && obs.halfD > 0) {
+    // Clip the horizontal ray against both local axes of the rotated footprint.
+    const co = Math.cos(obs.rot || 0), si = Math.sin(obs.rot || 0);
+    const dx = gx - obs.x, dz = gz - obs.z;
+    let enter = 0, exit = D;
+    for (const [offset, direction, extent] of [
+      [dx * co - dz * si, ux * co - uz * si, obs.halfL],
+      [dx * si + dz * co, ux * si + uz * co, obs.halfD]
+    ]) {
+      if (Math.abs(direction) < 1e-8) {
+        if (Math.abs(offset) > extent) return 0;
+        continue;
+      }
+      const a = (-extent - offset) / direction, b = (extent - offset) / direction;
+      enter = Math.max(enter, Math.min(a, b));
+      exit = Math.min(exit, Math.max(a, b));
+      if (enter > exit) return 0;
+    }
+    backR = exit - proj;
+  } else {
+    const r = obs.r || 1, lat = Math.abs((obs.x - gx) * uz - (obs.z - gz) * ux);
+    const coreR = r * (obs.type === 'sandbag' ? .88 : .8);
+    const maxR = obs.type === 'steel' ? r * .98 : coreR;
+    if (lat > maxR) return 0;
+    useBaseH = obs.type === 'steel' && lat > coreR;
+    backR = Math.sqrt(maxR * maxR - lat * lat);
+  }
+
+  const ty = target.y ?? 0, gy = shooter.y ?? (ty + COVER.bluffGun.y), oy = obs.y ?? ty;
+  const rawH = obs.h ?? (obs.type === 'crate' ? .65 : obs.type === 'sandbag' ? .88 : obs.type === 'log' || obs.type === 'timber' ? .36 : 2.1);
+  const effH = useBaseH ? (obs.baseH ?? rawH * .32) : rawH;
+  const dBack = Math.max(0, dCenter - backR);
+  if (dBack > 24) return 0;
+  const tEdge = clamp((D - dBack) / D, .02, 1);
+  const grazingY = gy + (oy + effH - gy) / tEdge;
+  const shieldTop = grazingY - ty;
+
+  const [profBot, profTop] = stanceSilhouette(target.stance, target.crouched);
+  const fraction = clamp((shieldTop - profBot) / (profTop - profBot), 0, 1);
+  // Most of a flat soldier’s hit area is below shoulder height.
+  const vFrac = profTop <= .5 ? 1 - (1 - fraction) ** 2 : fraction;
+  if (vFrac < .03) return 0;
+
+  const solid = effH >= .75 && profTop <= .5 ? 1 : COVER.solidity[obs.type] ?? .92;
+  return clamp(vFrac * solid, 0, 1);
+}
+
+function linearLipShield(shooter, target, lipZ, lipH, reach, solid, groundAt) {
+  const gz = shooter.z, tz = target.z;
+  if (!(gz < lipZ - .3 && tz > lipZ - .25 && tz < lipZ + reach)) return 0;
+  const dz = tz - gz; if (!(Math.abs(dz) > .2)) return 0;
+  const u = clamp((lipZ - gz) / dz, .02, 1);
+  const ty = target.y ?? (groundAt ? groundAt(target.x, tz) : 0);
+  const gy = shooter.y ?? (ty + COVER.bluffGun.y);
+  const wx = shooter.x + (target.x - shooter.x) * u;
+  const oy = groundAt ? groundAt(wx, lipZ) : ty;
+  const grazingY = gy + (oy + lipH - gy) / u;
+  const [profBot, profTop] = stanceSilhouette(target.stance, target.crouched);
+  const vFrac = clamp((grazingY - ty - profBot) / (profTop - profBot || 1), 0, 1);
+  if (vFrac < .03) return 0;
+  const distFade = 1 - .18 * clamp((tz - lipZ - reach * .55) / (reach * .45 + 1e-6), 0, 1);
+  return clamp(vFrac * solid * distFade, 0, 1);
+}
+
+function craterDefiladeShield(shooter, target, craters) {
+  if (!craters || !craters.length) return 0;
+  const tx = target.x, tz = target.z, ty = target.y ?? 0;
+  const gy = shooter.y ?? (ty + COVER.bluffGun.y);
+  const D = Math.max(1, Math.hypot(tx - shooter.x, tz - shooter.z));
+  const [profBot, profTop] = stanceSilhouette(target.stance, target.crouched);
+  let best = 0;
+  for (let i = 0; i < craters.length; i++) {
+    const c = craters[i];
+    if (!c || (c.g && !c.g.visible) || !(c.cr > 0)) continue;
+    const d = Math.hypot(tx - c.cx, tz - c.cz), lim = c.cr * COVER.crater.inside;
+    if (d >= lim) continue;
+    const dBack = Math.max(.12, (lim - d) * .22);
+    const tEdge = clamp((D - dBack) / D, .05, 1);
+    const rimH = c.coverH ?? COVER.crater.h;
+    const grazingY = gy + (ty + rimH - gy) / tEdge;
+    const vFrac = clamp((grazingY - ty - profBot) / (profTop - profBot || 1), 0, 1);
+    if (vFrac < .03) continue;
+    const bowlK = .82 + .18 * clamp(1 - d / lim, 0, 1);
+    best = Math.max(best, clamp(vFrac * COVER.solidity.crater * bowlK, 0, 1));
+  }
+  return best;
+}
+
+/**
+ * 0..1 bullet-blocking shield along the 3D ray from shooter -> target across props, craters, seawall, and shingle berm.
+ */
+export function rayCoverShield(shooter, target, env = {}) {
+  if (!shooter || !target) return 0;
+  return directionalCover(target, { ...env, shooter }, false).protection;
+}
+
+/** HUD and incoming hits share exactly the same protection; only HUD needs a prone hint. */
+export function directionalCover(target, env = {}, hints = true) {
+  const shooter = env.shooter || { ...COVER.bluffGun, x: target.x };
+  const [, profTop] = stanceSilhouette(target.stance, target.crouched);
+  const maxReach = 24;
+  const tx = target.x, tz = target.z;
+  let best = 0, kind = null, lowHint = false;
+  const proneProbe = hints && profTop > .55 ? { ...target, stance: 'prone', crouched: true } : null;
+
+  const list = env.props || [];
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    if (!p || Math.abs(p.x - tx) > maxReach + 3 || Math.abs(p.z - tz) > maxReach + 3) continue;
+    const s = obstacleShield(shooter, target, p);
+    if (s > best) { best = s; kind = p.type || 'steel'; }
+    if (proneProbe && !lowHint && s < .2 && obstacleShield(shooter, proneProbe, p) > .65) lowHint = true;
+  }
+  if (env.craters) {
+    const cs = craterDefiladeShield(shooter, target, env.craters);
+    if (cs > best) { best = cs; kind = 'crater'; }
+    if (proneProbe && !lowHint && cs < .2 && craterDefiladeShield(shooter, proneProbe, env.craters) > .65) lowHint = true;
+  }
+  if (env.seawall !== false) {
+    const wz = COVER.seawall.z, dz = tz - shooter.z;
+    const wx = Math.abs(dz) > .2 ? shooter.x + (tx - shooter.x) * ((wz - shooter.z) / dz) : tx;
+    const inGap = !!env.gapOpen && Math.abs(wx - (env.gapX || 0)) < (env.gapHalf ?? 3.7);
+    if (!inGap) {
+      const ws = linearLipShield(shooter, target, wz, COVER.seawall.h, COVER.seawall.reach, COVER.solidity.seawall, env.groundAt);
+      if (ws > best) { best = ws; kind = 'seawall'; }
+    }
+  }
+  if (env.shingle !== false) {
+    const ss = linearLipShield(shooter, target, COVER.shingle.z, COVER.shingle.h, COVER.shingle.reach, COVER.solidity.shingle, env.groundAt);
+    if (ss > best) { best = ss; kind = 'shingle'; }
+    if (proneProbe && !lowHint && ss < .2 && linearLipShield(shooter, proneProbe, COVER.shingle.z, COVER.shingle.h, COVER.shingle.reach, COVER.solidity.shingle, env.groundAt) > .65) lowHint = true;
+  }
+
+  const st = target.stance;
+  if (st && st.peekSide && st.peekK > 0) best *= stanceExposure(st);
+  return { protection: best, kind, lowHint };
+}
+
+/**
+ * Checks if a player shot from (ex, ey, ez) along unit (dx, dy, dz) strikes near-muzzle cover directly in front of the barrel.
+ */
+export function muzzleCoverHit(ex, ey, ez, dx, dy, dz, env = {}, maxDist = 2.6) {
+  const hd = Math.hypot(dx, dz);
+  if (!(hd > .15)) return null;
+  const groundAt = env.groundAt || (() => 0);
+  let best = null, bt = maxDist;
+
+  const list = env.props || [];
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    if (!p || Math.abs(p.x - ex) > maxDist + 3 || Math.abs(p.z - ez) > maxDist + 3) continue;
+    const t = ((p.x - ex) * dx + (p.z - ez) * dz) / (hd * hd);
+    if (t < .18 || t > bt) continue;
+    const hx = ex + dx * t, hy = ey + dy * t, hz = ez + dz * t;
+    let hitFootprint = false;
+    if (p.halfL > 0 && p.halfD > 0) {
+      const co = Math.cos(p.rot || 0), si = Math.sin(p.rot || 0);
+      const rx = hx - p.x, rz = hz - p.z;
+      hitFootprint = Math.abs(rx * co - rz * si) <= p.halfL && Math.abs(rx * si + rz * co) <= p.halfD;
+    } else {
+      const rad = (p.r || 1) * (p.type === 'crate' ? .68 : p.type === 'steel' ? .55 : .8);
+      hitFootprint = Math.hypot(hx - p.x, hz - p.z) <= rad;
+    }
+    if (!hitFootprint) continue;
+    const oy = p.y ?? groundAt(p.x, p.z);
+    const oh = p.h ?? (p.type === 'crate' ? .65 : p.type === 'sandbag' ? .88 : p.type === 'log' || p.type === 'timber' ? .36 : 2.1);
+    if (hy < oy + oh - .03 && hy >= oy - .15) {
+      bt = t; best = { x: hx, y: hy, z: hz, t, type: p.type || 'cover' };
+    }
+  }
+  if (env.craters && dy < .12) {
+    const ty = groundAt(ex, ez);
+    for (let i = 0; i < env.craters.length; i++) {
+      const c = env.craters[i];
+      if (!c || (c.g && !c.g.visible) || !(c.cr > 0)) continue;
+      const d = Math.hypot(ex - c.cx, ez - c.cz), lim = c.cr * COVER.crater.inside;
+      if (d >= lim) continue;
+      const rimH = c.coverH ?? COVER.crater.h, t = Math.min(bt, Math.max(.45, lim - d + .35));
+      const hy = ey + dy * t;
+      if (t < bt && hy < ty + rimH - .04) {
+        bt = t; best = { x: ex + dx * t, y: hy, z: ez + dz * t, t, type: 'crater' };
+      }
+    }
+  }
+  if (env.shingle !== false && dz < -.15 && ez > COVER.shingle.z && ez < COVER.shingle.z + 3) {
+    const t = (COVER.shingle.z - ez) / dz;
+    if (t >= .18 && t < bt) {
+      const hx = ex + dx * t, hy = ey + dy * t;
+      if (hy < groundAt(hx, COVER.shingle.z) + COVER.shingle.h - .04) {
+        bt = t; best = { x: hx, y: hy, z: COVER.shingle.z, t, type: 'shingle' };
+      }
+    }
+  }
+  if (env.seawall !== false && dz < -.05) {
+    const t = (COVER.seawall.z + .75 - ez) / dz;
+    if (t >= .18 && t < bt) {
+      const hx = ex + dx * t, hy = ey + dy * t, hz = ez + dz * t;
+      const inGap = !!env.gapOpen && Math.abs(hx - (env.gapX || 0)) < (env.gapHalf ?? 3.7);
+      const wy = groundAt(hx, COVER.seawall.z);
+      if (!inGap && hy < wy + COVER.seawall.h - .03) {
+        bt = t; best = { x: hx, y: hy, z: hz, t, type: 'seawall' };
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Shell / mortar blast & shrapnel mitigation for stance and intervening cover.
+ * Prone soldiers avoid redundant knockdown spin and suffer reduced shrapnel radius and damage.
+ */
+export function blastDamageScale({ dist, stance, crouched = false, shield = 0, baseRadius = 7 }) {
+  const prone = stanceIsProne(stance);
+  const effRadius = prone ? baseRadius * .72 : crouched ? baseRadius * .9 : baseRadius;
+  const concussScale = prone ? .62 : crouched ? .85 : 1;
+  const knockdown = dist < 6 && !prone;
+  if (!(dist >= 0) || dist >= effRadius) return { scale: 0, knockdown, concussScale };
+  const stanceMul = prone ? .45 : crouched ? .78 : 1;
+  const coverMul = 1 - .65 * clamp(shield, 0, 1);
+  return { scale: clamp(stanceMul * coverMul, .12, 1), knockdown, concussScale };
+}
 
 // ---------- Downed squadmate rescue ----------
 export const RESCUE = { range: 3.4, cancel: 4.2, patch: 3.2, bleed: 34, warn: 10, max: 3, gap: 18, phases: ['beach', 'wall', 'draw'], minD: 6, maxD: 26 };
@@ -115,10 +478,11 @@ export function rescueInit(name, now = 0) { return { name, state: 'down', t0: no
 /** inp: { dt, dist, start (E / HELP this tick), moving (move input held), blocked (player down / diving) } */
 export function rescueStep(r, inp) {
   if (r.state === 'saved' || r.state === 'lost') return { ...r, event: null };
+  const blocked = inp.blocked || inp.stance?.mode === 'dive' || inp.stance?.mode === 'crawl';
   const n = { ...r, event: null };
   n.bleed = Math.max(0, r.bleed - inp.dt * (r.state === 'patching' ? .25 : 1));
-  if (r.state === 'down') { if (inp.start && inp.dist <= RESCUE.range && !inp.blocked) { n.state = 'patching'; n.event = 'start'; } }
-  else if (inp.dist > RESCUE.cancel || inp.moving || inp.blocked) { n.state = 'down'; n.event = 'cancel'; }
+  if (r.state === 'down') { if (inp.start && inp.dist <= RESCUE.range && !blocked) { n.state = 'patching'; n.event = 'start'; } }
+  else if (inp.dist > RESCUE.cancel || inp.moving || blocked) { n.state = 'down'; n.event = 'cancel'; }
   else { n.progress = Math.min(1, r.progress + inp.dt / RESCUE.patch); if (n.progress >= 1) { n.state = 'saved'; n.event = 'saved'; } }
   if (n.state !== 'saved' && n.bleed <= 0) { n.state = 'lost'; n.event = 'lost'; }
   return n;

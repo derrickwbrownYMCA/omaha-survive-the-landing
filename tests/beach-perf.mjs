@@ -40,8 +40,9 @@ for (const quality of TIERS.split(',')) {
       o.keys.KeyW = true; o.keys.ShiftLeft = (f % 80) < 60;
       if (f === 35) { o.player.x = 0; o.player.z = 22; }
       if (f === 45) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX' }));
-      if (f === 80) o.keys.KeyC = true;
-      if (f === 86) o.keys.KeyC = false;
+      if (f === 80) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyC' }));
+      if (f === 86) window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyC' }));
+      if (f === 102) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft' }));
       if (f === 105) { o.setAim(true); o.fire(); }
       if (f === 115) o.setAim(false);
       if (f === 125) o.view('third');

@@ -108,11 +108,12 @@ try {
   trace.events.push({ diveTravel: +travel.toFixed(2), from: [dv.x, dv.z], to: [landed.x, landed.z], ...dive }); console.log('dive', JSON.stringify(trace.events.at(-1)));
   assert(travel > .8, 'dive carries the player forward (leg wounds shorten it)');
   await stage('settle into cover just seaward of the hedgehog', h => { const o = __omaha; o.player.x = h.x + 1; o.player.z = h.z + 1.4; return {}; }, hedge);
-  await step(15); const crouched = await S(); assert.equal(crouched.stance, 'crouch');
+  await hold('KeyC', false); await step(15); assert.equal((await S()).stance,'prone');
+  await page.keyboard.press('KeyC'); await step(15); const crouched = await S(); assert.equal(crouched.stance, 'crouch');
   await page.keyboard.press('KeyQ'); await step(20);
   const pk = await shot('03-peek-from-cover'); assert(pk.peek > .8, 'aiming from cover peeks'); assert(pk.eye > crouched.eye, 'peek raises the eye');
   await page.keyboard.press('KeyQ'); await step(20); const back = await S(); assert(back.peek < .1, 'lowering the rifle drops back into cover');
-  await hold('KeyC', false); await step(10);
+  await page.keyboard.press('KeyC'); await step(10);
 
   // ---- 3. Squadmate rescue under fire. ----
   const res = await stage('rescue moment started on the beach (normally ~9 s after reaching the sand), squadmate 11 m ahead', () => { const o = __omaha, R = o.arc;
@@ -141,25 +142,25 @@ try {
 
   // ---- 4. The seawall: the Bangalore goes and the draw opens. ----
   await stage('player placed at the seawall to start the Bangalore sequence', () => { const o = __omaha; o.player.x = 41; o.player.z = -181; o.player.health = 100; return {}; });
-  await face(41, -200, 0); await hold('KeyW', true); await hold('KeyC', true);
+  await face(41, -200, 0); await hold('KeyW', true); await page.keyboard.press('KeyC');
   for (let i = 0; i < 40 && (await S()).stage < 1; i++) await step(10);
   for (let i = 0; i < 80 && (await S()).stage < 2; i++) { await step(10); await alive(); }
   await hold('KeyW', false);
   const opened = await S(); assert.equal(opened.stage, 2, 'wire blown'); assert.equal(opened.step, 'gap'); assert(/draw/i.test(opened.objective), 'objective now names the draw');
   const L = await page.evaluate(() => { const L = __omaha.arc.L; return { pts: L.pts, nests: L.nests, cm: L.casemate, overlook: L.overlook, top: L.top, s: L.s }; });
   trace.events.push({ layout: L });
-  await hold('KeyC', false);
+  await page.keyboard.press('KeyC');
 
   // ---- 5. Up the draw: real W along the route; smoke and rifle on the nests. ----
   // Crouch-walk the draw, sandbag to sandbag, the way the briefing tells the player to.
   const follow = async (until, max = 400) => {
-    await hold('KeyC', true); await hold('KeyW', true);
+    await page.keyboard.press('KeyC'); await hold('KeyW', true);
     for (let i = 0; i < max; i++) {
       const s = await alive(); if (await until(s)) break;
       const t = await page.evaluate(() => { const o = __omaha, L = o.arc.L, T = o.tactics, n = T.polyNearest(L.pts, L.cum, o.player.x, o.player.z), p = T.drawAt(L, Math.min(1, n.u + 8 / L.len)); return { x: p.x, z: p.z }; });
       await face(t.x, t.z, 0); await step(5);
     }
-    await hold('KeyW', false); await hold('KeyC', false);
+    await hold('KeyW', false); await page.keyboard.press('KeyC');
   };
   await stage('medic: health restored before the draw', () => { __omaha.player.health = 100; return {}; });
   await follow(s => s.stage >= 3 && s.u > .06);

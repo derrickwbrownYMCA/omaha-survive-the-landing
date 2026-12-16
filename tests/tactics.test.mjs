@@ -522,3 +522,79 @@ test('a live nest the player has climbed past at close range is flanked; far or 
   assert.equal(T.nestFlanked(n, .9, 40, 0), false, 'too far away');
   assert.equal(T.nestFlanked({ ...n, dead: true }, .9, 1, 1), false);
 });
+
+test('sustained prone, crawl, brace, peek, crouch and sprint exits', () => {
+  const flat = run(T.stanceInit(), {prone:true}, 240);
+  assert.equal(flat.mode, 'prone'); assert.ok(near(flat.eye,.46));
+  assert.equal(T.stanceSpreadMul(flat), .5);
+  const crawl = run(flat, {prone:true,moving:true,aiming:true,cover:'low'}, 90);
+  assert.equal(crawl.mode,'crawl'); assert.equal(crawl.peekK,0);
+  assert.ok(T.stanceSpeedMul(crawl)*2.1 < 1.05 && T.stanceSpeedMul(crawl)*2.1 > .85);
+  assert.ok(T.stancePitchLimits(crawl).min > -.6);
+  const peek = run(crawl,{prone:true,aiming:true,cover:'low'},120);
+  assert.ok(near(peek.eye,.82)); assert.ok(near(T.stanceSilhouette(peek)[1],.82));
+  assert.equal(run(flat,{crouch:true},1).mode,'crouch');
+  assert.equal(run(flat,{sprint:true},1).mode,'stand');
+});
+
+test('holding down through dive stays flat; deep wash interrupts and prevents crawl',()=>{
+  const dive = run(T.stanceInit(),{sprint:true,crouch:true,moving:true,stamina:100},1);
+  const flat = run(dive,{prone:true,waterDepth:.30},180);
+  assert.equal(flat.mode,'prone');
+  for(const s of [flat,dive,T.stanceInit()]) for(const wet of [{waterDepth:.31},{dunk:.01}]) {
+    const wetStep=run(s,{prone:true,moving:true,...wet},1);
+    assert.ok(wetStep.waterForced); assert.equal(wetStep.mode,'crouch');
+  }
+});
+
+test('prone rescue finishes stationary, crawl cancels, throws lose range',()=>{
+  const input={dist:1,dt:1,start:true,stance:{mode:'prone'}};
+  const r=T.rescueStep(T.rescueInit('Able'),input);
+  assert.equal(T.rescueStep(r,{...input,dt:4}).state,'saved');
+  assert.equal(T.rescueStep(r,{...input,stance:{mode:'crawl'}}).event,'cancel');
+  assert.ok(near(T.grenadeRange('prone'),12*.65));
+  assert.ok(near(T.smokeLanding(0,0,0,0,'crawl').d,T.smokeLanding(0,0,0,0).d*.65));
+});
+
+const gun={x:0,y:11.15,z:-120}, log={x:0,z:-.5,h:.4,type:'log',halfL:2,halfD:.2};
+test('grazing cover matches HUD across silhouettes, elevation and material',()=>{
+  const score=(stance,p=log,g=gun)=>{
+    const target={x:0,z:0,stance}, env={props:[p],shooter:g};
+    const shield=T.obstacleShield(g,target,p);
+    assert.equal(T.directionalCover(target,env).protection,shield);
+    assert.equal(T.rayCoverShield(g,target,env),shield); return shield;
+  };
+  assert.equal(score('stand'),0); assert.ok(score('crouch')<.15);
+  assert.ok(score('crawl')>.85 && score('prone')>.9 && score('pronePeek')<.5);
+  assert.equal(score('prone',{...log,x:3}),0);
+  assert.equal(score('prone',{...log,y:-1}),0);
+  assert.equal(score('prone',{...log,z:-6}),0);
+  const bags={...log,h:.88,type:'sandbag'};
+  assert.ok(score('stand',bags)>.2 && score('stand',bags)<.5);
+  assert.ok(score('crouch',bags)>.6); assert.equal(score('prone',bags),1);
+  for(const mode of ['stand','crouch','crawl','prone']) assert.equal(score(mode,{...log,h:2,type:'steel'}),1);
+});
+
+test('wall gap, shingle, live crater rim, muzzle clearance and blast',()=>{
+  const shield=(z,env)=>T.rayCoverShield({...gun,z:-230},{x:0,z,stance:'prone'},env);
+  assert.equal(shield(-186.5),1); assert.equal(shield(-186.5,{gapOpen:true}),0);
+  assert.ok(shield(-182)>.85);
+  const crater={cx:0,cz:0,cr:2,g:{visible:true}};
+  assert.ok(shield(0,{craters:[crater]})>.85); crater.g.visible=false;
+  assert.equal(shield(0,{craters:[crater]}),0);
+  const shot=y=>T.muzzleCoverHit(0,y,0,0,0,-1,{props:[log]});
+  assert.equal(shot(.32).type,'log'); assert.equal(shot(.8),null);
+  const blast=T.blastDamageScale({dist:3,stance:'crawl',shield:.9});
+  assert.ok(blast.scale<.25 && !blast.knockdown);
+});
+
+test('angled rays clip the ends of rotated cover, not its bounding circle',()=>{
+  const target={x:0,z:0,stance:'prone'};
+  const beam={...log,rot:Math.PI/4,x:1,z:-2};
+  assert.ok(T.obstacleShield(gun,target,beam)>.8);
+  assert.equal(T.obstacleShield(gun,target,{...beam,x:2}),0);
+  assert.equal(T.obstacleShield(gun,target,{...beam,z:2}),0);
+  const crate={...log,type:'crate',h:.85};
+  assert.equal(T.obstacleShield(gun,target,crate),1);
+  assert.ok(T.obstacleShield(gun,{...target,stance:'stand'},crate)<.4);
+});

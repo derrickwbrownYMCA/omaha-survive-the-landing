@@ -153,10 +153,11 @@ try {
   await waitAct('Idle'); const stop = await shot('04-braking');
   await advance(.25); const still = await page.evaluate(state);
   assert(Math.abs(still.z - stop.z) < .001, 'releasing move stops world displacement');
-  if (touch) await tap('#mobCrouch'); else await page.keyboard.down('KeyC');
+  const tapC = await page.evaluate(() => !!__omaha.tactics?.stanceIsProne);
+  if (touch) await tap('#mobCrouch'); else if(tapC) await page.keyboard.press('KeyC'); else await page.keyboard.down('KeyC');
   await waitAct('CrouchIdle'); await shot('05-taking-knee'); await advance(.4);
   const crouched = await shot('06-crouched'); assert(crouched.crouched);
-  if (touch) await tap('#mobCrouch'); else await page.keyboard.up('KeyC');
+  if (touch) await tap('#mobCrouch'); else if(tapC) await page.keyboard.press('KeyC'); else await page.keyboard.up('KeyC');
   await waitAct('Idle'); await shot('07-rising'); await advance(.65);
   const risen = await shot('08-upright'); assert(!risen.crouched);
   evidence.poseSamples = await page.evaluate(() => window.poseSamples);
