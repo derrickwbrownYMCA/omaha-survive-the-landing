@@ -587,3 +587,14 @@ test('wall gap, shingle, live crater rim, muzzle clearance and blast',()=>{
   const blast=T.blastDamageScale({dist:3,stance:'crawl',shield:.9});
   assert.ok(blast.scale<.25 && !blast.knockdown);
 });
+
+test('angled rays clip the ends of rotated cover, not its bounding circle',()=>{
+  const target={x:0,z:0,stance:'prone'};
+  const beam={...log,rot:Math.PI/4,x:1,z:-2};
+  assert.ok(T.obstacleShield(gun,target,beam)>.8);
+  assert.equal(T.obstacleShield(gun,target,{...beam,x:2}),0);
+  assert.equal(T.obstacleShield(gun,target,{...beam,z:2}),0);
+  const crate={...log,type:'crate',h:.85};
+  assert.equal(T.obstacleShield(gun,target,crate),1);
+  assert.ok(T.obstacleShield(gun,{...target,stance:'stand'},crate)<.4);
+});

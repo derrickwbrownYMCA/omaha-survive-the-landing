@@ -73,7 +73,7 @@ export function grenadeRange(stance = null, base = 12) {
 export const STANCE = {
   stand: 1.75, crouch: 1.05, prone: .46, ease: 14,
   maxWaterDepth: .3, proneThrowMul: .65, proneSpreadMul: .5,
-  crawl: { eye: .48, speedMul: .46, staminaDrain: 3.5, staminaFloor: 8, cycle: 1.15 },
+  crawl: { eye: .48, speedMul: .46, staminaDrain: 3.5, cycle: 1.15 },
   pronePitch: { min: -.46, max: 1.02 },
   dive: { dur: .62, land: .4, speed: 11.5, minStamina: 14, cost: 14, prone: .35, cooldown: .9 },
   peek: { rise: .5, proneRise: .36, lean: .62, proneLean: .46, ease: 16, exposure: .55 }
@@ -239,7 +239,7 @@ export function stanceSilhouette(stance, crouched = false) {
  * 0..1 protection granted by a single obstacle against a 3D plunging/grazing shot from shooter -> target.
  * Uses exact collinear grazing height grazingY = gy + (oy + h - gy) / tEdge at the target's ground position.
  */
-export function obstacleShield(shooter, target, obs, softEdge = false) {
+export function obstacleShield(shooter, target, obs) {
   if (!shooter || !target || !obs) return 0;
   const gx = shooter.x, gz = shooter.z, tx = target.x, tz = target.z;
   const vx = tx - gx, vz = tz - gz, D = Math.hypot(vx, vz);
@@ -249,24 +249,33 @@ export function obstacleShield(shooter, target, obs, softEdge = false) {
   const dCenter = D - proj;
   if (proj <= .1 || dCenter < -.35) return 0;
 
-  let align = 1, backR = 0, useBaseH = false;
+  let backR, useBaseH = false;
   if (obs.halfL > 0 && obs.halfD > 0) {
-    const pClamped = clamp(proj, 0, D), cx = gx + ux * pClamped, cz = gz + uz * pClamped;
+    // Clip the horizontal ray against both local axes of the rotated footprint.
     const co = Math.cos(obs.rot || 0), si = Math.sin(obs.rot || 0);
-    const dx = cx - obs.x, dz = cz - obs.z;
-    const lx = Math.abs(dx * co - dz * si), lz = Math.abs(dx * si + dz * co);
-    const pad = softEdge ? .22 : .12;
-    if (lx > obs.halfL + pad || lz > obs.halfD + pad) return 0;
-    if (softEdge) align = clamp(Math.min((obs.halfL + pad - lx) / .35, (obs.halfD + pad - lz) / .28), 0, 1);
-    backR = Math.min(Math.max(0, dCenter), Math.abs(ux * si + uz * co) * obs.halfD + Math.abs(ux * co - uz * si) * obs.halfL * .25);
+    const dx = gx - obs.x, dz = gz - obs.z;
+    let enter = 0, exit = D;
+    for (const [offset, direction, extent] of [
+      [dx * co - dz * si, ux * co - uz * si, obs.halfL],
+      [dx * si + dz * co, ux * si + uz * co, obs.halfD]
+    ]) {
+      if (Math.abs(direction) < 1e-8) {
+        if (Math.abs(offset) > extent) return 0;
+        continue;
+      }
+      const a = (-extent - offset) / direction, b = (extent - offset) / direction;
+      enter = Math.max(enter, Math.min(a, b));
+      exit = Math.min(exit, Math.max(a, b));
+      if (enter > exit) return 0;
+    }
+    backR = exit - proj;
   } else {
     const r = obs.r || 1, lat = Math.abs((obs.x - gx) * uz - (obs.z - gz) * ux);
-    const coreScale = obs.type === 'crate' ? .72 : obs.type === 'sandbag' ? .88 : obs.type === 'stake' ? .75 : .8;
-    const coreR = r * coreScale, maxR = obs.type === 'steel' ? r * .98 : coreR * (softEdge ? 1.18 : 1);
+    const coreR = r * (obs.type === 'sandbag' ? .88 : .8);
+    const maxR = obs.type === 'steel' ? r * .98 : coreR;
     if (lat > maxR) return 0;
-    if (obs.type === 'steel' && lat > coreR) useBaseH = true;
-    if (softEdge) align = clamp(1 - Math.max(0, lat - coreR * .55) / (maxR - coreR * .55 + 1e-6), 0, 1);
-    backR = Math.min(Math.max(0, dCenter), coreR * .65);
+    useBaseH = obs.type === 'steel' && lat > coreR;
+    backR = Math.sqrt(maxR * maxR - lat * lat);
   }
 
   const ty = target.y ?? 0, gy = shooter.y ?? (ty + COVER.bluffGun.y), oy = obs.y ?? ty;
@@ -284,9 +293,8 @@ export function obstacleShield(shooter, target, obs, softEdge = false) {
   const vFrac = profTop <= .5 ? 1 - (1 - fraction) ** 2 : fraction;
   if (vFrac < .03) return 0;
 
-  let solid = COVER.solidity[obs.type] ?? .92;
-  if (obs.type === 'crate' && profTop <= .55) solid = .95;
-  return clamp(vFrac * (softEdge ? (.38 + .62 * align) : 1) * solid, 0, 1);
+  const solid = effH >= .75 && profTop <= .5 ? 1 : COVER.solidity[obs.type] ?? .92;
+  return clamp(vFrac * solid, 0, 1);
 }
 
 function linearLipShield(shooter, target, lipZ, lipH, reach, solid, groundAt) {
