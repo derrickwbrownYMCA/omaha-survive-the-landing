@@ -895,7 +895,6 @@ function projectile(dt){
    const playerDistance=Math.hypot(tx-player.x,tz-player.z);
    const blocked=physicalCoverBetween(start);
    if(passDistance<13 && Math.random()<.85){
-     
      if(!blocked) soundBulletPass(passX,passZ,passDistance);
      else if(passDistance<4) soundCoverImpact(passX,passZ);
    }

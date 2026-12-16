@@ -235,7 +235,12 @@ try {
         await endStick();
         await press("#mobCrouch");
         await drive(0, -1);
-      } else await page.keyboard.press("c");
+      } else {
+        // Do not dive: a sprint dive now stays prone for the whole crossing.
+        await page.keyboard.up("Shift");
+        await page.evaluate(() => __omaha.step(2, 1 / 30));
+        await page.keyboard.press("c");
+      }
     }
     if (!touch && i % 8 === 0) await page.keyboard.press("r");
     if (!land && s.z < 0) {
