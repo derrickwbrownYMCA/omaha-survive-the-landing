@@ -1,7 +1,23 @@
-import { roster, people, cast, recollection } from './squad-cast.mjs';
+import { roster, cast, recollection } from './squad-cast.mjs';
 
-// Shared by the landing menu and Field Book. The plate is rendered from the
-// fitted game meshes, so reading the roll needs neither a renderer nor WebGL.
+// Book-only entries: shore party members never count toward crossing losses.
+const profiles = [
+  ...roster,
+  {
+    id: 'ellis', name: 'Ellis', role: 'Shore party',
+    bio: 'Keeps a road map folded small enough to fit in his shirt pocket. Back in Alder Hollow, he was the one who got the schoolhouse stove going.',
+    voice: '“I’d pick that muddy climb again over losing sight of you.”',
+    post: 'Stone wall',
+  },
+  {
+    id: 'bell', name: 'Bell', role: 'Shore party',
+    bio: 'Checks the straps on every ration box before it leaves the stack. There’s still schoolhouse chalk on his sleeve.',
+    voice: '“Next time we hit a washed-out bridge, we stick shoulder to shoulder.”',
+    post: 'Supply crates',
+  },
+];
+const people = Object.fromEntries(profiles.map(person => [person.id, person]));
+
 export function installSquadBook(trigger, checkpoint = () => null) {
   if (!trigger) return;
   const book = document.createElement('dialog');
@@ -21,7 +37,7 @@ export function installSquadBook(trigger, checkpoint = () => null) {
   const el = selector => book.querySelector(selector);
   const list = el('.roll-list');
   function portrait(node, face) {
-    node.style.backgroundPosition = (face % 4) * 100 / 3 + '% ' + Math.floor(face / 4) * 100 + '%';
+    node.style.backgroundPosition = (face % 5) * 25 + '% ' + Math.floor(face / 5) * 100 + '%';
   }
   function select(id) {
     const state = checkpoint();
@@ -31,12 +47,12 @@ export function installSquadBook(trigger, checkpoint = () => null) {
     portrait(el('.roll-photo'), cast[id].face);
     el('.roll-role').textContent = missing ? 'Unaccounted for' : person.role;
     el('h3').textContent = person.name;
-    el('p').textContent = recollection(id, state);
+    el('p').textContent = person.post ? person.bio : recollection(id, state);
     el('blockquote').textContent = person.voice;
-    el('footer').textContent = 'Paired with ' + people[person.partner].name;
-    el('.roll-habit').textContent = cast[id].habit;
+    el('footer').textContent = person.post ? 'Post · ' + person.post : 'Paired with ' + people[person.partner].name;
+    el('.roll-habit').textContent = cast[id].habit ?? '';
   }
-  for (const { id, name } of roster) {
+  for (const { id, name } of profiles) {
     const item = document.createElement('button');
     item.type = 'button';
     item.dataset.id = id;
