@@ -235,7 +235,7 @@ try {
         await endStick();
         await press("#mobCrouch");
         await drive(0, -1);
-      } else await page.keyboard.down("c");
+      } else await page.keyboard.press("c");
     }
     if (!touch && i % 8 === 0) await page.keyboard.press("r");
     if (!land && s.z < 0) {

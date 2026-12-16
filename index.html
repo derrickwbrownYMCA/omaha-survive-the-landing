@@ -199,14 +199,35 @@ function showWebGLFallback(){
 function gameplayKey(e){
  return started&&!paused&&phase!=='cinematic'&&!e.altKey&&!e.ctrlKey&&!e.metaKey;
 }
+// Tap toggles crouch. A press from prone steps up without re-triggering the hold.
+let proneWanted=false,holdAt=null,lastTap=-Infinity;
+function setPosture(prone=false,crouch=false){
+ proneWanted=prone;mobileCrouch=crouch;mobileSprint=false;holdAt=null;
+}
+function pressLow(touch){
+ const up=proneWanted;
+ if(touch&&!up&&performance.now()-lastTap<300){setPosture(true);lastTap=-Infinity;return}
+ lastTap=touch&&!up?performance.now():-Infinity;
+ setPosture(false,up||!mobileCrouch);
+ if(!up)holdAt=time;
+}
 function clearHeldInput(){
+ holdAt=null;
  for(const code of Object.keys(keys))delete keys[code];
  firing=false;
  mobileMove={x:0,y:0};
  touchLook=null;
  $('stick').style.transform='';
 }
-function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x889aa1);scene.fog=new THREE.FogExp2(0x95a5a8,.00145);camera=new THREE.PerspectiveCamera(77,innerWidth/innerHeight,.09,1500);scene.add(camera);try{renderer=new THREE.WebGLRenderer({antialias:!mobile,powerPreference:'high-performance'})}catch(err){renderer=null;webglAvailable=false;showWebGLFallback(err);return}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,qualityProfiles[qualityMode]?.pixel||1.35));renderer.shadowMap.enabled=!mobile&&qualityProfiles[qualityMode]?.shadow;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.outputColorSpace=THREE.SRGBColorSpace;$('render').appendChild(renderer.domElement);clock=new THREE.Clock();hemiLight=new THREE.HemisphereLight(0xc8d6df,0x5b5745,1.6);scene.add(hemiLight);const sun=new THREE.DirectionalLight(0xffe2b8,2.05);sun.position.set(-180,170,-150);sun.castShadow=!mobile&&qualityProfiles[qualityMode]?.shadow;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-105;sun.shadow.camera.right=105;sun.shadow.camera.top=105;sun.shadow.camera.bottom=-105;sun.shadow.bias=-.00025;sunLight=sun;scene.add(sun);buildSky();buildTerrain();buildScenery();buildBoat();spawnSoldiers();createCrowd();buildAtmosphere();if(typeof HORIZON_SPECTACLE!=='undefined')HORIZON_SPECTACLE.init();BEACH_FX.init();setQuality(qualityMode);player={x:0,z:117,y:2.1,health:100,stamina:100,suppression:0,legInjury:0,bleeding:0,crouched:false,alive:true,assisting:0,step:0};camera.position.set(0,2.8,120);camera.rotation.order='YXZ';window.addEventListener('resize',resize);document.addEventListener('keydown',e=>{
+function init(){
+addEventListener('keydown',e=>{
+ if(e.repeat||!gameplayKey(e)||phase!=='beach')return;
+ if(e.code==='KeyZ')setPosture(!proneWanted);
+ if(e.code==='KeyC')pressLow(false);
+ if(e.code==='ShiftLeft'||e.code==='ShiftRight')setPosture();
+});
+addEventListener('keyup',e=>{if(e.code==='KeyC')holdAt=null});
+scene=new THREE.Scene();scene.background=new THREE.Color(0x889aa1);scene.fog=new THREE.FogExp2(0x95a5a8,.00145);camera=new THREE.PerspectiveCamera(77,innerWidth/innerHeight,.09,1500);scene.add(camera);try{renderer=new THREE.WebGLRenderer({antialias:!mobile,powerPreference:'high-performance'})}catch(err){renderer=null;webglAvailable=false;showWebGLFallback(err);return}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,qualityProfiles[qualityMode]?.pixel||1.35));renderer.shadowMap.enabled=!mobile&&qualityProfiles[qualityMode]?.shadow;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.outputColorSpace=THREE.SRGBColorSpace;$('render').appendChild(renderer.domElement);clock=new THREE.Clock();hemiLight=new THREE.HemisphereLight(0xc8d6df,0x5b5745,1.6);scene.add(hemiLight);const sun=new THREE.DirectionalLight(0xffe2b8,2.05);sun.position.set(-180,170,-150);sun.castShadow=!mobile&&qualityProfiles[qualityMode]?.shadow;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-105;sun.shadow.camera.right=105;sun.shadow.camera.top=105;sun.shadow.camera.bottom=-105;sun.shadow.bias=-.00025;sunLight=sun;scene.add(sun);buildSky();buildTerrain();buildScenery();buildBoat();spawnSoldiers();createCrowd();buildAtmosphere();if(typeof HORIZON_SPECTACLE!=='undefined')HORIZON_SPECTACLE.init();BEACH_FX.init();setQuality(qualityMode);player={x:0,z:117,y:2.1,health:100,stamina:100,suppression:0,legInjury:0,bleeding:0,crouched:false,alive:true,assisting:0,step:0};camera.position.set(0,2.8,120);camera.rotation.order='YXZ';window.addEventListener('resize',resize);document.addEventListener('keydown',e=>{
  if(e.code==='Escape'&&!e.repeat&&started){pauseGame();return}
  if(!gameplayKey(e))return;
  keys[e.code]=true;if(e.code==='KeyE')assist();if(e.code==='KeyR')bandage();
@@ -313,7 +334,11 @@ function buildTerrain(){
  // A receding bluff: the foot disappears into the beach instead of exposing the end of a slab.
  {const bluff=coastalBluff();bluff.name='coastalBluff';scene.add(bluff)}
  for(let i=0;i<65;i++){let x=rand(-560,560),z=rand(-278,-221);const rock=box(rand(2,11),rand(1,8),rand(2,8),Math.random()>.5?sand:sand2,x,heightAt(z)+rand(-.5,2),z);rock.rotation.y=rand(-.28,.28)}
- for(let i=0;i<75;i++){let x=rand(-500,500),z=rand(-209,-171);const log=box(rand(.4,2.8),rand(.13,.34),rand(.3,1),Math.random()<.5?wood:wet,x,heightAt(z)+.09,z);log.rotation.y=rand(0,6.28)}
+ for(let i=0;i<75;i++){let x=rand(-500,500),z=rand(-209,-171);const log=box(rand(.4,2.8),rand(.25,.42),rand(.3,1),Math.random()<.5?wood:wet,x,heightAt(z)+.09,z);log.rotation.y=rand(0,6.28);registerBox(log,'log')}
+ // Low ridge on the shingle follows the beach mesh.
+ const lip=new THREE.PlaneGeometry(1000,1.8,250,2);lip.rotateX(-Math.PI/2);
+ const pos=lip.attributes.position;for(let i=0;i<pos.count;i++){const z=pos.getZ(i);pos.setY(i,infantryGround(pos.getX(i),TAC.COVER.shingle.z+z)+(Math.abs(z)<.1?TAC.COVER.shingle.h:-.04))}
+ lip.computeVertexNormals();const berm=new THREE.Mesh(lip,sand2);berm.position.z=TAC.COVER.shingle.z;scene.add(berm);
 }
 function coastalBluff(){
  const pos=[],idx=[];for(let i=0;i<=96;i++){
@@ -329,7 +354,12 @@ function updateWater(dt){
 }
 
 let _hedgeGeo=null;
-function obstacle(x,z,scale=1){if(!_hedgeGeo){const bs=[];for(let j=0;j<3;j++){const b=new THREE.BoxGeometry(.45,3.6,.55);b.rotateZ(j*Math.PI/3+.15);b.rotateX(j===1?.4:-.1);b.translate(0,1.4,0);bs.push(b)}_hedgeGeo=mergeGeometries(bs,false)}const g=new THREE.Group();g.position.set(x,infantryGround(x,z)+.25,z);g.rotation.y=rand(-Math.PI,Math.PI);const o=new THREE.Mesh(_hedgeGeo,steel);o.scale.setScalar(scale);o.castShadow=false;o.receiveShadow=true;g.add(o);scene.add(g);props.push({x,z,r:1.9*scale,type:"steel"});return g}function buildScenery(){for(let i=0;i<205;i++)obstacle(rand(-420,420),rand(-128,27),rand(.65,1.25));for(let i=0;i<65;i++){const x=rand(-430,430),z=rand(-172,-65);let g=new THREE.Group();g.position.set(x,infantryGround(x,z),z);box(rand(1,2.3),rand(.35,.9),rand(.8,1.8),wood,0,.4,0,g);scene.add(g);props.push({x,z,r:1.1,type:"crate"})}for(let i=0;i<16;i++){const x=rand(-520,520),z=-207+rand(-12,16);const bunker=box(rand(5,11),rand(1.6,2.6),rand(4,7),steel,x,heightAt(z,x)+2,z);box(4,.32,.35,dark,x,heightAt(z,x)+2,z+3.1)}for(let i=0;i<4;i++){const x=i*170-255;const g=new THREE.Group();g.position.set(x,1.4,-206);box(9,3,7,steel,0,1.5,0,g);box(7,.5,1,dark,0,2,.1,g);scene.add(g)}for(let i=0;i<20;i++)makeSmoke(rand(-450,450),rand(-170,-10),rand(.6,2.3));for(let i=0;i<6;i++)makeBackgroundBoat((Math.random()<.5?-1:1)*rand(35,260),rand(95,300));for(let i=0;i<65;i++){const x=rand(-410,410),z=rand(-180,20);if(Math.random()<.56){let o=box(rand(1,3),rand(.12,.35),rand(.5,1.6),wet,x,infantryGround(x,z)+.06,z);o.rotation.y=rand(0,Math.PI)}else{let o=box(rand(.3,1),rand(.7,1.8),rand(.3,.8),steel,x,infantryGround(x,z)+.45,z);o.rotation.z=rand(-.5,.5)}}}
+function registerBox(o,type){
+ const {x,z}=o.position,{width,height,depth}=o.geometry.parameters,y=infantryGround(x,z);
+ o.position.y=y+height/2;
+ props.push({x,z,y,type,h:height*Math.cos(o.rotation.z/2)**2,r:Math.hypot(width,depth)/2,halfL:width/2,halfD:depth/2,rot:o.rotation.y});
+}
+function obstacle(x,z,scale=1){if(!_hedgeGeo){const bs=[];for(let j=0;j<3;j++){const b=new THREE.BoxGeometry(.45,3.6,.55);b.rotateZ(j*Math.PI/3+.15);b.rotateX(j===1?.4:-.1);b.translate(0,1.4,0);bs.push(b)}_hedgeGeo=mergeGeometries(bs,false)}const g=new THREE.Group();g.position.set(x,infantryGround(x,z)+.25,z);g.rotation.y=rand(-Math.PI,Math.PI);const o=new THREE.Mesh(_hedgeGeo,steel);o.scale.setScalar(scale);o.castShadow=false;o.receiveShadow=true;g.add(o);scene.add(g);props.push({x,z,r:1.9*scale,y:infantryGround(x,z),h:2.32*scale,baseH:.46*scale,type:"steel"});return g}function buildScenery(){for(let i=0;i<205;i++)obstacle(rand(-420,420),rand(-128,27),rand(.65,1.25));for(let i=0;i<65;i++){const x=rand(-430,430),z=rand(-172,-65);registerBox(box(rand(1,2.3),rand(.35,.9),rand(.8,1.8),wood,x,0,z),'crate')}for(let i=0;i<16;i++){const x=rand(-520,520),z=-207+rand(-12,16);const bunker=box(rand(5,11),rand(1.6,2.6),rand(4,7),steel,x,heightAt(z,x)+2,z);box(4,.32,.35,dark,x,heightAt(z,x)+2,z+3.1)}for(let i=0;i<4;i++){const x=i*170-255;const g=new THREE.Group();g.position.set(x,1.4,-206);box(9,3,7,steel,0,1.5,0,g);box(7,.5,1,dark,0,2,.1,g);scene.add(g)}for(let i=0;i<20;i++)makeSmoke(rand(-450,450),rand(-170,-10),rand(.6,2.3));for(let i=0;i<6;i++)makeBackgroundBoat((Math.random()<.5?-1:1)*rand(35,260),rand(95,300));for(let i=0;i<65;i++){const x=rand(-410,410),z=rand(-180,20);if(Math.random()<.56){let o=box(rand(1,3),rand(.25,.4),rand(.5,1.6),wet,x,infantryGround(x,z)+.06,z);o.rotation.y=rand(0,Math.PI);registerBox(o,'timber')}else{let o=box(rand(.3,1),rand(.7,1.8),rand(.3,.8),steel,x,infantryGround(x,z)+.45,z);o.rotation.z=rand(-.5,.5);registerBox(o,'stake')}}}
 function makeSmoke(x,z,size=1){
  if(!smokeMapHolder.map)smokeMapHolder.map=smokeTexture();
  const group=new THREE.Group(),clouds=[];
@@ -763,7 +793,11 @@ function soundTick(dt){sfxLoops();if(!audio.ctx||audio.ctx.state!=='running'||pa
    audio.nextGun=t+rand(5,9);
   }
   const motion=Boolean(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight||Math.abs(mobileMove.x)+Math.abs(mobileMove.y)>.2);
-  if(motion&&t>audio.nextStep){soundTone(player.z>34?82:120,.075,.019,'triangle');audio.nextStep=t+((keys.ShiftLeft||keys.ShiftRight||mobileSprint)? .28:player.crouched?.65:.43)}
+  if(ARC.stance.mode==='crawl'){
+   const elbow=Math.floor(ARC.stance.crawlPhase*2);
+   if(audio.elbow!==elbow)soundNoise(.26,.032,player.z<-165?2600:1400,250,0,elbow?.2:-.2);
+   audio.elbow=elbow;
+  }else if(motion&&t>audio.nextStep){soundTone(player.z>34?82:120,.075,.019,'triangle');audio.nextStep=t+((keys.ShiftLeft||keys.ShiftRight||mobileSprint)? .28:player.crouched?.65:.43)}
   if(player.health<35&&t>audio.nextHeart){soundTone(66,.12,.045,'sine');soundTone(57,.16,.025,'sine',.18);audio.nextHeart=t+.85}
  }
 }
@@ -859,12 +893,13 @@ function projectile(dt){
    const passX=start.x+vx*along,passZ=start.z+vz*along;
    const passDistance=Math.hypot(player.x-passX,player.z-passZ);
    const playerDistance=Math.hypot(tx-player.x,tz-player.z);
+   const blocked=physicalCoverBetween(start);
    if(passDistance<13 && Math.random()<.85){
-     const blocked=physicalCoverBetween(start,end,player.x,player.z,player.crouched);
+     
      if(!blocked) soundBulletPass(passX,passZ,passDistance);
      else if(passDistance<4) soundCoverImpact(passX,passZ);
    }
-   if(playerDistance<10&&Math.random()<.7){const blocked=physicalCoverBetween(start,end,player.x,player.z,player.crouched);player.suppression=clamp(player.suppression+rand(4,16),0,100);if(playerDistance<2.5&&!blocked&&Math.random()<.45)damage(rand(6,14),false,start.x,start.z);if(blocked)runCoverTime+=.05;}
+   if(playerDistance<10&&Math.random()<.7){player.suppression=clamp(player.suppression+rand(4,16),0,100);if(playerDistance<2.5&&!blocked&&Math.random()<.45)damage(rand(6,14),true,start.x,start.z);if(blocked)runCoverTime+=.05;}
    runShots++;
   }
  }
@@ -874,36 +909,32 @@ function projectile(dt){
  for(let i=explosions.length-1;i>=0;i--){const ex=explosions[i];ex.life-=dt;const k=clamp(1-ex.life/ex.start,0,1);const gScale=ex.pooled?ex.r:1,cScale=ex.pooled?ex.r*.58:1;if(ex.g&&ex.g.scale)ex.g.scale.setScalar(gScale*(1+k*3));if(ex.g&&ex.g.material)ex.g.material.opacity=clamp(ex.life/ex.start*.65,0,.7);if(ex.core){ex.core.scale.setScalar(cScale*(1+k*2.1));ex.core.material.opacity=clamp((1-k*2.4)*.95,0,.95)}if(ex.light){ex.light.intensity=Math.max(0,ex.lightPeak*(1-k*2.2))}if(ex.life<0){if(ex.pooled){if(ex.g)ex.g.visible=false;if(ex.core)ex.core.visible=false;if(ex.light)ex.light.intensity=0}else{if(ex.g){scene.remove(ex.g);ex.g.geometry?.dispose?.();ex.g.material?.dispose?.()}if(ex.core){scene.remove(ex.core);ex.core.geometry?.dispose?.();ex.core.material?.dispose?.()}if(ex.light)scene.remove(ex.light)}explosions.splice(i,1)}}
  for(const smoke of smokes){smoke.group.position.y+=dt*smoke.rate;smoke.group.rotation.y+=dt*.025;if(smoke.group.position.y>18)smoke.group.position.y=0}
 }
-function makeExplosion(x,z,breach=false){soundExplosion(x,z);onExplosion(x,z,breach);const r=rand(1.2,2.7),y0=Math.max(typeof infantryGround==='function'?infantryGround(x,z):heightAt(z,x),WATER_Y-.05);let g,core=null,light=null,lightPeak=0,pooled=false;if(typeof explosionPool!=='undefined'&&explosionPool.length){let slot=explosionPool.find(s=>!explosions.some(e=>e.pooled&&e.g===s.g));if(!slot)slot=explosionPool[explosionPoolN++%explosionPool.length];pooled=true;g=slot.g;core=slot.core;light=slot.light;g.position.set(x,y0+r*.85,z);g.scale.setScalar(r);g.material.opacity=.68;g.visible=true;core.position.set(x,y0+r*.7,z);core.scale.setScalar(r*.58);core.material.opacity=.95;core.visible=true;if(light){lightPeak=breach?9:7;light.position.set(x,y0+2.2,z);light.intensity=lightPeak}}else{g=sphere(r,new THREE.MeshBasicMaterial({color:0xff7b2c,transparent:true,opacity:.68,depthWrite:false}),x,y0+r*.85,z);if(typeof THREE!=='undefined'&&THREE.IcosahedronGeometry&&THREE.MeshBasicMaterial&&scene&&scene.add){core=sphere(r*.58,new THREE.MeshBasicMaterial({color:0xffe49c,transparent:true,opacity:.95,depthWrite:false,fog:false}),x,y0+r*.7,z);if(THREE.PointLight&&explosions.filter(e=>e.light).length<3){lightPeak=breach?9:7;light=new THREE.PointLight(0xffa448,lightPeak,32);light.position.set(x,y0+2.2,z);scene.add(light)}}}if(typeof spawnPuff==='function'){for(let i=0;i<7;i++)spawnPuff(x+rand(-1.2,1.2),y0+.25,z+rand(-1.2,1.2),i%2?0x4c4031:0x665643,rand(.45,.95),rand(6.5,13),rand(.9,1.5),13);for(let i=0;i<6;i++)spawnPuff(x+rand(-1.4,1.4),y0+.7+rand(0,1.2),z+rand(-1.4,1.4),i%2?0x33322f:0x55524b,rand(1.2,2.3),rand(2.6,5.6),rand(1.9,3.2),.55);for(let i=0;i<7;i++)spawnPuff(x+rand(-.8,.8),y0+.6,z+rand(-.8,.8),i%2?0xffbe55:0xff7426,rand(.18,.34),rand(8,15),rand(.5,1.0),9)}explosions.push({g,core,light,lightPeak,life:.72,start:.72,pooled,r});if(!breach&&Math.hypot(x-player.x,z-player.z)<25){player.suppression=clamp(player.suppression+rand(20,42),0,100);shake=rand(.15,.4);if(Math.hypot(x-player.x,z-player.z)<7&&phase==='beach')damage(rand(8,24),false,x,z)}}
+function makeExplosion(x,z,breach=false){soundExplosion(x,z);const dist=Math.hypot(x-player.x,z-player.z);
+ const shield=dist<7?TAC.rayCoverShield({x,z,y:infantryGround(x,z)+.45},coverTarget(),coverEnv()):0;
+ const blast=TAC.blastDamageScale({dist,stance:ARC.stance,crouched:player.crouched,shield});
+ onExplosion(x,z,breach,blast);const r=rand(1.2,2.7),y0=Math.max(typeof infantryGround==='function'?infantryGround(x,z):heightAt(z,x),WATER_Y-.05);let g,core=null,light=null,lightPeak=0,pooled=false;if(typeof explosionPool!=='undefined'&&explosionPool.length){let slot=explosionPool.find(s=>!explosions.some(e=>e.pooled&&e.g===s.g));if(!slot)slot=explosionPool[explosionPoolN++%explosionPool.length];pooled=true;g=slot.g;core=slot.core;light=slot.light;g.position.set(x,y0+r*.85,z);g.scale.setScalar(r);g.material.opacity=.68;g.visible=true;core.position.set(x,y0+r*.7,z);core.scale.setScalar(r*.58);core.material.opacity=.95;core.visible=true;if(light){lightPeak=breach?9:7;light.position.set(x,y0+2.2,z);light.intensity=lightPeak}}else{g=sphere(r,new THREE.MeshBasicMaterial({color:0xff7b2c,transparent:true,opacity:.68,depthWrite:false}),x,y0+r*.85,z);if(typeof THREE!=='undefined'&&THREE.IcosahedronGeometry&&THREE.MeshBasicMaterial&&scene&&scene.add){core=sphere(r*.58,new THREE.MeshBasicMaterial({color:0xffe49c,transparent:true,opacity:.95,depthWrite:false,fog:false}),x,y0+r*.7,z);if(THREE.PointLight&&explosions.filter(e=>e.light).length<3){lightPeak=breach?9:7;light=new THREE.PointLight(0xffa448,lightPeak,32);light.position.set(x,y0+2.2,z);scene.add(light)}}}if(typeof spawnPuff==='function'){for(let i=0;i<7;i++)spawnPuff(x+rand(-1.2,1.2),y0+.25,z+rand(-1.2,1.2),i%2?0x4c4031:0x665643,rand(.45,.95),rand(6.5,13),rand(.9,1.5),13);for(let i=0;i<6;i++)spawnPuff(x+rand(-1.4,1.4),y0+.7+rand(0,1.2),z+rand(-1.4,1.4),i%2?0x33322f:0x55524b,rand(1.2,2.3),rand(2.6,5.6),rand(1.9,3.2),.55);for(let i=0;i<7;i++)spawnPuff(x+rand(-.8,.8),y0+.6,z+rand(-.8,.8),i%2?0xffbe55:0xff7426,rand(.18,.34),rand(8,15),rand(.5,1.0),9)}explosions.push({g,core,light,lightPeak,life:.72,start:.72,pooled,r});if(!breach&&Math.hypot(x-player.x,z-player.z)<25){player.suppression=clamp(player.suppression+rand(20,42),0,100);shake=rand(.15,.4);if(blast.scale&&phase==='beach')damage(rand(8,24)*blast.scale,true,x,z)}}
 const hitDir={top:0,bottom:0,left:0,right:0};
 function showDirectionalHit(srcX,srcZ){if(srcX==null||srcZ==null){hitDir.top=Math.max(hitDir.top,.55);hitDir.bottom=Math.max(hitDir.bottom,.55);hitDir.left=Math.max(hitDir.left,.55);hitDir.right=Math.max(hitDir.right,.55);return}const dx=srcX-player.x,dz=srcZ-player.z,L=Math.hypot(dx,dz)||1,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);const fwd=(dx*fx+dz*fz)/L,rgt=(dx*rx+dz*rz)/L;hitDir.top=Math.max(hitDir.top,clamp(fwd*.95+.15,0,1));hitDir.bottom=Math.max(hitDir.bottom,clamp(-fwd*.95+.15,0,1));hitDir.right=Math.max(hitDir.right,clamp(rgt*.95+.15,0,1));hitDir.left=Math.max(hitDir.left,clamp(-rgt*.95+.15,0,1))}
 function updateHitDir(dt){let any=false;for(const k of['top','bottom','left','right']){if(hitDir[k]>0){hitDir[k]=Math.max(0,hitDir[k]-dt*1.55);any=true}}const m={top:'hdTop',bottom:'hdBottom',left:'hdLeft',right:'hdRight'};for(const k in m){const el=$(m[k]);if(el)el.style.opacity=hitDir[k]>0.01?hitDir[k].toFixed(3):'0'}}
 function updateCoastalFog(dt){if(!scene||!scene.fog||!player)return;const prog=clamp((60-player.z)/285,0,1);const targetDensity=.00145-prog*.00073;scene.fog.density+=(targetDensity-scene.fog.density)*Math.min(1,dt*1.8);if(scene.fog.color&&typeof THREE!=='undefined'&&THREE.Color){const sa=(typeof applySkyArc==='function'&&applySkyArc(dt,prog))||{fogShift:[0,0,0]},r=(0x95+(0xa8-0x95)*prog)/255+sa.fogShift[0],g=(0xa5+(0xae-0xa5)*prog)/255+sa.fogShift[1],b=(0xa8+(0xa6-0xa8)*prog)/255+sa.fogShift[2];scene.fog.color.r+=(r-scene.fog.color.r)*Math.min(1,dt*1.5);scene.fog.color.g+=(g-scene.fog.color.g)*Math.min(1,dt*1.5);scene.fog.color.b+=(b-scene.fog.color.b)*Math.min(1,dt*1.5)}}
-function damage(n,clearShot=false,srcX=null,srcZ=null){if(phase!=='beach'||!player.alive)return;soundHit();const protection=coverProtection();const multiplier=(clearShot?1:(1-protection))*(player.crouched?.86:1);player.health=Math.max(0,player.health-n*multiplier);player.suppression=Math.min(100,player.suppression+25);runHits++;if(Math.random()<.18){player.legInjury=clamp(player.legInjury+rand(.12,.28),0,.65);player.bleeding=clamp(player.bleeding+rand(.1,.28),0,1)}impactTimer=.4;shake=.18;$('damage').style.opacity='.48';showDirectionalHit(srcX,srcZ);if(player.health<=0)killPlayer()}
+function damage(n,clearShot=false,srcX=null,srcZ=null){if(phase!=='beach'||!player.alive)return;soundHit();const multiplier=(clearShot?1:(1-coverProtection()))*(player.crouched?.86:1);player.health=Math.max(0,player.health-n*multiplier);player.suppression=Math.min(100,player.suppression+25);runHits++;if(Math.random()<.18){player.legInjury=clamp(player.legInjury+rand(.12,.28),0,.65);player.bleeding=clamp(player.bleeding+rand(.1,.28),0,1)}impactTimer=.4;shake=.18;$('damage').style.opacity='.48';showDirectionalHit(srcX,srcZ);if(player.health<=0)killPlayer()}
 // Fire comes predominantly from the inland bluffs (negative Z). Merely standing near
 // an obstacle is NOT cover: the obstacle must be between the player and the bluffs.
 // Hedgerow/wooden crates provide less protection than solid obstacles, and crouching
 // increases protection; protection never reaches 100%.
-function coverProtection(){
- let best=0;
- for(const p of props){
-  const forward=player.z-p.z; // positive when the obstacle is toward the enemy
-  if(forward<-.25||forward>p.r+2.4)continue;
-  const lateral=Math.abs(player.x-p.x);
-  const effectiveWidth=p.r*.8+(player.crouched?.55:.2);
-  if(lateral>effectiveWidth)continue;
-  const alignment=clamp(1-lateral/(effectiveWidth+1e-6),0,1);
-  const distance=clamp(1-Math.max(0,forward-p.r*.7)/3,0,1);
-  const base=p.type==='crate'?.46:.57;
-  const amount=(base+(player.crouched?.27:.04))*(.45+.55*alignment)*(.62+.38*distance);
-  best=Math.max(best,amount);
- }
- // Lower profile on bare sand helps a little but doesn't block rifle fire.
- return clamp(best,0,.87)*(typeof ARC!=='undefined'&&ARC.built?ARC.exposure():1);
+function coverEnv(){return {props,craters:BEACH_FX.craters,groundAt:infantryGround,gapOpen:A.stage>=2,gapX:A.gapX,gapHalf:SEAWALL.halfGap}}
+function coverTarget(){return {x:player.x,z:player.z,y:infantryGround(player.x,player.z),stance:ARC.stance}}
+function coverReading(){
+ // Estimate against the nearest live threat until an actual shot supplies its origin.
+ const sources=ARC.L&&player.z<-190?[...ARC.nests.filter(n=>n.on),ARC.cmMg]:guns;
+ let shooter,dist=Infinity;
+ for(const g of sources){if(!g||g.dead)continue;const d=Math.hypot(player.x-g.x,player.z-g.z);if(d<dist){dist=d;shooter=g}}
+ return TAC.directionalCover(coverTarget(),{...coverEnv(),shooter});
 }
+function coverProtection(){return coverReading().protection}
 function nearCover(){return coverProtection()>.25} 
-function move(dt){if(phase==='boat'){boat.position.z=110+70*Math.pow(clamp(1-time/11.5,0,1),1.6);let bob=Math.sin(time*2.1)*.12+Math.sin(time*.75)*.08;camera.position.set(Math.sin(time*.4)*.15,3.42+bob*.7,boat.position.z+2.8);boat.position.y=.25+bob*.7;camera.rotation.set(-.025,Math.sin(time*.4)*.035,Math.sin(time*1.5)*.012);if(time>7.5&&time<7.6)showMsg('RAMP COMING DOWN — BRACE YOURSELF!',3);if(time>12){ramp.rotation.x=clamp((time-12)*.8,0,Math.PI*.48);if(time>15){phase='beach';player.z=99;player.x=0;yaw=0;pitch=0;objective('Get off the landing craft. Reach the open beach.');showMsg('MOVE! FIND COVER!',3)}}return}if(phase!=='beach')return;let ahead=Number(Boolean(keys.KeyW||keys.ArrowUp))-Number(Boolean(keys.KeyS||keys.ArrowDown))-mobileMove.y;let side=Number(Boolean(keys.KeyD||keys.ArrowRight))-Number(Boolean(keys.KeyA||keys.ArrowLeft))+mobileMove.x;let mag=Math.hypot(ahead,side);if(mag>1){ahead/=mag;side/=mag}let sprint=(keys.ShiftLeft||keys.ShiftRight||mobileSprint)&&player.stamina>6&&!player.crouched&&ahead>0;player.crouched=Boolean(keys.KeyC||mobileCrouch);let st=null;if(typeof ARC!=='undefined'&&ARC.built){st=ARC.stanceTick(dt,sprint,mag>.15,-Math.sin(yaw)*ahead+Math.cos(yaw)*side,-Math.cos(yaw)*ahead-Math.sin(yaw)*side);player.crouched=player.crouched||st.mode!=='stand';if(st.mode!=='stand')sprint=false}let speed=(player.crouched?2.1:sprint?8.6:4.15)* (player.health<35?.72:1)*(1-player.legInjury*.5);speed*=wadeFactor()*moveFactor;if(st)speed*=ARC.speedMul();const supp=player.suppression/100;if(!player.crouched)speed*=1-.3*supp;// Match Three.js camera forward (-sin(yaw), -cos(yaw)) and right (cos(yaw), -sin(yaw)).
-let dx=(-Math.sin(yaw)*ahead+Math.cos(yaw)*side)*speed*dt;let dz=(-Math.cos(yaw)*ahead-Math.sin(yaw)*side)*speed*dt;if(st&&st.mode==='dive'){const d=ARC.diveStep(dt);dx=d.dx;dz=d.dz}const prevZ=player.z;player.x=clamp(player.x+dx,-480,480);player.z=clamp(player.z+dz,st&&ARC.L?ARC.minZ(player.x,player.z+dz):-238,122);assaultGate(prevZ);if(st&&ARC.L)ARC.confine();if(sprint&&mag>.15)player.stamina=clamp(player.stamina-24*dt,0,100);else player.stamina=clamp(player.stamina+(player.crouched?21:13)*(1-.5*supp)*dt,0,100);player.suppression=clamp(player.suppression-12*dt,0,100);player.step+=mag*speed*dt;const gy=(typeof infantryGround==='function'?infantryGround(player.x,player.z):heightAt(player.z,player.x)),y=gy+(st?st.eye:player.crouched?1.05:1.75),bounce=mag>.1?Math.sin(player.step*2.8)*(.032+(sprint?.023:0)):0,wSurf=(typeof oceanHeightAt==='function'?oceanHeightAt(player.x,player.z,time):.075)+.30,surfFloor=wSurf-goingUnder*.36-dunkDepth*1.15,wadeBlend=clamp((player.z-34)/7,0,1),baseY=y+bounce-camDrop,camFloor=baseY+(Math.max(baseY,surfFloor)-baseY)*wadeBlend;const lean=st?st.lean:0;camera.position.set(player.x+Math.cos(yaw)*lean+rand(-shake,shake)*.04,camFloor+rand(-shake,shake)*.03,player.z-Math.sin(yaw)*lean);camera.rotation.set(pitch+rand(-shake,shake)*.015+Math.sin(time*19.3)*.007*supp*supp,yaw+Math.sin(time*23.7+1)*.007*supp*supp,camRoll-lean*.14,'YXZ');shake*=Math.max(0,1-dt*7);if(player.z<34&&checkpoint===0){checkpoint=1;objective('Cross the exposed sand. Use steel obstacles for cover. Left-click or F fires your rifle; hold the right mouse button (or press Q) to aim down the sights. Rounds on a gun slit make that gun duck.');showMsg('THE OPEN BEACH',3,'THE OPEN BEACH · TWO KNOCKS, STILL TOGETHER')}if(player.z<-90&&checkpoint===1){checkpoint=2;objective(A.stage>=2?'The gap is already open. Find the smoke at the seawall and pass through.':'Reach the seawall at the base of the bluffs.');showMsg('KEEP MOVING. ALMOST THERE.',3,'THE WHITE PENNANT · ABOVE THE WALL')}const protection=coverProtection();const cover=protection>.25;if(protection>.5)runCoverTime+=dt;if(player.bleeding>0){player.health=Math.max(0,player.health-player.bleeding*.45*dt);if(player.health<=0)killPlayer()}if(impactTimer>0){impactTimer-=dt;if(impactTimer<=0)$('damage').style.opacity='0'}if(typeof updateHitDir==='function')updateHitDir(dt);if(typeof updateCoastalFog==='function')updateCoastalFog(dt);const wounded=nearestWounded();$('prompt').style.opacity=wounded&&wounded.dist<3.4?'1':'0';$('prompt').textContent=wounded&&wounded.dist<3.4?'[ E / HELP ] Assist wounded soldier':'';$('staminabar').style.width=player.stamina+'%';$('stamval').textContent=Math.round(player.stamina)+'%';$('life').textContent=player.health>=75?'STATUS: STABLE':player.health>=35?'STATUS: WOUNDED':'STATUS: CRITICAL';$('injury').textContent=player.legInjury>.12?'LEG INJURY: MOBILITY REDUCED':player.bleeding>.1?(typeof mobile!=='undefined'&&mobile?'BLEEDING: TAP BANDAGE':'BLEEDING: PRESS R TO BANDAGE'):'INJURIES: '+(player.health<75?'MINOR':'NONE');if(typeof mobile!=='undefined'&&mobile&&$('mobBandage'))$('mobBandage').hidden=!(player.alive&&player.bleeding>0);$('suppression').textContent='SUPPRESSION: '+(player.suppression>65?'HEAVY · SLOWED, STAY LOW':player.suppression>30?'MODERATE':'LOW');$('healthval').textContent=Math.round(player.health)+' / 100';$('healthbar').style.width=player.health+'%';$('healthbar').classList.toggle('low',player.health<35);$('coverdetail').textContent='COVER PROTECTION: '+Math.round(protection*100)+'% · '+(protection>.5?'GOOD COVER':protection>.25?'PARTIAL COVER':player.crouched?'LOW PROFILE':'EXPOSED');$('life').style.color=player.health>=75?'#a7c4b6':player.health>=35?'#e6be76':'#fa8170';$('coverstatus').textContent='COVER: '+(protection>.5?'GOOD':protection>.25?'PARTIAL':'EXPOSED')+' ('+Math.round(protection*100)+'%)';$('distance').textContent=A.stage<1?'DISTANCE TO SEAWALL: '+Math.max(0,Math.round(player.z+185))+' M':A.stage===1||A.stage===2?'DISTANCE TO THE GAP: '+Math.round(Math.hypot(player.x-A.gapX,player.z-SEAWALL.z))+' M':'DISTANCE TO BUNKER: '+(A.target?Math.round(Math.hypot(player.x-A.target.x,player.z-A.target.z+3)):0)+' M';$('mission').textContent=A.stage===1?'TASK: COVER THE ENGINEERS':A.stage===2?'TASK: THROUGH THE GAP':A.stage>=3?'TASK: SILENCE THE BUNKER':checkpoint<1?'TASK: LEAVE THE SURF':checkpoint<2?'TASK: REACH THE SHINGLE':'TASK: REACH THE SEAWALL';$('squadcount').textContent='SOLDIERS NEARBY: '+(soldiers.filter(s=>s.alive&&!s.boat&&Math.hypot(s.x-player.x,s.z-player.z)<22).length+crowdAgents.slice(0,crowdActive).filter(s=>Math.hypot(s.x-player.x,s.z-player.z)<22).length)}
+function move(dt){if(phase==='boat'){boat.position.z=110+70*Math.pow(clamp(1-time/11.5,0,1),1.6);let bob=Math.sin(time*2.1)*.12+Math.sin(time*.75)*.08;camera.position.set(Math.sin(time*.4)*.15,3.42+bob*.7,boat.position.z+2.8);boat.position.y=.25+bob*.7;camera.rotation.set(-.025,Math.sin(time*.4)*.035,Math.sin(time*1.5)*.012);if(time>7.5&&time<7.6)showMsg('RAMP COMING DOWN — BRACE YOURSELF!',3);if(time>12){ramp.rotation.x=clamp((time-12)*.8,0,Math.PI*.48);if(time>15){phase='beach';player.z=99;player.x=0;yaw=0;pitch=0;objective('Get off the landing craft. Reach the open beach.');showMsg('MOVE! FIND COVER!',3)}}return}if(phase!=='beach')return;let ahead=Number(Boolean(keys.KeyW||keys.ArrowUp))-Number(Boolean(keys.KeyS||keys.ArrowDown))-mobileMove.y;let side=Number(Boolean(keys.KeyD||keys.ArrowRight))-Number(Boolean(keys.KeyA||keys.ArrowLeft))+mobileMove.x;let mag=Math.hypot(ahead,side);if(mag>1){ahead/=mag;side/=mag}let sprint=(keys.ShiftLeft||keys.ShiftRight||mobileSprint)&&player.stamina>6&&ahead>0&&!proneWanted;player.crouched=mobileCrouch;let st=null;if(typeof ARC!=='undefined'&&ARC.built){st=ARC.stanceTick(dt,sprint,mag>.15,-Math.sin(yaw)*ahead+Math.cos(yaw)*side,-Math.cos(yaw)*ahead-Math.sin(yaw)*side);player.crouched=st.mode!=='stand';if(st.mode!=='stand')sprint=false}let speed=(player.crouched?2.1:sprint?8.6:4.15)* (player.health<35?.72:1)*(1-player.legInjury*.5);speed*=wadeFactor()*moveFactor;if(st)speed*=ARC.speedMul();const supp=player.suppression/100;if(!player.crouched)speed*=1-.3*supp;// Match Three.js camera forward (-sin(yaw), -cos(yaw)) and right (cos(yaw), -sin(yaw)).
+let dx=(-Math.sin(yaw)*ahead+Math.cos(yaw)*side)*speed*dt;let dz=(-Math.cos(yaw)*ahead-Math.sin(yaw)*side)*speed*dt;if(st&&st.mode==='dive'){const d=ARC.diveStep(dt);dx=d.dx;dz=d.dz}const prevZ=player.z;player.x=clamp(player.x+dx,-480,480);player.z=clamp(player.z+dz,st&&ARC.L?ARC.minZ(player.x,player.z+dz):-238,122);assaultGate(prevZ);if(st&&ARC.L)ARC.confine();if(st?.mode==='crawl')player.stamina=Math.max(0,player.stamina-TAC.STANCE.crawl.staminaDrain*dt);else if(sprint&&mag>.15)player.stamina=clamp(player.stamina-24*dt,0,100);else player.stamina=clamp(player.stamina+(player.crouched?21:13)*(1-.5*supp)*dt,0,100);player.suppression=clamp(player.suppression-12*dt,0,100);player.step+=mag*speed*dt;const gy=(typeof infantryGround==='function'?infantryGround(player.x,player.z):heightAt(player.z,player.x)),y=gy+(st?st.eye:player.crouched?1.05:1.75),pull=st?.mode==='crawl'?Math.sin(st.crawlPhase*Math.PI*2):0,bounce=TAC.stanceIsProne(st)?pull*.018:mag>.1?Math.sin(player.step*2.8)*(.032+(sprint?.023:0)):0,wSurf=(typeof oceanHeightAt==='function'?oceanHeightAt(player.x,player.z,time):.075)+.30,surfFloor=wSurf-goingUnder*.36-dunkDepth*1.15,wadeBlend=clamp((player.z-34)/7,0,1),baseY=y+bounce-camDrop,camFloor=baseY+(Math.max(baseY,surfFloor)-baseY)*wadeBlend;const lean=st?st.lean:0;camera.position.set(player.x+Math.cos(yaw)*lean+rand(-shake,shake)*.04,camFloor+rand(-shake,shake)*.03,player.z-Math.sin(yaw)*lean);camera.rotation.set(pitch+rand(-shake,shake)*.015+Math.sin(time*19.3)*.007*supp*supp,yaw+Math.sin(time*23.7+1)*.007*supp*supp,camRoll-lean*.14+pull*.025,'YXZ');shake*=Math.max(0,1-dt*7);if(player.z<34&&checkpoint===0){checkpoint=1;objective('Cross the exposed sand. Use steel obstacles for cover. Left-click or F fires your rifle; hold the right mouse button (or press Q) to aim down the sights. Rounds on a gun slit make that gun duck.');showMsg('THE OPEN BEACH',3,'THE OPEN BEACH · TWO KNOCKS, STILL TOGETHER')}if(player.z<-90&&checkpoint===1){checkpoint=2;objective(A.stage>=2?'The gap is already open. Find the smoke at the seawall and pass through.':'Reach the seawall at the base of the bluffs.');showMsg('KEEP MOVING. ALMOST THERE.',3,'THE WHITE PENNANT · ABOVE THE WALL')}const reading=coverReading(),protection=reading.protection;const cover=protection>.25;if(protection>.5)runCoverTime+=dt;if(player.bleeding>0){player.health=Math.max(0,player.health-player.bleeding*.45*dt);if(player.health<=0)killPlayer()}if(impactTimer>0){impactTimer-=dt;if(impactTimer<=0)$('damage').style.opacity='0'}if(typeof updateHitDir==='function')updateHitDir(dt);if(typeof updateCoastalFog==='function')updateCoastalFog(dt);const wounded=nearestWounded();$('prompt').style.opacity=wounded&&wounded.dist<3.4?'1':'0';$('prompt').textContent=wounded&&wounded.dist<3.4?'[ E / HELP ] Assist wounded soldier':'';$('staminabar').style.width=player.stamina+'%';$('stamval').textContent=Math.round(player.stamina)+'%';$('life').textContent=player.health>=75?'STATUS: STABLE':player.health>=35?'STATUS: WOUNDED':'STATUS: CRITICAL';$('injury').textContent=player.legInjury>.12?'LEG INJURY: MOBILITY REDUCED':player.bleeding>.1?(typeof mobile!=='undefined'&&mobile?'BLEEDING: TAP BANDAGE':'BLEEDING: PRESS R TO BANDAGE'):'INJURIES: '+(player.health<75?'MINOR':'NONE');if(typeof mobile!=='undefined'&&mobile&&$('mobBandage'))$('mobBandage').hidden=!(player.alive&&player.bleeding>0);$('suppression').textContent='SUPPRESSION: '+(player.suppression>65?'HEAVY · SLOWED, STAY LOW':player.suppression>30?'MODERATE':'LOW');$('healthval').textContent=Math.round(player.health)+' / 100';$('healthbar').style.width=player.health+'%';$('healthbar').classList.toggle('low',player.health<35);$('coverdetail').textContent='COVER PROTECTION: '+Math.round(protection*100)+'% · '+(reading.lowHint&&protection<.2?'GO PRONE FOR LOW COVER':reading.kind?.toUpperCase()||(player.crouched?'LOW PROFILE':'EXPOSED'));$('life').style.color=player.health>=75?'#a7c4b6':player.health>=35?'#e6be76':'#fa8170';$('coverstatus').textContent='COVER: '+(protection>.5?'GOOD':protection>.25?'PARTIAL':'EXPOSED')+' ('+Math.round(protection*100)+'%)';$('distance').textContent=A.stage<1?'DISTANCE TO SEAWALL: '+Math.max(0,Math.round(player.z+185))+' M':A.stage===1||A.stage===2?'DISTANCE TO THE GAP: '+Math.round(Math.hypot(player.x-A.gapX,player.z-SEAWALL.z))+' M':'DISTANCE TO BUNKER: '+(A.target?Math.round(Math.hypot(player.x-A.target.x,player.z-A.target.z+3)):0)+' M';$('mission').textContent=A.stage===1?'TASK: COVER THE ENGINEERS':A.stage===2?'TASK: THROUGH THE GAP':A.stage>=3?'TASK: SILENCE THE BUNKER':checkpoint<1?'TASK: LEAVE THE SURF':checkpoint<2?'TASK: REACH THE SHINGLE':'TASK: REACH THE SEAWALL';$('squadcount').textContent='SOLDIERS NEARBY: '+(soldiers.filter(s=>s.alive&&!s.boat&&Math.hypot(s.x-player.x,s.z-player.z)<22).length+crowdAgents.slice(0,crowdActive).filter(s=>Math.hypot(s.x-player.x,s.z-player.z)<22).length)}
 function nearestWounded(){let nearest=null;for(const s of soldiers){if(!s.wounded||s.aided||s.boat)continue;const dist=Math.hypot(s.x-player.x,s.z-player.z);if(!nearest||dist<nearest.dist)nearest={soldier:s,dist}}return nearest}function assist(){if(phase!=='beach'||paused)return;if(typeof ARC!=='undefined'&&ARC.assist())return;let s=nearestWounded();if(s&&s.dist<3.4){s.soldier.aided=true;helped++;showMsg('YOU HELPED A SOLDIER TO HIS FEET',3);player.suppression=clamp(player.suppression+8,0,100)}}
 function hud(dt){$('clock').textContent=`06:${String(31+Math.floor(time/60)).padStart(2,'0')}:${String(Math.floor(time%60)).padStart(2,'0')}`;if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)$('message').style.opacity='0'}}
 
@@ -934,10 +965,12 @@ function animate(){
 function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,qualityProfiles[qualityMode].pixel))}
 function setupMobile(){if(!mobile)return;let joystick=$('joystick'),stick=$('stick'),jid=null;function joy(e){let r=joystick.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),d=Math.max(1,Math.hypot(x,y)),limit=40;x=x/d*Math.min(d,limit);y=y/d*Math.min(d,limit);stick.style.transform=`translate(${x}px,${y}px)`;mobileMove={x:x/limit,y:y/limit}}joystick.addEventListener('pointerdown',e=>{jid=e.pointerId;joystick.setPointerCapture(jid);joy(e)});joystick.addEventListener('pointermove',e=>{if(e.pointerId===jid)joy(e)});function endJoy(){jid=null;mobileMove={x:0,y:0};stick.style.transform='translate(0,0)'}joystick.addEventListener('pointerup',endJoy);joystick.addEventListener('pointercancel',endJoy);renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.28){touchLook={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)}});renderer.domElement.addEventListener('pointermove',e=>{if(!touchLook||e.pointerId!==touchLook.id||paused)return;const dx=e.clientX-touchLook.x,dy=e.clientY-touchLook.y;yaw-=dx*.004;pitch=clamp(pitch-dy*.003,-1.35,1.35);touchLook.x=e.clientX;touchLook.y=e.clientY});renderer.domElement.addEventListener('pointerup',()=>touchLook=null);// SPRINT, CROUCH and AIM are tap-to-toggle: tap once for on, tap again for off. Sprint and crouch cancel each other.
 // Each button's lit state is redrawn every frame from the real game state, so it can never stay lit after the action ends.
-const toggles=[['mobSprint',()=>mobileSprint,v=>{mobileSprint=v;if(v)mobileCrouch=false}],['mobCrouch',()=>mobileCrouch,v=>{mobileCrouch=v;if(v)mobileSprint=false}],['mobAim',()=>aiming,v=>{aiming=v}]];
+const toggles=[['mobSprint',()=>mobileSprint,v=>{setPosture();mobileSprint=v}],['mobCrouch',()=>mobileCrouch||proneWanted,()=>pressLow(true)],['mobAim',()=>aiming,v=>{aiming=v}]];
 for(const [id,get,set]of toggles){const b=$(id);b.setAttribute('aria-pressed','false');b.addEventListener('pointerdown',e=>{e.preventDefault();set(!get())});b.addEventListener('contextmenu',e=>e.preventDefault())}
+const low=$('mobCrouch');low.addEventListener('pointerdown',e=>low.setPointerCapture(e.pointerId));
+low.addEventListener('lostpointercapture',()=>{holdAt=null});
 const mb=$('mobBandage');if(mb){mb.addEventListener('pointerdown',e=>{e.preventDefault();bandage()});mb.addEventListener('contextmenu',e=>e.preventDefault())}
-(function syncTouchButtons(){for(const [id,get]of toggles){const b=$(id),on=Boolean(get());if(b.classList.contains('on')!==on){b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}}if(mb){const show=Boolean(player&&player.alive&&phase==='beach'&&player.bleeding>0);if(mb.hidden===show)mb.hidden=!show}requestAnimationFrame(syncTouchButtons)})();$('mobHelp').addEventListener('click',assist)}
+(function syncTouchButtons(){const label=proneWanted?(ARC.stance.mode==='crawl'?'CRAWLING':'PRONE'):'CROUCH';if(low.textContent!==label)low.textContent=label;for(const [id,get]of toggles){const b=$(id),on=Boolean(get());if(b.classList.contains('on')!==on){b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}}if(mb){const show=Boolean(player&&player.alive&&phase==='beach'&&player.bleeding>0);if(mb.hidden===show)mb.hidden=!show}requestAnimationFrame(syncTouchButtons)})();$('mobHelp').addEventListener('click',assist)}
 
 // Version 2.0 systems: proximity cover, battlefield events, audio spatialization,
 // higher fidelity atmosphere, injury care, saved run history and adaptive rendering.
@@ -950,16 +983,8 @@ try {
 const adaptiveCheck=$('adaptive');adaptiveCheck.checked=readSetting('omahaAuto')==='true';
 adaptiveCheck.addEventListener('change',()=>writeSetting('omahaAuto',String(adaptiveCheck.checked)));
 function nearestObstacleAt(x,z,range){let best=null,distance=range;for(const p of props){const d=Math.hypot(p.x-x,p.z-z);if(d<distance){distance=d;best=p}}return best}
-function physicalCoverBetween(origin,end,x,z,crouching){
- // Intersect modeled bullet path with each obstacle's horizontal footprint.
- // Check obstacle is on the inland-facing side of player and roughly aligned with shot.
- const ax=origin.x,az=origin.z,bx=x,bz=z,vx=bx-ax,vz=bz-az,l2=vx*vx+vz*vz||1;
- for(const p of props){const t=((p.x-ax)*vx+(p.z-az)*vz)/l2;
-   if(t<=0||t>=1)continue;
-   const cx=ax+t*vx,cz=az+t*vz;const rad=p.r*(p.type==='crate'?.65:.82);
-   if(Math.hypot(p.x-cx,p.z-cz)<rad){if(p.type==='crate'&&!crouching&&Math.random()<.38)continue;return true}
- }
- return false;
+function physicalCoverBetween(origin){
+ return Math.random()<TAC.rayCoverShield(origin,coverTarget(),coverEnv());
 }
 function bandage(){if(phase!=='beach'||paused||player.bleeding<=0)return;
  runBandaged=true;player.bleeding=Math.max(0,player.bleeding-.65);player.stamina=clamp(player.stamina-17,0,100);if($('mobBandage')&&player.bleeding<=0)$('mobBandage').hidden=true;showMsg('FIELD DRESSING APPLIED — BLEEDING CONTROLLED',2.6);soundTone(300,.12,.02,'sine');}
@@ -1553,7 +1578,7 @@ function buildV35(){
  // shared materials cover every shot, so a sustained firefight never allocates or disposes one.
  for(let i=0;i<52;i++){const geom=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
   const line=new THREE.Line(geom,new THREE.LineBasicMaterial({color:i%3?0xf9d4a0:0xeab673,transparent:true,opacity:.79}));line.visible=false;line.frustumCulled=false;scene.add(line);tracers.push({line,life:0,active:false})}
- window.__omaha={guns,soldiers,crowdAgents,get player(){return player},get phase(){return phase},get time(){return time},bunker:BUNKER_FX,get concuss(){return concuss},get boatZ(){return boat.position.z},explode:(x,z)=>makeExplosion(x,z),keys,setYaw:v=>{yaw=v},get stats(){return{shots:runShots,hits:runHits,down:soldiers.filter(s=>s.down).length,wounded:soldiers.filter(s=>s.wounded).length,crowdDown:crowdAgents.filter(a=>a.down>0).length,germansKilled:germanKills}},
+ window.__omaha={props,coverReading,guns,soldiers,crowdAgents,get player(){return player},get phase(){return phase},get time(){return time},bunker:BUNKER_FX,get concuss(){return concuss},get boatZ(){return boat.position.z},explode:(x,z)=>makeExplosion(x,z),keys,setYaw:v=>{yaw=v},get stats(){return{shots:runShots,hits:runHits,down:soldiers.filter(s=>s.down).length,wounded:soldiers.filter(s=>s.wounded).length,crowdDown:crowdAgents.filter(a=>a.down>0).length,germansKilled:germanKills}},
   // Test hook: advance the simulation without waiting for animation frames.
   step:(n=1,dt=.033)=>{for(let i=0;i<n&&started&&!paused;i++){time+=dt;move(dt);if(!paused){updateSoldiers(dt);updateCrowd(dt);updateBattle(dt);projectile(dt);updateGuns(dt);updateV35(dt);updateAssault(dt);updateModels(dt);hud(dt);updateWater(dt);BEACH_FX.update(dt,true);if(cine.built)updateFlotilla()}}if(skyDome)skyDome.position.copy(camera.position);TP.pre(dt);renderer.render(scene,camera);TP.post();return phase}};
 }
@@ -1575,10 +1600,10 @@ function updateTracersPuffs(dt){
 function beatenDist(g,ix,iz,px,pz){const ax=g.x+(ix-g.x)*.87,az=g.z+(iz-g.z)*.87,vx=(ix-g.x)*.15,vz=(iz-g.z)*.15,t=clamp(((px-ax)*vx+(pz-az)*vz)/(vx*vx+vz*vz||1),0,1);return Math.hypot(px-ax-vx*t,pz-az-vz*t)}
 // A round from the bluff comes in at a shallow downward angle, so an obstacle only shields the ground
 // just behind it: about 5 m for a standing man, 12 m for one who is low. Wood stops less than steel.
-function gunBlocked(g,x,z,low){const vx=x-g.x,vz=z-g.z,L=Math.hypot(vx,vz)||1,reach=low?12:5;
- for(const p of props){if(Math.abs(p.x-x)>reach+3||Math.abs(p.z-z)>reach+3)continue;const t=((p.x-g.x)*vx+(p.z-g.z)*vz)/(L*L);if(t<=0||t>=1||(1-t)*L>reach)continue;
-  const rad=p.r*(p.type==='crate'?.65:.82);if(Math.hypot(p.x-(g.x+t*vx),p.z-(g.z+t*vz))<rad){if(p.type==='crate'&&!low&&Math.random()<.38)continue;return true}}
- return false}
+function gunBlocked(g,x,z,low){
+ const target=x===player.x&&z===player.z?coverTarget():{x,z,y:infantryGround(x,z),crouched:low};
+ return Math.random()<TAC.rayCoverShield(g,target,coverEnv());
+}
 function dropSoldier(s,kill){runFallen++;if(kill){s.down=time+rand(25,40);s.fall=0}else{s.wounded=true;s.aided=false;s.wT=0;s.g.rotation.z=.7}RZ.onDrop(s,kill)}
 function recycleSoldier(s){
  // A casualty slot can become a background extra. Its name cannot come back with it.
@@ -1635,11 +1660,11 @@ function fireRound(g){
  if(!player.alive)return;
  BUNKER_FX.nearMiss(g,ix,iy,iz);
  const d=beatenDist(g,ix,iz,player.x,player.z);if(d>9)return;
- const low=ARC.lowFor(),blocked=player.z<-190||(player.z<-181.5&&low)||gunBlocked(g,player.x,player.z,low)||(low&&BUNKER_FX.inCrater());
+ const low=ARC.lowFor(),blocked=gunBlocked(g,player.x,player.z,low);
  player.suppression=clamp(player.suppression+rand(1.5,4)*(blocked?.6:1),0,100);
  if(Math.random()<.3){if(blocked){if(d<4)soundCoverImpact(player.x+rand(-1,1),player.z-1.5)}else soundBulletPass(player.x+(ix-player.x)*.5,player.z+(iz-player.z)*.5,d)}
  if(blocked){runCoverTime+=.03;return}
- if(d<(low?.75:1.1)&&Math.random()<(time<graceUntil?.06:T.hit)*ARC.hitScale(g,player.x,player.z))damage(rand(T.dmgLo,T.dmgHi),false,g.x,g.z);
+ if(d<(low?.75:1.1)&&Math.random()<(time<graceUntil?.06:T.hit)*ARC.hitScale(g,player.x,player.z))damage(rand(T.dmgLo,T.dmgHi),true,g.x,g.z);
 }
 function updateGuns(dt){
  if(phase!=='beach'&&phase!=='boat')return;
@@ -1674,7 +1699,7 @@ function updateOpening(){
   if(front){dropSoldier(front,true);soundCoverImpact(front.x,bz-6)}}
 }
 function contextLine(){return `${runFallen} men fell around you on this run. On June 6, 1944, Company A of the 116th Infantry landed on this sector; within minutes most of its roughly 200 men were killed or wounded.`}
-function onExplosion(x,z,breach=false){
+function onExplosion(x,z,breach=false,blast){
  if(typeof BEACH_FX!=='undefined')BEACH_FX.impact(x,z,breach);
  const tg=typeof infantryGround==='function'?infantryGround(x,z):heightAt(z,x),wet=tg<WATER_Y-.05,gy=Math.max(tg,WATER_Y);
  for(let i=0;i<5;i++)spawnPuff(x+rand(-1.5,1.5),gy+.3,z+rand(-1.5,1.5),wet?0xdfe8e6:(i%2?0x8f8266:0x4c463c),rand(1.1,2),rand(6,13),rand(.7,1.2));
@@ -1683,8 +1708,8 @@ function onExplosion(x,z,breach=false){
  for(let i=0;i<crowdActive;i++){const a=crowdAgents[i];if(a.down>0)continue;if(Math.hypot(a.x-x,a.z-z)<5&&Math.random()<.6)(runFallen++,a.down=rand(22,38))}
  scareAround(x,z,16);RZ.onBlast(x,z);
  const d=Math.hypot(x-player.x,z-player.z);
- if(d<13&&player.alive){const c=1-d/13;concuss=Math.max(concuss,c);deaf=Math.max(deaf,3+6*c);startRing(c);
-  if(d<6&&!(player.down>0)){player.down=1.7;showMsg('KNOCKED DOWN',1.6)}}
+ if(d<13&&player.alive){const c=(1-d/13)*blast.concussScale;concuss=Math.max(concuss,c);deaf=Math.max(deaf,3+6*c);startRing(c);
+  if(blast.knockdown&&!(player.down>0)){player.down=1.7;showMsg('KNOCKED DOWN',1.6)}}
 }
 // Per-frame state that is not gunfire: ramp burst, seawall, wading and drowning, knockdown, limp,
 // tunnel vision, dulled hearing and laboured breathing.
@@ -1786,7 +1811,7 @@ const BUNKER_FX={
  state(){return{vig:this.vig,breath:this.breath,snap:this.snap,calls:this.calls.length,lastCall:this.calls[this.calls.length-1]||null,status:this.shown,bangaloreVisible:!!(this.bang&&this.bang.visible),dust:this.dustP.filter(d=>d.life>0).length,debris:this.debris.filter(d=>d.life>0).length,tracerGlows:this.tglow.filter(m=>m.visible).length}},
  // Shelter from a bunker: obstacle, crater (when low), or the seawall.
  inCrater(){if(typeof BEACH_FX==='undefined')return false;for(const c of BEACH_FX.craters){if(c.g.visible&&c.cr&&Math.hypot(player.x-c.cx,player.z-c.cz)<c.cr*.72)return true}return false},
- sheltered(){return(player.z<-181.5&&player.z>-196)||coverProtection()>.25||(this.inCrater()&&player.crouched)},
+ sheltered(){return coverProtection()>.25},
  // Called for every round: spray sand where it lands so the stitch across the beach reads.
  kick(ix,iz){if(!this.built)return;const c=this.cfg();let n=c.dustPerRound;n=Math.floor(n)+(Math.random()<n%1?1:0);if(iz<-205||iz>34)return;const y=infantryGround(ix,iz)+.1,cap=Math.min(c.dust,this.dustP.length);
   for(let k=0;k<n;k++){let p=null;for(let j=0;j<cap;j++){const q=this.dustP[(this.lastKick+j)%cap];if(q.life<=0){p=q;this.lastKick=(this.lastKick+j+1)%cap;break}}if(!p)break;p.life=p.start=rand(.45,.9);p.vx=rand(-2.2,2.2);p.vz=rand(-1.6,1.6);p.vy=rand(2.4,4.6);p.size=rand(.35,.8);p.m.position.set(ix+rand(-.4,.4),y,iz+rand(-.4,.4));p.m.visible=true}},
@@ -1972,9 +1997,9 @@ const FP_VM={
   this.recoil=Math.max(0,this.recoil-dt*8.5);
   if(this.flashT>0){this.flashT-=dt;if(this.flashT<=0){const m=this.meshes[gunKey];if(m&&m.userData.flash)m.userData.flash.visible=false;if(this.flashLight)this.flashLight.intensity=0}}
   else if(this.flashLight)this.flashLight.intensity=0;
-  const swayAmp=(1-.82*ads)*.0055;
+  const crawling=ARC.stance.mode==='crawl',swayAmp=(1-.82*ads)*.0055*TAC.stanceSpreadMul(ARC.stance);
   const swayX=Math.sin(time*1.45)*swayAmp,swayY=Math.cos(time*2.9)*swayAmp*.65;
-  const bobAmp=(moving?1:0)*(1-.75*ads)*(sprinting?.016:.0085);
+  const bobAmp=(moving&&!crawling?1:0)*(1-.75*ads)*(sprinting?.016:.0085);
   const bobX=Math.cos(player.step*2.4)*bobAmp,bobY=Math.abs(Math.sin(player.step*2.4))*bobAmp*1.2;
   const x=c.hip[0]+(c.ads[0]-c.hip[0])*ads+swayX+bobX-.035*this.sprintK;
   const y=c.hip[1]+(c.ads[1]-c.hip[1])*ads+swayY-bobY-.045*this.sprintK-Math.sin(relU*Math.PI)*.24+(reloading&&relU>.70&&relU<.84?Math.sin((relU-.70)/.14*Math.PI)*.032:0);
@@ -1983,6 +2008,7 @@ const FP_VM={
   const rotY=.34*this.sprintK+Math.sin(relU*Math.PI)*.22;
   const rotZ=(player.crouched&&ads<.3?.08:0)+this.recoil*c.rr+Math.sin(relU*Math.PI)*.42;
   this.root.position.set(x,y,z);this.root.rotation.set(rotX,rotY,rotZ,'YXZ');
+  if(crawling){this.root.position.y-=.065;this.root.rotation.z+=.62;this.root.rotation.y+=.36}
  }
 };
 const GRENADE_ARC={
@@ -2040,9 +2066,10 @@ function selectGun(k){if(!WEAPONS[k])return false;if(started&&phase==='beach'&&p
 function markGuns(){const lock=started&&phase==='beach'&&player.alive;document.querySelectorAll('.gun').forEach(b=>{b.classList.toggle('sel',b.dataset.g===gunKey);b.classList.toggle('locked',lock&&b.dataset.g!==gunKey)})}
 const rifle={rounds:W.clip,reserve:W.reserve,grenades:2,reloadUntil:0,nextShot:0,firedAt:-99};let aiming=false,aimK=0,aimSens=1;const tv=new THREE.Vector3();let ammoShown='';
 function aimDir(){const cp=Math.cos(pitch);return{x:-Math.sin(yaw)*cp,y:Math.sin(pitch),z:-Math.cos(yaw)*cp}}
-function nearBunker(){const g=A.target;if(g&&g.arc)return ARC.canGrenade();return!!g&&Math.hypot(player.x-g.x,player.z-(g.z-3))<12&&player.z<-212}
+function nearBunker(){const g=A.target;if(g&&g.arc)return ARC.canGrenade();return!!g&&Math.hypot(player.x-g.x,player.z-(g.z-3))<TAC.grenadeRange(ARC.stance)&&player.z<-212}
 function throwGrenade(){if(A.grenadeAt||A.done)return;if(rifle.grenades<=0){showMsg('NO GRENADES LEFT',2);return}rifle.grenades--;A.grenadeAt=time+1.4;if(typeof GRENADE_ARC!=='undefined')GRENADE_ARC.launch(A.target);showMsg('GRENADE!',1.4)}
 function fireRifle(){
+ if(ARC.stance.mode==='crawl'){firing=false;return}
  if(phase!=='beach'||paused||aerial||!player.alive||player.down>0){firing=false;return}
  if(A.stage>=2&&!A.done&&nearBunker()){throwGrenade();return}
  if(time<rifle.reloadUntil||time<rifle.nextShot)return;
@@ -2057,7 +2084,9 @@ function fireRifle(){
  // Recoil lifts the muzzle after this round has left, so it only throws off the next one.
  pitch=clamp(pitch+(W.auto?.006:.014),-1.2,1.2);
  // Rounds wander: less when aimed down the sights, more when the shooter is suppressed or tired.
- {const sp=(W.spread||.005)*(aimK>.5?.35:1)*(1+player.suppression/80+(player.stamina<25?.6:0));d.x+=rand(-sp,sp);d.y+=rand(-sp,sp);d.z+=rand(-sp,sp);const n=Math.hypot(d.x,d.y,d.z);d.x/=n;d.y/=n;d.z/=n}
+ {const sp=TAC.stanceSpreadMul(ARC.stance)*(W.spread||.005)*(aimK>.5?.35:1)*(1+player.suppression/80+(player.stamina<25?.6:0));d.x+=rand(-sp,sp);d.y+=rand(-sp,sp);d.z+=rand(-sp,sp);const n=Math.hypot(d.x,d.y,d.z);d.x/=n;d.y/=n;d.z/=n}
+ const obstruction=TAC.muzzleCoverHit(ex,ey,ez,d.x,d.y,d.z,coverEnv());
+ if(obstruction){impactPuff(obstruction.x,obstruction.z);soundCoverImpact(obstruction.x,obstruction.z);showMsg('SHOT BLOCKED · RISE ABOVE COVER',1);return}
  const ch=crewHit(ex,ey,ez,d),ach=ARC.shoot(ex,ey,ez,d);
  for(const g of guns){if(g.dead)continue;const vx=g.x-ex,vy=g.y-ey,vz=g.z-ez,L=Math.hypot(vx,vy,vz);if(L>340)continue;const ang=Math.acos(clamp((vx*d.x+vy*d.y+vz*d.z)/L,-1,1));if(ang<best){if(L>W.range){far=true;continue}best=ang;hit=g}}
  if(!hit&&far&&time>(A.farMsgAt||0)){A.farMsgAt=time+6;showMsg('TOO FAR FOR THE '+W.name+' — GET CLOSER',2)}
@@ -2213,12 +2242,20 @@ const ARC={
  syncSmokeButton(){const b=$('mobSmoke');if(b){const t='SMOKE '+this.inv.count;if(b.textContent!==t)b.textContent=t}},
  // ---- stance (called from move) ----
  coverNear(){let best=null,bd=1e9;for(const p of props){const dz=player.z-p.z;if(dz<-.45||dz>p.r+1.8)continue;const d=Math.hypot(player.x-p.x,dz);if(d>p.r+1.8||d>=bd)continue;bd=d;best=p}
-  if(best)return{kind:best.type==='steel'?'tall':'low',side:player.x>=best.x?1:-1};
+  if(Math.abs(player.z-TAC.COVER.shingle.z)<1.6)return{kind:'low',side:0};
+  if(best)return{kind:best.h>1.45?'tall':'low',side:player.x>=best.x?1:-1};
   if(player.z<-182.6&&player.z>-186.6&&!breachLane(player.x))return{kind:'low',side:0};
   if(BUNKER_FX.inCrater())return{kind:'low',side:0};return{kind:null,side:0}},
  stanceTick(dt,sprint,moving,fx,fz){this.cv=this.coverNear();
-  const s=this.stance=TAC.stanceStep(this.stance,{crouch:Boolean(keys.KeyC||mobileCrouch),sprint,moving,stamina:player.stamina,aiming:aiming||aimK>.5,cover:this.cv.kind,coverSide:this.cv.side,fwdX:fx,fwdZ:fz,blocked:player.down>0||!player.alive||!!(this.rs&&this.rs.state==='patching')},dt);
-  if(s.started){player.stamina=clamp(player.stamina-TAC.STANCE.dive.cost,0,100);aiming=false;soundNoise(.16,.028,900,0)}
+  if(holdAt!==null&&time-holdAt>=.28)setPosture(true);
+  const depth=Math.max(waterDepth(player.z,player.x),player.z>32?oceanHeightAt(player.x,player.z,time)-infantryGround(player.x,player.z):0);
+  const patching=this.rs?.state==='patching';
+  const s=this.stance=TAC.stanceStep(this.stance,{prone:proneWanted,crouch:mobileCrouch||patching,sprint,moving,waterDepth:depth,dunk,
+   stamina:player.stamina,aiming:!patching&&(aiming||aimK>.5),cover:this.cv.kind,coverSide:this.cv.side,fwdX:fx,fwdZ:fz,blocked:player.down>0||!player.alive},dt);
+  if(s.waterForced){setPosture(false,true);showMsg('WATER TOO DEEP TO CRAWL · CROUCHING',2)}
+  if(s.mode==='crawl'){aiming=false;aimK=0;firing=false}
+  const limits=TAC.stancePitchLimits(s);pitch=clamp(pitch,limits.min,limits.max);
+  if(s.started){setPosture(true);player.stamina=clamp(player.stamina-TAC.STANCE.dive.cost,0,100);aiming=false;soundNoise(.16,.028,900,0)}
   if(s.landed){shake=Math.max(shake,.42);soundTone(64,.16,.06,'triangle');soundNoise(.28,.05,380);for(let i=0;i<3;i++)spawnPuff(player.x+rand(-.6,.6),infantryGround(player.x,player.z)+.12,player.z+rand(-.6,.6),0xb9a988,.42,2.6,.6)}
   return s},
  diveStep(dt){const s=this.stance,v=TAC.diveSpeed(s.t)*moveFactor;return{dx:s.dirX*v*dt,dz:s.dirZ*v*dt}},
@@ -2239,7 +2276,7 @@ const ARC={
  hitScale(g,x,z){return TAC.smokeHitScale(this.obscure(g,x,infantryGround(x,z)+1.3,z))},
  throwSmoke(){if(phase!=='beach'||paused||aerial||!player.alive||player.down>0)return;
   const r=TAC.smokeTryThrow(this.inv,time);if(!r.ok){if(r.reason==='empty')showMsg('NO SMOKE LEFT — A RESCUED MAN OR A CLEARED NEST MAY HAVE ONE',2.2);return}
-  this.inv=r.inv;this.syncSmokeButton();const land=TAC.smokeLanding(player.x,player.z,yaw,pitch);land.z=clamp(land.z,this.L?this.L.plateau.z-6:-236,70);land.x=clamp(land.x,-470,470);
+  this.inv=r.inv;this.syncSmokeButton();const land=TAC.smokeLanding(player.x,player.z,yaw,pitch,this.stance);land.z=clamp(land.z,this.L?this.L.plateau.z-6:-236,70);land.x=clamp(land.x,-470,470);
   let c=this.cans.find(c=>!c.on)||this.cans.reduce((a,b)=>a.t>b.t?a:b);const d=aimDir();
   Object.assign(c,{on:true,t:0,sx:camera.position.x+Math.cos(yaw)*.25+d.x*.4,sy:camera.position.y-.15,sz:camera.position.z-Math.sin(yaw)*.25+d.z*.4,lx:land.x,lz:land.z,ly:infantryGround(land.x,land.z)+.09});c.g.position.set(c.sx,c.sy,c.sz);c.g.visible=true;
   soundGrenadeThrow();showMsg('SMOKE OUT!',1.2);const sq=BUNKER_FX.squadMembers();if(sq.length)this.say('smoke',BUNKER_FX.squadName(sq[0].s),sq[0].s.x,sq[0].s.z)},
@@ -2278,7 +2315,7 @@ const ARC={
   const bag=(x,z,rot,y)=>{if(n>=220)return;E.set(rand(-.04,.04),rot+rand(-.08,.08),rand(-.05,.05));Q.setFromEuler(E);M.compose(V.set(x,y,z),Q,S);this.bags.setMatrixAt(n++,M)};
   const wall=(cx,cz,rot,len,rows)=>{const cs=Math.cos(rot),sn=Math.sin(rot),k=Math.max(2,Math.round(len/.62));for(let r=0;r<rows;r++)for(let j=0;j<k-(r%2);j++){const o=(j-(k-1-(r%2))/2)*.62;const x=cx+cs*o,z=cz-sn*o;bag(x,z,rot,heightAt(z,x)+.13+r*.25)}};
   this.coverProps=[];
-  for(const c of L.cover){wall(c.x,c.z,c.rot,2.6,3);const p={x:c.x,z:c.z,r:1.5,type:'sandbag'};props.push(p);this.coverProps.push(p)}
+  for(const c of L.cover){wall(c.x,c.z,c.rot,2.6,3);const p={x:c.x,z:c.z,r:1.5,type:'sandbag',y:infantryGround(c.x,c.z),h:.88,halfL:1.3,halfD:.3,rot:c.rot};props.push(p);this.coverProps.push(p)}
   this.nestProps=[];
   L.nests.forEach((d,i)=>{const nn=this.nests[i];nn.on=true;nn.dead=false;nn.u=d.u;nn.bx=d.x;nn.bz=d.z;nn.face=d.face;
    for(let a=-1.2;a<=1.21;a+=.4){const fx=d.x+Math.sin(d.face+a)*1.6,fz=d.z+Math.cos(d.face+a)*1.6;for(let r=0;r<3;r++)bag(fx,fz,d.face+a+Math.PI/2,heightAt(fz,fx)+.13+r*.25)}
@@ -2291,8 +2328,8 @@ const ARC={
     nn.crew.acc=0;
     this.placeNestCrew(nn);
    }
-   const p={x:d.x,z:d.z,r:1.9,type:'sandbag'};props.push(p);this.nestProps.push(p)});
-  {const o=L.overlook;wall(o.x,o.z-1.2,0,4.2,3)}
+   const p={x:d.x,z:d.z,r:1.9,type:'sandbag',h:.88,y:gy};props.push(p);this.nestProps.push(p)});
+  {const o=L.overlook;wall(o.x,o.z-1.2,0,4.2,3);const p={x:o.x,z:o.z-1.2,y:infantryGround(o.x,o.z-1.2),type:'sandbag',r:2.1,h:.88,halfL:2.1,halfD:.3};props.push(p);this.coverProps.push(p)}
   const cm=this.cm,c=L.casemate;Object.assign(cm,{x:c.x,z:c.z,y:c.y,dead:false,nextMg:time+3,fireT:0});cm.g.position.set(c.x,c.y-.25,c.z);cm.g.visible=true;cm.fire.visible=false;
   for(let j=-4;j<=4;j++)bag(c.x+j*.62,c.z-c.d/2-2.6,0,c.y+.13);
   this.bags.count=n;this.bags.instanceMatrix.needsUpdate=true;this.bags.visible=true;this.bagN=n;
@@ -2313,7 +2350,7 @@ const ARC={
   if(this.cm){this.cm.g.visible=false}
   if(this.bags){this.bags.visible=false;this.bags.count=0}
   for(const s of this.squad){s.arcSquad=false}this.squad=[];this.L=null;ARC_L=null;this.cmMg=null;if(TP){TP.grid=null;TP.big=[];TP.all=[];TP.dyn=[]}},
- reset(){this.restore();this.pu=0;this.pd=99;this.cmArc=null;this.st=TAC.arcInit(2);this.inv=TAC.smokeInventory();this.stance=TAC.stanceInit();this.syncSmokeButton();
+ reset(){this.restore();this.pu=0;this.pd=99;this.cmArc=null;this.st=TAC.arcInit(2);this.inv=TAC.smokeInventory();setPosture();this.stance=TAC.stanceInit();this.syncSmokeButton();
   for(const s of this.slots){s.on=false;for(const p of s.puffs)p.m.visible=false}for(const v of this.view)v.r=v.density=0;for(const c of this.cans){c.on=false;c.poured=false;c.g.visible=false}
   this.endRescue(true);this.rUsed=[];this.rCount=0;this.rLastAt=-1e9;this.beachAt=-1;this.objKey='';this.target=null;this.cmGun=null;this.shellQ=[];this.saved=0;this.lost=0;
   if(this.el.arcStatus)this.el.arcStatus.style.opacity='0'},
@@ -2330,10 +2367,10 @@ const ARC={
    const p=TAC.drawAt(L,s.arcU),k=Math.hypot(p.dx,p.dz)||1,off=s.arcSide*(1.6+.6*Math.sin(i*1.7));
    const tx=p.x-p.dz/k*off,tz=p.z+p.dx/k*off,dx=tx-s.x,dz=tz-s.z,d=Math.hypot(dx,dz);
    if(d>.25){const st=Math.min(d,(d>3?5.4:2.6)*dt);s.x+=dx/d*st;s.z+=dz/d*st}s.aiState=d>.5?'advance':'cover';s.aiUntil=time+1}},
- newSoldier(){this.inv=TAC.smokeInventory();this.stance=TAC.stanceInit();this.syncSmokeButton();this.endRescue(true);this.rUsed=[];this.rCount=0;this.rLastAt=-1e9;this.beachAt=-1},
+ newSoldier(){this.inv=TAC.smokeInventory();setPosture();this.stance=TAC.stanceInit();this.syncSmokeButton();this.endRescue(true);this.rUsed=[];this.rCount=0;this.rLastAt=-1e9;this.beachAt=-1},
  lowFor(){return(player.crouched&&!this.peeking())||player.down>0||waterDepth(player.z)>.8},
  moving(){return Boolean(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight||Math.hypot(mobileMove.x,mobileMove.y)>.2)},
- canGrenade(){if(!this.cm||this.cm.dead||!this.L)return false;const a=TAC.casemateArc(this.cm,player.x,player.z);return(a.flank||(a.behind&&a.dist<=12.5))&&player.z<-240},
+ canGrenade(){if(!this.cm||this.cm.dead||!this.L)return false;const a=TAC.casemateArc(this.cm,player.x,player.z);return(a.flank||a.behind)&&a.dist<=TAC.grenadeRange(this.stance,12.5)&&player.z<-240},
  // ---- rescue ----
  assist(){const r=this.rs,s=this.rsS;if(!r||!s)return false;if(r.state==='patching')return true;
   if(r.state==='down'&&Math.hypot(s.x-player.x,s.z-player.z)<=TAC.RESCUE.range){this.rStart=true;return true}return false},
@@ -2355,7 +2392,7 @@ const ARC={
   if(r.state==='down'||r.state==='patching'){
    if(!s||!s.alive||s.down||!s.wounded||s.aided){this.rs={...r,state:'lost',event:'lost'};this.onRescue('lost',s);return}
    const dist=Math.hypot(s.x-player.x,s.z-player.z),st=this.stance;
-   const n=TAC.rescueStep(r,{dt,dist,start:this.rStart,moving:this.moving(),blocked:player.down>0||!player.alive||st.mode==='dive'||st.mode==='prone'});this.rStart=false;this.rs=n;
+   const n=TAC.rescueStep(r,{dt,dist,start:this.rStart,moving:this.moving(),blocked:player.down>0||!player.alive,stance:st});this.rStart=false;this.rs=n;
    if(n.event)this.onRescue(n.event,s);
    if(n.state==='patching'&&time>this.rNextTick){this.rNextTick=time+.7;soundNoise(.18,.024,2200,1.4);soundNoise(.08,.018,3400,2,.3)}
    if(n.state==='down'&&time>this.rNextCall){this.rNextCall=time+7;this.say('medic',r.name,s.x,s.z,true)}
@@ -2389,7 +2426,7 @@ const ARC={
   const low=this.lowFor(),blocked=gunBlocked(n,player.x,player.z,low);player.suppression=clamp(player.suppression+rand(1.5,4)*(blocked?.6:1),0,100);
   if(Math.random()<.3){if(blocked){if(d<4)soundCoverImpact(player.x+rand(-1,1),player.z+1.5)}else soundBulletPass(player.x+(ix-player.x)*.5,player.z+(iz-player.z)*.5,d)}
   if(blocked){runCoverTime+=.03;return}
-  if(d<(low?.7:N.beaten)&&Math.random()<N.hit*this.hitScale(n,player.x,player.z))damage(rand(...N.dmg),false,n.x,n.z)},
+  if(d<(low?.7:N.beaten)&&Math.random()<N.hit*this.hitScale(n,player.x,player.z))damage(rand(...N.dmg),true,n.x,n.z)},
  crewFor(n){if(n.crew||!germanProto||typeof makeCrew!=='function')return;try{const c=makeCrew({x:n.x,gy:n.gy,fz:n.z},'gunner');n.crew=c;this.placeNestCrew(n)}catch(e){n.crew=null}},
  placeNestCrew(n){const c=n.crew;if(!c)return;c.x=n.x-Math.sin(n.face)*.7;c.z=n.z-Math.cos(n.face)*.7;c.y=n.gy;c.g.position.set(c.x,c.y,c.z);c.g.rotation.set(0,n.face,0)},
  clearNest(i,how){const n=this.nests[i];if(!n.on||n.dead)return;n.dead=true;n.flash.visible=false;n.onPlayer=false;
@@ -2441,7 +2478,7 @@ const ARC={
  hudTick(dt){const L=this.L;
   if(L){const o=TAC.arcObjective(this.st),g=this.nextGoal(),mi=$('mission'),di=$('distance');if(o.mission&&mi.textContent!==o.mission)mi.textContent=o.mission;
    if(g){const up=Math.round(g.y-infantryGround(player.x,player.z)),t=`NEXT: ${g.name} · ${Math.round(Math.hypot(g.x-player.x,g.z-player.z))} M`+(up>1?` · ${up} M UP`:'');if(di.textContent!==t)di.textContent=t}}
-  const tag=this.el.stanceTag,s=this.stance,tt=s.mode==='dive'?'DIVE!':this.peeking()?(s.peekSide?'LEANING OUT · EXPOSED':'PEEKING OVER · EXPOSED'):'';if(tag.textContent!==tt){tag.textContent=tt;tag.style.opacity=tt?'1':'0'}
+  const tag=this.el.stanceTag,s=this.stance,tt=s.mode==='dive'?'DIVE!':s.mode==='crawl'?'CRAWLING':s.mode==='prone'?(this.peeking()?'PRONE · PEEKING':'PRONE'):this.peeking()?(s.peekSide?'LEANING OUT · EXPOSED':'PEEKING OVER · EXPOSED'):'';if(tag.textContent!==tt){tag.textContent=tt;tag.style.opacity=tt?'1':'0'}
   this.hudT-=dt;if(this.hudT>0)return;this.hudT=.1;
   const R=this.rs,rh=this.el.rescueHud;if(R){const name=R.name.toUpperCase(),s=this.rsS,d=s?Math.round(Math.hypot(s.x-player.x,s.z-player.z)):0;let h,cls='',bar;
    if(R.state==='down'){h=`<b>MEDIC!</b> ${name} IS DOWN · ${d} M · BLEEDING OUT ${Math.ceil(R.bleed)} S`;bar=R.bleed/TAC.RESCUE.bleed}
@@ -3206,6 +3243,14 @@ const THIRD_PERSON={on:TP_Q.get('tp')!=='0',third:TP_Q.get('view')==='third',
  animateBody(b,dt,ground){const dx=player.x-b.px,dz=player.z-b.pz,v=dt>0?Math.hypot(dx,dz)/dt:0;b.px=b.x=player.x;b.pz=b.z=player.z;b.down=player.down>0;
   b.g.position.set(player.x,ground,player.z);b.g.rotation.y=Math.PI+yaw;
   const arm=aimK>.5||time-rifle.firedAt<1.2?'Hold':'Ready';
+  const flat=TAC.stanceIsProne(ARC.stance);b.r.st=flat?ARC.stance.mode:'';
+  if(flat&&b.acts.Crawl){
+   setAct(b,'Crawl');b.acts.Crawl.timeScale=b.r.st==='crawl'?.9:0;
+   grip.reset(b);b.mixer.update(dt);OmahaWeight.reset(b);
+   b.g.rotation.set(REACTIONS.CRAWL_POSE.pitch-.18*ARC.stance.peekK,Math.PI+yaw,0,'YXZ');
+   b.g.position.y+=REACTIONS.CRAWL_POSE.lift+.18*ARC.stance.peekK;
+   if(APPEARANCE.on&&b.r.u)APPEARANCE.update(b,b.r,dt,v);return
+  }
   if(player.down>0)setAct(b,'CrouchIdle',arm);
   else if(v>.3&&v<30){const gait=player.crouched?'Crouch':v>4.6?'Sprint':v>1.9?'Jog':'Walk';setAct(b,gait,arm);
    const fwd=(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/(Math.hypot(dx,dz)||1);b.acts[gait].timeScale=clamp(v/GAIT[gait],.6,1.45)*(fwd<-.3?-1:1)}
@@ -3221,7 +3266,7 @@ const THIRD_PERSON={on:TP_Q.get('tp')!=='0',third:TP_Q.get('view')==='third',
   if(deathCount&&this.body?.squadId==='rusk'){this.body.squadId='replacement';fitPortrait(THREE,this.body.hi,cast.replacement.face)}
   this.fpPos.copy(camera.position);this.fpRot.copy(camera.rotation);this.fpFov=camera.fov;
   const live=paused?0:dt,crouch=player.crouched||player.down>0,ground=Math.max(infantryGround(player.x,player.z),WATER_Y-1.45);
-  const pv=this.pv.set(player.x,ground+(crouch?1.05:1.75)+this.PIVOT,player.z);
+  const pv=this.pv.set(player.x,ground+ARC.stance.eye+this.PIVOT,player.z);
   const bp=clamp(pitch,this.PITCH[0],this.PITCH[1]),cp=Math.cos(bp),dir=this.dir.set(Math.sin(yaw)*cp*this.BACK,-Math.sin(bp)*this.BACK+this.UP,Math.cos(yaw)*cp*this.BACK);
   const L=dir.length();dir.multiplyScalar(1/L);const want=this.clear(pv,dir,L);
   this.cur=!this.ready||want<this.cur?want:this.cur+(want-this.cur)*Math.min(1,live*this.EASE_OUT);this.ready=true;
@@ -3264,8 +3309,8 @@ $('start').addEventListener('click',startGame);$('pause').addEventListener('clic
  const kc=k=>k.split(' ').map(x=>x==='/'?'<span style="opacity:.6">/</span>':`<kbd class="kc">${x}</kbd>`).join('');
  // Grenade range: must match nearBunker() (within 12 m of the gun, up on the bluff past z -212).
  const NADE_M=12;
- const DESK=[['RMB / Q','Aim down the sights (hold RMB, or Q toggles)'],['LMB / F','Fire (BAR and Thompson: hold)'],['G',`Throw grenade: within ${NADE_M} m of the bunker's side (the BUNKER meter turns green)`],['Mouse','Look around'],['W A S D','Move (W goes where you look)'],['Shift','Sprint (uses stamina)'],['C','Crouch, lower profile. While sprinting: dive into cover'],['C + RMB','Behind cover: peek over sandbags or lean round a hedgehog'],['X','Throw smoke: blinds MG42s along its line (2, resupplied by rescues and cleared nests)'],['E','Assist a wounded soldier; patch a downed squadmate (stay still)'],['R','Bandage when bleeding'],['V','Aerial view of the beach'],...(TP.on?[['T','Third-person view, behind and above your soldier']]:[]),['H / Tab','Show these controls'],['Esc','Pause / menu']];
- const MOB=[['AIM','Tap to aim down the sights, tap again to lower'],['FIRE',`Shoot; within ${NADE_M} m of the bunker it throws the grenade`],['Stick','Left stick moves'],['Drag','Drag the right side to look'],['SPRINT','Tap to run, tap again to stop (uses stamina)'],['CROUCH','Tap to crouch, tap again to stand. Tap while sprinting to dive'],['CROUCH + AIM','Behind cover: peek over or lean round it'],['SMOKE','Throw smoke where you look: blinds the guns'],['BANDAGE','Appears when bleeding — tap to apply a field dressing'],['HELP','Assist a wounded soldier; patch a downed squadmate (hold still)'],['CONTROLS','Show these controls']];
+ const DESK=[['RMB / Q','Aim down the sights (hold RMB, or Q toggles)'],['LMB / F','Fire (BAR and Thompson: hold)'],['G',`Throw grenade: within ${NADE_M} m of the bunker's side (the BUNKER meter turns green)`],['Mouse','Look around'],['W A S D','Move (W goes where you look)'],['Shift','Sprint (uses stamina)'],['C','Tap to crouch or stand. Sprint + C dives and stays down'],['Z / Hold C','Go prone behind logs and crater rims. Move to crawl, stop to fire. C rises to crouch; Shift stands'],['C + RMB','Behind cover: peek over sandbags or lean round a hedgehog'],['X','Throw smoke: blinds MG42s along its line (2, resupplied by rescues and cleared nests)'],['E','Assist a wounded soldier; patch a downed squadmate (stay still)'],['R','Bandage when bleeding'],['V','Aerial view of the beach'],...(TP.on?[['T','Third-person view, behind and above your soldier']]:[]),['H / Tab','Show these controls'],['Esc','Pause / menu']];
+ const MOB=[['AIM','Tap to aim down the sights, tap again to lower'],['FIRE',`Shoot; within ${NADE_M} m of the bunker it throws the grenade`],['Stick','Left stick moves'],['Drag','Drag the right side to look'],['SPRINT','Tap to run, tap again to stop (uses stamina)'],['CROUCH','Tap to crouch. Hold or double-tap for prone. Move to crawl, stop to fire. SPRINT stands up'],['CROUCH + AIM','Behind cover: peek over or lean round it'],['SMOKE','Throw smoke where you look: blinds the guns'],['BANDAGE','Appears when bleeding — tap to apply a field dressing'],['HELP','Assist a wounded soldier; patch a downed squadmate (hold still)'],['CONTROLS','Show these controls']];
  const rows=l=>l.map(([k,t])=>`<div class="ctrlrow"><span class="k">${kc(k)}</span><span>${t}</span></div>`).join('');
  const body=()=>`<div class="ch">CONTROLS</div><div class="ctrlsub">${mobile?'TOUCH':'KEYBOARD &amp; MOUSE'}</div><div class="ctrlgrid">${rows(mobile?MOB:DESK)}</div><div class="ctrlsub">${mobile?'KEYBOARD &amp; MOUSE':'PHONE / TABLET'}</div><div class="ctrlgrid">${rows(mobile?DESK:MOB)}</div>`;
  // Start-screen controls panel inside the collapsible briefing so the landing CTA stays above the fold.
@@ -3310,7 +3355,7 @@ $('start').addEventListener('click',startGame);$('pause').addEventListener('clic
  const nade=document.createElement('div');nade.id='nadeRange';document.body.appendChild(nade);
  const seen=new Set();let tipUntil=0,tipKey='',startBeach=-1,lastHP=100;
  const T={
-  move:mobile?'Left stick to move · drag right side to look · SPRINT and CROUCH toggle (tap again to stop)':`${kc('W A S D')} move · ${kc('Shift')} sprint · ${kc('C')} crouch · ${kc('H')} all controls`,
+  move:mobile?'Left stick to move · drag right side to look · hold CROUCH for low cover':`${kc('W A S D')} move · ${kc('Shift')} sprint · ${kc('C')} crouch · ${kc('Z')} crawl behind low cover · ${kc('H')} all controls`,
   aim:mobile?'Tap AIM to aim down the sights · tap FIRE to shoot':`Hold ${kc('RMB')} or press ${kc('Q')} to aim · ${kc('LMB')} or ${kc('F')} to fire`,
   aerial:mobile?'':`Lost? ${kc('V')} shows an aerial view of the beach`,
   bleed:mobile?'You are bleeding — tap BANDAGE to apply a field dressing':`You are bleeding — press ${kc('R')} to bandage`,

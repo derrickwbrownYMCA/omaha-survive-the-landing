@@ -1,3 +1,4 @@
+import * as TAC from '../tactics.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,7 +16,7 @@ function game({supp=0,roster=true,x=0}={}){
  const A={stage:0,gapX:0,bang:0,smokeAt:0,posts:instances(251),strands:instances(502),walls:[mesh(),mesh()]};
  const ui={},messages=[],ctx=vm.createContext({A,player,soldiers:roster?[soldier]:[],guns:[{x:-65,z:-229,supp},{x:65,z:-229,supp}],time:0,phase:'beach',keys:{KeyW:true},
    $:id=>ui[id]??=( {style:{},classList:{toggle:noop}}), objective:t=>messages.push(t),showMsg:noop,makeExplosion:noop,spawnPuff:noop,
-   clamp,rand:(l,h)=>(l+h)/2,waterDepth:()=>0,nearestWounded:()=>null,coverProtection:()=>0,crowdAgents:[],crowdActive:0,
+   clamp,rand:(l,h)=>(l+h)/2,waterDepth:()=>0,nearestWounded:()=>null,TAC,proneWanted:false,coverReading:()=>({protection:0}),coverProtection:()=>0,crowdAgents:[],crowdActive:0,
    wadeFactor:()=>1,moveFactor:1,checkpoint:0,mobileMove:{x:0,y:0},mobileCrouch:false,mobileSprint:false,yaw:0,pitch:0,shake:0,camDrop:0,camRoll:0,goingUnder:0,dunkDepth:0,impactTimer:0,runCoverTime:0,
    camera:{fov:77,position:{set(x,y,z){Object.assign(this,{x,y,z})}},rotation:{set:noop}},heightAt:()=>0,
    W:{clip:8,reserve:72,name:'test'},rifle:{rounds:8,reserve:72,grenades:2},aiming:false,aerial:false,aimK:0,aimSens:1,ammoShown:'',firing:false,
@@ -47,7 +48,7 @@ test('the opening, wire, camera and the two-sided player gate agree',()=>{
 });
 test('the breach cue cannot knock the waiting player down; normal explosions still can',()=>{
  const {ctx,A,player}=game({roster:false});A.target=ctx.guns[1];A.gapX=player.x;player.z=-185.75;
- let damage=0;Object.assign(ctx,{damage:n=>damage+=n,soundExplosion:noop,startRing:noop,scareAround:noop,RZ:{onBlast:noop},WATER_Y:0,concuss:0,deaf:0,explosions:[],sphere:()=>({}),runFallen:0});
+ let damage=0;Object.assign(ctx,{ARC:{open:noop,stance:TAC.stanceInit()},coverEnv:()=>({}),coverTarget:()=>player,infantryGround:()=>0,damage:n=>damage+=n,soundExplosion:noop,startRing:noop,scareAround:noop,RZ:{onBlast:noop},WATER_Y:0,concuss:0,deaf:0,explosions:[],sphere:()=>({}),runFallen:0});
  ctx.THREE.MeshBasicMaterial=class{};vm.runInContext([func('onExplosion'),func('makeExplosion')].join('\n'),ctx);
  ctx.blowWire();assert.ok(A.walls[0].userData.twin.visible);assert.ok(ctx.explosions.length>0);assert.equal(damage,0);assert.ok(!player.down);
  ctx.makeExplosion(player.x,player.z);assert.ok(damage>0);assert.ok(player.down>0);
