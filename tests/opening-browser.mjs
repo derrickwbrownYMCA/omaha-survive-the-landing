@@ -86,7 +86,18 @@ try {
   assert.equal(await p.evaluate(() => __omaha.modelInfo.loaded), true);
   await capture(p, 'title');
   await p.locator('#meetSquad').click();
-  assert.equal(await p.locator('#squadBook [data-id]').count(), 8);
+  const members = p.locator('#squadBook [data-id]');
+  assert.equal(await members.count(), 10);
+  const positions = new Set();
+  for (const member of await members.all()) {
+    await member.click();
+    assert.equal(await p.innerText('#squadBook h3'), await member.textContent());
+    const position = await member.locator('span').evaluate(el => el.style.backgroundPosition);
+    assert.equal(await p.locator('.roll-photo').evaluate(el => el.style.backgroundPosition), position);
+    positions.add(position);
+  }
+  assert.equal(positions.size, 10);
+  assert.match(await p.innerText('#squadBook footer'), /Supply crates/i);
   await p.locator('#squadBook [data-id="reed"]').click();
   assert.match(await p.innerText('#squadBook h3'), /Cal Reed/);
   assert.match(await p.innerText('#squadBook footer'), /Will Lyle/i);
