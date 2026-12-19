@@ -51,6 +51,7 @@ try {
  await page.keyboard.press('q');await step(20);assert(await page.evaluate(()=>__omaha.arc.stance.eye>.76));
  await page.keyboard.press('q');await page.keyboard.press('t');await step(12);
  assert.equal(await page.evaluate(()=>__omaha.thirdPerson.body.act),'Crawl');
+ assert.equal(await page.evaluate(()=>__omaha.thirdPerson.body.acts.Crawl.getClip().userData.source),'baked-crawl');
  await page.screenshot({path:`${out}/third.png`});
  await page.keyboard.press('Shift');await step(3);assert.equal(await page.evaluate(()=>__omaha.arc.stance.mode),'stand');
  await page.keyboard.down('c');await step(14);await page.keyboard.up('c');assert.equal(await page.evaluate(()=>__omaha.arc.stance.mode),'prone');
