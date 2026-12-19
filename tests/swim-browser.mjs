@@ -18,7 +18,7 @@ try {
  await step(190); // the ramp is down and the boat team is in the deep surf
  // Back (hips) of a figure, relative to the still-water line.
  const hipsY=`(m=>{m.updateMatrixWorld(true);const o=m.getObjectByName('DEF-hips');return o.getWorldPosition(o.position.clone()).y-.075})`;
- const ai=await page.evaluate(h=>{const hy=eval(h);return __omaha.soldiers.filter(s=>s.alive&&!s.boat&&!s.down&&!s.wounded&&s.model&&s.act==='Swim')
+ const ai=await page.evaluate(h=>{__omaha.step(1,1/30);const hy=eval(h);return __omaha.soldiers.filter(s=>s.alive&&!s.boat&&!s.down&&!s.wounded&&s.model&&s.act==='Swim'&&s.acts.Swim.getEffectiveWeight()>.95) // skip the ~0.25 s blend in from wading
    .map(s=>({d:__omaha.waterDepth(s.z,s.x),hips:hy(s.model)}))},hipsY);
  console.log('AI swimmers',ai.length);
  assert(ai.length>=4,'the boat team swims through the deep surf');
@@ -28,7 +28,8 @@ try {
 
  await page.evaluate(()=>{const p=__omaha.player;p.x=0;p.z=86;p.stamina=100;__omaha.setYaw(0);__omaha.view('third')});
  await page.keyboard.down('w');await step(45);
- const body=await page.evaluate(h=>{const b=__omaha.thirdPerson.body;return{act:b.act,ts:b.acts.Swim.timeScale,hips:eval(h)(b.model),cam:__omaha.cam.y}},hipsY);
+ // Step and read in one call so the page's own render loop cannot redraw the body in between with no movement.
+ const body=await page.evaluate(h=>{__omaha.step(1,1/30);const b=__omaha.thirdPerson.body;return{act:b.act,ts:b.acts.Swim.timeScale,hips:eval(h)(b.model),cam:__omaha.cam.y}},hipsY);
  console.log('player swimming',body);
  assert.equal(body.act,'Swim');assert(body.ts>=.6);assert(Math.abs(body.hips)<.3,'player floats at the surface');
  await page.screenshot({path:`${out}/third-swim.png`});
