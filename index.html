@@ -2936,6 +2936,8 @@ const TERRAIN_GAIT={on:rzFlag('gait'),
  CROUCH_MAX:1.4,WALK_MAX:2.1,SPRINT_MIN:5.2, // gait boundaries, m/s
  WADE:[.25,1.35],WADE_SLOW:.7,WADE_LEAN:.32,WADE_SWAY:.07,WADE_WALK:.55, // depth range (m), speed lost at the deep end, lean into the surf
  SPLASH_EVERY:[.35,.9],SPLASH_DIST:70,
+ // Past chest depth men swim at the surface (the model's Swim_Fwd_Loop); stopped, they tread water with a slow stroke.
+ SWIM_DEPTH:1.15,SWIM_BAND:.06,SWIM_FLOAT:.97,SWIM_PITCH:.12,SWIM_SPEED:1.1,TREAD_PITCH:.12,TREAD_TS:.35,TREAD_BOB:.04,
  SOFT_SAND_Z:-42,SHINGLE_Z:-158,SOFT_SLOW:.9,SHINGLE_SLOW:.8,
  STUMBLE_RATE:.05,STUMBLE_T:.6,STUMBLE_PITCH:.42,TRIP_P:.3,TRIP_T:.9,
  wade(s){return smoothstepSand(waterDepth(s.z),this.WADE[0],this.WADE[1])},
@@ -2943,13 +2945,19 @@ const TERRAIN_GAIT={on:rzFlag('gait'),
   if(s.z<this.SHINGLE_Z)k*=this.SHINGLE_SLOW;else if(s.z<this.SOFT_SAND_Z)k*=this.SOFT_SLOW;
   if(s.z<20&&waterDepth(s.z)<.05&&s.speed>2.4&&!(r.stumbleAt>time-2)&&Math.random()<this.STUMBLE_RATE*dt*(s.z<this.SOFT_SAND_Z?1.6:1)){r.stumbleAt=time;r.trip=Math.random()<this.TRIP_P}
   const st=time-(r.stumbleAt??-9);if(st<(r.trip?this.TRIP_T:this.STUMBLE_T))k*=r.trip?.05:.4;return k},
+ deep(x,z,was){return waterDepth(z,x)>this.SWIM_DEPTH+(was?-this.SWIM_BAND:this.SWIM_BAND)},
+ // Float the swim clip so the back rides the surface; lift is in model units under the man's height scale.
+ swimPose(d,moving,seed,hs=1){return{pitch:moving?this.SWIM_PITCH:this.TREAD_PITCH,lift:(d-this.SWIM_FLOAT+this.TREAD_BOB*Math.sin(time*2.2+seed))/hs}},
+ swim(s,r,b,v,moving){if(!s.acts.Swim||!this.deep(s.x,s.z,r.swim)){r.swim=false;return false}
+  r.swim=true;RZ.act(s,'Swim');s.acts.Swim.timeScale=moving?clamp(v/this.SWIM_SPEED,.6,1.4):this.TREAD_TS;
+  const p=this.swimPose(waterDepth(s.z,s.x),moving,s.seed||0,s.hs||1);b.pitch=p.pitch;b.lift=p.lift;return true},
  tripping(r){return r.trip&&time-(r.stumbleAt??-9)<this.TRIP_T},
  pick(s,r,v){const sc=.95*(s.hs||1),deep=waterDepth(s.z)>this.WADE_WALK;
   // A dead band at each cut prevents alternating clips when speed hovers at a boundary.
   const crouch=s.low&&v<this.CROUCH_MAX+(s.act==='Crouch'?.12:-.12),walk=v<this.WALK_MAX+(s.act==='Walk'?.18:-.18);
   const g=deep?'Walk':crouch?'Crouch':walk?'Walk':v>this.SPRINT_MIN+(s.act==='Sprint'?-.3:.3)?'Sprint':'Jog';
   return[g,clamp(v/(this.CLIP_SPEED[g]*sc),this.SCALE[0],this.SCALE[1])]},
- posture(s,r,o,moving,v,cyc,dt){const w=this.wade(s);if(w>0&&moving){o.pitch+=this.WADE_LEAN*w;o.roll+=Math.sin(cyc*6.283+1)*this.WADE_SWAY*w}
+ posture(s,r,o,moving,v,cyc,dt){const w=r.swim?0:this.wade(s);if(w>0&&moving){o.pitch+=this.WADE_LEAN*w;o.roll+=Math.sin(cyc*6.283+1)*this.WADE_SWAY*w}
   const st=time-(r.stumbleAt??-9),T=r.trip?this.TRIP_T:this.STUMBLE_T;if(st<T&&!r.trip)o.pitch+=this.STUMBLE_PITCH*Math.sin(Math.PI*st/T);
   if(w>.05&&moving&&time>(r.splashAt||0)){r.splashAt=time+rzR(this.SPLASH_EVERY);if(Math.hypot(s.x-camera.position.x,s.z-camera.position.z)<this.SPLASH_DIST)spawnPuff(s.x+rand(-.3,.3),WATER_Y+.15,s.z+rand(-.3,.3),0xe4ebe8,.28+.2*w,2+2*w,.45)}}};
 
@@ -3145,7 +3153,7 @@ const RZ={SOLDIER_VARIETY,REACTIONS,TERRAIN_GAIT,APPEARANCE,LOD_TUNE,VOICES,
  // Called from loadSoldierModel, after the German crews have been cloned, so their kit is unchanged.
  onProto(root,anims){const clip=anims&&anims.find(a=>a.name==='Swim_Fwd_Loop');
   // The model has no crawl; its swim strokes read as swimming on the sand. Bake an elbow-and-belly crawl instead.
-  if(clip&&soldierClips){let c=null;try{c=bakeCrawlClip(THREE,SkeletonUtils.clone(root),clip,{pitch:REACTIONS.CRAWL_POSE.pitch,lift:REACTIONS.CRAWL_POSE.lift,scale:.95})}catch(e){console.warn('crawl bake failed',e)}if(c)soldierClips.Crawl=c}
+  if(clip&&soldierClips){const w=clip.clone();w.name='Swim';w.tracks=w.tracks.filter(t=>!/DEF-(f_|thumb)/.test(t.name)&&!/^root\./.test(t.name));soldierClips.Swim=w;let c=null;try{c=bakeCrawlClip(THREE,SkeletonUtils.clone(root),clip,{pitch:REACTIONS.CRAWL_POSE.pitch,lift:REACTIONS.CRAWL_POSE.lift,scale:.95})}catch(e){console.warn('crawl bake failed',e)}if(c)soldierClips.Crawl=c}
   if(APPEARANCE.on)APPEARANCE.onProto(root)},
  onAttach(s){const r=RZ.ensure(s);if(APPEARANCE.on)APPEARANCE.onAttach(s,r)},
  drive(s,dt){return REACTIONS.on&&REACTIONS.drive(s,RZ.ensure(s),dt)},
@@ -3157,7 +3165,9 @@ const RZ={SOLDIER_VARIETY,REACTIONS,TERRAIN_GAIT,APPEARANCE,LOD_TUNE,VOICES,
   if(lying){if(!REACTIONS.on)return false;REACTIONS.lying(s,r,b,dt);s.g.rotation.y=Math.PI-s.face;return true}
   if(!(SOLDIER_VARIETY.on||REACTIONS.on||TERRAIN_GAIT.on))return false;r.fall=null;
   const moving=v>.3&&v<30;if(moving&&!(r.st==='drag'&&r.dragPhase==='pull'))s.face=Math.atan2(dx,-dz);
-  if(REACTIONS.on&&r.st&&REACTIONS.anim(s,r,b,v,moving)){}
+  // Deep water: swim, unless flinching or dragging a man (dropping prone or freezing there would sink him).
+  if(TERRAIN_GAIT.on&&r.st!=='flinch'&&r.st!=='drag'&&TERRAIN_GAIT.swim(s,r,b,v,moving)){}
+  else if(REACTIONS.on&&r.st&&REACTIONS.anim(s,r,b,v,moving)){}
   else if(TERRAIN_GAIT.on&&TERRAIN_GAIT.tripping(r)){RZ.act(s,'Kneel');b.pitch=.25}
   else if(moving){let g,ts;if(TERRAIN_GAIT.on)[g,ts]=TERRAIN_GAIT.pick(s,r,v);else{g=s.low&&v<4?'Crouch':v>4.6?'Sprint':v>1.9?'Jog':'Walk';ts=clamp(v/GAIT[g],.6,1.45)*(SOLDIER_VARIETY.on?1/SOLDIER_VARIETY.cadence(r):1)}RZ.act(s,g,'Ready');s.acts[g].timeScale=ts}
   else{const cov=s.aiState==='cover'||s.aiState==='hold';RZ.act(s,cov?'CrouchIdle':'Idle',cov&&s.aims?'Hold':'Ready')}
@@ -3245,6 +3255,12 @@ const THIRD_PERSON={on:TP_Q.get('tp')!=='0',third:TP_Q.get('view')==='third',
  animateBody(b,dt,ground){const dx=player.x-b.px,dz=player.z-b.pz,v=dt>0?Math.hypot(dx,dz)/dt:0;b.px=b.x=player.x;b.pz=b.z=player.z;b.down=player.down>0;
   b.g.position.set(player.x,ground,player.z);b.g.rotation.y=Math.PI+yaw;
   const arm=aimK>.5||time-rifle.firedAt<1.2?'Hold':'Ready';
+  const d=waterDepth(player.z,player.x);b.r.swim=!!b.acts.Swim&&TERRAIN_GAIT.deep(player.x,player.z,b.r.swim);
+  if(b.r.swim){const moving=v>.3&&v<30,p=TERRAIN_GAIT.swimPose(d,moving,0,.95);b.r.st='';
+   setAct(b,'Swim');b.acts.Swim.timeScale=moving?clamp(v/TERRAIN_GAIT.SWIM_SPEED,.6,1.4):TERRAIN_GAIT.TREAD_TS;
+   grip.reset(b);b.mixer.update(dt);OmahaWeight.reset(b);
+   b.g.rotation.set(p.pitch,Math.PI+yaw,0,'YXZ');b.g.position.y+=p.lift*.95;
+   if(APPEARANCE.on&&b.r.u)APPEARANCE.update(b,b.r,dt,v);return}
   const flat=TAC.stanceIsProne(ARC.stance);b.r.st=flat?ARC.stance.mode:'';
   if(flat&&b.acts.Crawl){
    setAct(b,'Crawl');b.acts.Crawl.timeScale=b.r.st==='crawl'?.9:0;
@@ -3301,7 +3317,7 @@ document.querySelectorAll('#camPicker .cam-opt').forEach(b=>b.addEventListener('
 syncCamPicker();
 const dropBtnEl=$('instantDrop');if(dropBtnEl)dropBtnEl.addEventListener('click',instantDropIn);
 const dlBtnEl=$('downloadDispatch');if(dlBtnEl)dlBtnEl.addEventListener('click',()=>downloadDispatchCard());
-$('start').addEventListener('click',startGame);$('pause').addEventListener('click',pauseGame);renderServiceRecord();init();if(webglAvailable){buildV35();BUNKER_FX.init();buildAssault();ARC.init();loadSoldierModel();prewarmShaders();window.__omaha.version=APP_VERSION;window.__omaha.webglAvailable=true;window.__omaha.modelInfo=modelInfo;window.__omaha.realism=RZ;window.__omaha.waveResponses=from=>ensemble.responses(from,soldiers);window.__omaha.sfx=sfx;window.__omaha.nearestObstacle=(x,z,r)=>nearestObstacleAt(x,z,r);window.__omaha.tune=T;window.__omaha.cine={get t(){return cine.t},seek:t=>{while(phase==='cinematic'&&cine.t<t)updateCinematic(Math.min(1/30,t-cine.t+1e-4));renderer.render(scene,camera);return cine.t},skip:()=>endCinematic()};Object.defineProperties(window.__omaha,Object.getOwnPropertyDescriptors({get renderInfo(){const r=renderer.info.render;return{calls:r.calls,triangles:r.triangles,programs:renderer.info.programs.length}},crewHit:(ex,ey,ez,d)=>crewHit(ex,ey,ez,d),get cam(){return camera.position},resetCrews,get germansKilled(){return germanKills},lod:LOD,thirdPerson:TP,view:v=>{const r=TP.set(v==='third')?'third':'first';syncCamPicker();return r},viewmodel:FP_VM,grenadeArc:GRENADE_ARC,get aimK(){return aimK},setAim:v=>{aiming=!!v;return aiming},get fogDensity(){return scene&&scene.fog?scene.fog.density:0},triggerHit:(x,z,n=10)=>damage(n,true,x,z),spectacle:HORIZON_SPECTACLE,beachFx:BEACH_FX,skyArc:skyArcAt,instantDropIn,renderDispatchPostcard,downloadDispatchCard,get lastBeachRun(){return lastBeachRun},triggerWin:()=>win(),arc:ARC,tactics:TAC,triggerFallen:()=>killPlayer()}))}else{window.__omaha={version:APP_VERSION,webglAvailable:false}}
+$('start').addEventListener('click',startGame);$('pause').addEventListener('click',pauseGame);renderServiceRecord();init();if(webglAvailable){buildV35();BUNKER_FX.init();buildAssault();ARC.init();loadSoldierModel();prewarmShaders();window.__omaha.version=APP_VERSION;window.__omaha.webglAvailable=true;window.__omaha.modelInfo=modelInfo;window.__omaha.realism=RZ;window.__omaha.waveResponses=from=>ensemble.responses(from,soldiers);window.__omaha.sfx=sfx;window.__omaha.nearestObstacle=(x,z,r)=>nearestObstacleAt(x,z,r);window.__omaha.tune=T;window.__omaha.cine={get t(){return cine.t},seek:t=>{while(phase==='cinematic'&&cine.t<t)updateCinematic(Math.min(1/30,t-cine.t+1e-4));renderer.render(scene,camera);return cine.t},skip:()=>endCinematic()};Object.defineProperties(window.__omaha,Object.getOwnPropertyDescriptors({get renderInfo(){const r=renderer.info.render;return{calls:r.calls,triangles:r.triangles,programs:renderer.info.programs.length}},crewHit:(ex,ey,ez,d)=>crewHit(ex,ey,ez,d),get cam(){return camera.position},resetCrews,get germansKilled(){return germanKills},lod:LOD,thirdPerson:TP,view:v=>{const r=TP.set(v==='third')?'third':'first';syncCamPicker();return r},viewmodel:FP_VM,grenadeArc:GRENADE_ARC,get aimK(){return aimK},setAim:v=>{aiming=!!v;return aiming},get fogDensity(){return scene&&scene.fog?scene.fog.density:0},triggerHit:(x,z,n=10)=>damage(n,true,x,z),spectacle:HORIZON_SPECTACLE,beachFx:BEACH_FX,skyArc:skyArcAt,instantDropIn,renderDispatchPostcard,downloadDispatchCard,get lastBeachRun(){return lastBeachRun},triggerWin:()=>win(),arc:ARC,tactics:TAC,triggerFallen:()=>killPlayer(),waterDepth:(z,x)=>waterDepth(z,x)}))}else{window.__omaha={version:APP_VERSION,webglAvailable:false}}
 
 // ===== CONTROLS HELP: start-screen panel, H/Tab overlay, context prompts =====
 // Self-contained: one table of controls feeds the start-screen panel and the in-game overlay;
