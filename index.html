@@ -114,7 +114,7 @@ import { performanceAt, expressionShader } from './opening/performance.mjs';
 // Keep the field book reachable even when a 3D dependency fails to load.
 const landingStatus = document.getElementById('landingStatus');
 async function bootLanding() {
-const [THREE, {waterTower}, {createWakes}, {tailorUniform, fitPortrait}, {createCrowdRig}, TAC, {loadSquadModel}, SkeletonUtils, {mergeGeometries}] =
+const [THREE, {waterTower}, {createWakes}, {tailorUniform, fitPortrait}, {createCrowdRig}, TAC, {loadSquadModel}, SkeletonUtils, {mergeGeometries}, {bakeCrawlClip}] =
  await Promise.all([
   import('three'),
   import('./opening/tower.mjs'),
@@ -125,6 +125,7 @@ const [THREE, {waterTower}, {createWakes}, {tailorUniform, fitPortrait}, {create
   import('./squad-model.mjs'),
   import('three/addons/utils/SkeletonUtils.js'),
   import('three/addons/utils/BufferGeometryUtils.js'),
+  import('./crawl-clip.mjs'),
  ]);
 
 // Storage may be inaccessible even when the game has full WebGL support.
@@ -2841,7 +2842,7 @@ const SOLDIER_VARIETY={on:rzFlag('variety'),
 const REACTIONS={on:rzFlag('reactions'),
  FLINCH_R:3.5,FLINCH_T:[.35,.6],FLINCH_P:.7,  // near miss within this many metres: flinch (chance), for this long
  PRONE_P:.35,BLAST_R:14,BLAST_PRONE_P:.65,     // ...and dive flat if there is no steel close by; shell bursts
- PRONE_T:[2.5,6],CRAWL_P:.5,CRAWL_POSE:{pitch:.22,lift:-.84}, // the swim clip, lowered and levelled onto the sand, reads as a crawl
+ PRONE_T:[2.5,6],CRAWL_P:.5,CRAWL_POSE:{pitch:.22,lift:-.84}, // the baked crawl clip, lowered and levelled onto the sand
 CRAWL_SPEED:[.3,.45],CRAWL_RANGE:12,CRAWL_T:25,
  FREEZE_P:.45,FREEZE_T:[4,11],UNDER_FIRE_R:9,  // men reaching cover while rounds land close may freeze there
  DRAG_GAP:1.65, // the dragged man's feet are this far ahead of the man pulling him (his head, 1.1 m up the body, reaches the puller's hands)
@@ -3143,7 +3144,8 @@ const RZ={SOLDIER_VARIETY,REACTIONS,TERRAIN_GAIT,APPEARANCE,LOD_TUNE,VOICES,
  gesture(s,kind,dur){if(VOICES.on)VOICES.gesture(s,RZ.ensure(s),kind,dur)},
  // Called from loadSoldierModel, after the German crews have been cloned, so their kit is unchanged.
  onProto(root,anims){const clip=anims&&anims.find(a=>a.name==='Swim_Fwd_Loop');
-  if(clip&&soldierClips){const c=clip.clone();c.name='Crawl';c.tracks=c.tracks.filter(t=>!/DEF-(f_|thumb)/.test(t.name)&&!/^root\./.test(t.name));soldierClips.Crawl=c}
+  // The model has no crawl; its swim strokes read as swimming on the sand. Bake an elbow-and-belly crawl instead.
+  if(clip&&soldierClips){let c=null;try{c=bakeCrawlClip(THREE,SkeletonUtils.clone(root),clip,{pitch:REACTIONS.CRAWL_POSE.pitch,lift:REACTIONS.CRAWL_POSE.lift,scale:.95})}catch(e){console.warn('crawl bake failed',e)}if(c)soldierClips.Crawl=c}
   if(APPEARANCE.on)APPEARANCE.onProto(root)},
  onAttach(s){const r=RZ.ensure(s);if(APPEARANCE.on)APPEARANCE.onAttach(s,r)},
  drive(s,dt){return REACTIONS.on&&REACTIONS.drive(s,RZ.ensure(s),dt)},
