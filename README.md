@@ -40,6 +40,16 @@ The first ten seconds follow two men at the gunwale: one steadies himself on the
 
 The third-person soldier leans into motion, settles after a sprint and shifts weight when crouching or getting up. Both hands follow the carried prop; the support hand can leave it to signal or brace. These are display poses only: movement speed, aim and weapon behavior are unchanged.
 
+## Crawling realism (December 2026)
+The crawl clip now uses a more measured, grounded elbow-and-belly crawl:
+- A supporting hand stays on the sand and pulls back at a steady rate while the other hand recovers.
+- Shoulders twist and roll, hips counter-rotate and shift weight, and the head stays oriented forward.
+- Wrist targets compensate for torso movement, reducing hand sliding; elbows are kept out of the ground.
+- Player and AI crawl cycles are timed to their actual crawl speed rather than a fixed rate.
+- All poses are baked on model load; there is no per-frame IK performance overhead.
+
+The crawl motion has mathematical checks in `tests/crawl-clip.test.mjs`. Visual feel still needs a real-device playtest.
+
 ## Soldier realism (v4.5)
 The boat and field book use six original face shapes from `soldier-portrait.mjs`. The near mesh combines the head, fitted helmet and tailored jacket on the existing rig. Soldiers with the same face share geometry. The distant figures retain their simpler silhouettes. Inland, `campaign/stride.mjs` keeps the two movement clips on the same step as speed changes.
 
