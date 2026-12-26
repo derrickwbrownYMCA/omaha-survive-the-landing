@@ -7,7 +7,7 @@ test('crawl gait: the reaching elbow is matched by the opposite knee drawing up'
   for (let i = 0; i <= 20; i++) {
     const L = crawlLimbs(i / 20);
     assert.ok(Math.abs(L.armL - L.kneeR) < 1e-9 && Math.abs(L.armR - L.kneeL) < 1e-9);
-    assert.ok(Math.abs(L.armL + L.armR - 1) < 1e-9);
+    assert.notEqual(L.plantL, L.plantR, 'exactly one forearm supports the body at a time');
     assert.ok(!(L.liftL > 0 && L.liftR > 0), 'only one hand leaves the sand at a time');
   }
   assert.ok(crawlLimbs(0).armL > .99 && crawlLimbs(.5).armR > .99);
@@ -24,6 +24,40 @@ test('crawl gait keeps hands and feet low on the sand: no swim stroke or kick', 
       assert.ok(f.fwd < 0, 'feet trail behind the hips');
     }
   }
+});
+
+test('a planted hand pulls backward at constant rate while the other hand recovers', () => {
+  const phases = [.05, .15, .25, .35, .45];
+  const pulls = phases.map(p => handTarget(crawlLimbs(p), 'L'));
+  const deltas = pulls.slice(1).map((hand, i) => pulls[i].fwd - hand.fwd);
+  for (const d of deltas) assert.ok(Math.abs(d - deltas[0]) < 1e-9, 'planted contact should not skate');
+  for (const h of pulls) { assert.equal(h.planted, true); assert.ok(h.up <= .041); }
+  const recovering = handTarget(crawlLimbs(.25), 'R');
+  assert.equal(recovering.planted, false);
+  assert.ok(recovering.up > pulls[2].up, 'the returning hand rises slightly');
+  const still = crawlLimbs(0), end = crawlLimbs(1);
+  for (const k of ['armL','armR','bodySide','bodyFwd','shoulderYaw','hipYaw','headPitch'])
+    assert.ok(Math.abs(still[k] - end[k]) < 1e-9, 'animation should loop seamlessly: ' + k);
+});
+test('shoulder, hip and head motion are subtle, alternating, and remain low', () => {
+  let shoulderRange = [Infinity,-Infinity], sideRange=[Infinity,-Infinity];
+  for (let i = 0; i < 80; i++) {
+    const L=crawlLimbs(i/80);
+    shoulderRange=[Math.min(shoulderRange[0],L.shoulderYaw),Math.max(shoulderRange[1],L.shoulderYaw)];
+    sideRange=[Math.min(sideRange[0],L.bodySide),Math.max(sideRange[1],L.bodySide)];
+    assert.ok(Math.abs(L.shoulderRoll)<=.051);
+    assert.ok(Math.abs(L.bodyLift)<=.015);
+    assert.ok(Math.abs(L.headPitch)<.06);
+    assert.ok(Math.abs(L.hipYaw)<=.056);
+  }
+  assert.ok(shoulderRange[0]<-.06&&shoulderRange[1]>.06,'shoulders should rotate each way');
+  assert.ok(sideRange[0]<-.02&&sideRange[1]>.02,'body should shift its weight');
+  assert.ok(Math.abs(CRAWL.TRAVEL_SPEED-(CRAWL.REACH[1]-CRAWL.REACH[0])/(CRAWL.DURATION/2))<1e-9);
+});
+test('crawl playback cadence follows actual ground speed on player and AI', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /r\.cs\/CRAWL\.TRAVEL_SPEED/);
+  assert.match(html, /v\/CRAWL\.TRAVEL_SPEED/);
 });
 
 test('the game crawls with the baked clip, not the swim clip', () => {
