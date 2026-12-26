@@ -143,8 +143,8 @@ export function stanceStep(s, inp, dt) {
     n.mode = inp.crouch || inp.blocked || n.waterForced ? 'crouch' : 'stand';
     n.t = 0;
   }
-  if (n.mode === 'crawl') n.crawlPhase = ((s.crawlPhase || 0) + dt / C.cycle) % 1;
-  else if (n.mode !== 'prone') n.crawlPhase = 0;
+  // The movement integrator advances the phase from actual displacement.
+  if (n.mode !== 'crawl' && n.mode !== 'prone') n.crawlPhase = 0;
 
   const isProne = n.mode === 'prone';
   const canPeek = (n.mode === 'crouch' || isProne) && !!inp.aiming && !!inp.cover && !inp.blocked && !waterBlocked;

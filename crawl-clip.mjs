@@ -7,7 +7,7 @@ export const CRAWL = {
   DURATION: 1.6,   // seconds per full left+right cycle at timeScale 1
   TRAVEL_SPEED: .425, // metres/second at 1x: .34 m supporting-hand sweep per .8 s half-cycle
   KEYS: 24,
-  BELLY: .13,      // sand plane below the hips, metres (model space)
+  BELLY: .155,      // sand plane below the hips, metres (model space)
   REACH: [.12, .46], // hand ahead of the shoulder: pulled back .. fully reached
   HAND_W: .2,      // hand out from the shoulder, sideways
   HAND_LIFT: .07,  // how far a recovering hand clears the sand
@@ -94,57 +94,91 @@ export function bakeCrawlClip(THREE, root, swim, place = { pitch: .22, lift: -.8
     const d = V().subVectors(target, A), dist = Math.min(Math.max(d.length(), .05), (la + lb) * .995); d.normalize();
     const ca = Math.min(1, Math.max(-1, (la * la + dist * dist - lb * lb) / (2 * la * dist))), sa = Math.sqrt(1 - ca * ca);
     const bend = V().subVectors(pole, A); bend.addScaledVector(d, -bend.dot(d)).normalize();
-    const knee = V().copy(A).addScaledVector(d, la * ca).addScaledVector(bend, la * sa);
+    // The elbow/knee lies on a circle normal to the limb axis. Pick the
+    // point on the outward half of that circle at the requested sand height.
+    const knee = V().copy(A).addScaledVector(d, la * ca);
+    const across = V().crossVectors(d, V(0, 1, 0));
+    if (across.lengthSq() > 1e-6 && sa > 1e-6) {
+      across.normalize();
+      const up = V().crossVectors(across, d);
+      if (across.dot(bend) < 0) across.negate();
+      const y = Math.max(-1, Math.min(1, (pole.y - knee.y) / (la * sa * up.y)));
+      bend.copy(up).multiplyScalar(y).addScaledVector(across, Math.sqrt(1 - y * y));
+    }
+    knee.addScaledVector(bend, la * sa);
     aim(bone(a), V().subVectors(B, A), knee.sub(A));
     const B2 = wp(m), C2 = wp(e), tip = V().copy(A).addScaledVector(d, dist);
     aim(bone(m), V().subVectors(C2, B2), tip.sub(B2));
   };
   const bones = []; root.traverse(o => { if (o.isBone && !/DEF-(f_|thumb)/.test(o.name)) bones.push(o); });
+  // Three caches repeated samples. Restore the neutral skeleton explicitly so
+  // procedural offsets cannot accumulate from one key to the next.
+  pose(t0);
+  const rest = bones.map(b => [b, b.position.clone(), b.quaternion.clone()]);
+  const shoulders = { L: wp('DEF-upper_armL'), R: wp('DEF-upper_armR') };
+  const frame = root.userData.propGripFrame;
+  // The bind geometry mirrors its third axis. A quaternion cannot encode
+  // reflection, so rebuild a right-handed basis from barrel and sight axes.
+  const gripInverse = frame && Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+    V().fromArray(frame, 0).normalize(), V().fromArray(frame, 4).normalize(),
+    V().crossVectors(V().fromArray(frame, 0), V().fromArray(frame, 4)).normalize()
+  )).invert();
   const times = [], quats = new Map(bones.map(b => [b, []])), hipPos = [];
   for (let k = 0; k <= CRAWL.KEYS; k++) {
-    const p = k / CRAWL.KEYS; pose(t0);
+    const p = k / CRAWL.KEYS;
+    for (const [b, pos, quat] of rest) { b.position.copy(pos); b.quaternion.copy(quat); }
+    holder.updateMatrixWorld(true);
     // Body frame: F toward the head, S to the soldier's left, U out of his back.
     const H = wp('DEF-hips'), N = wp('DEF-neck');
     const F = V().subVectors(N, H); F.y = 0; F.normalize();
     const U = V(0, 1, 0), S = V().crossVectors(U, F).normalize();
     if (V().subVectors(wp('DEF-shoulderL'), wp('DEF-shoulderR')).dot(S) < 0) S.negate();
-    const ground = Math.min(0, H.y - CRAWL.BELLY), L = crawlLimbs(p);
+    const ground = 0, L = crawlLimbs(p);
     const hips = bone('DEF-hips');
     // A measured, low body surge and side-to-side weight shift. Use parent space for
     // the hip offset so the motion also works when the model root is rotated/scaled.
     const shifted = V().copy(H).addScaledVector(F, L.bodyFwd).addScaledVector(S, L.bodySide);
-    shifted.y += L.bodyLift;
+    shifted.y = CRAWL.BELLY + L.bodyLift;
     hips.position.copy(hips.parent.worldToLocal(shifted));
     holder.updateMatrixWorld(true);
     turn(hips, U, L.hipYaw);
     turn(bone('DEF-spine002'), U, L.shoulderYaw * .5);
     turn(bone('DEF-spine003'), U, L.shoulderYaw * .5);
     turn(bone('DEF-spine003'), F, L.shoulderRoll);
-    turn(bone('DEF-spine002'), S, L.shoulderPitch);
+    turn(bone('DEF-spine002'), S, -.19 + L.shoulderPitch);
     // Counter-steer the head so the soldier still looks ahead while the shoulders work.
     turn(bone('DEF-neck'), U, -L.shoulderYaw * .55 + L.lookYaw);
-    turn(bone('DEF-neck'), S, L.headPitch);
+    turn(bone('DEF-neck'), S, -.12 - L.headPitch);
     holder.updateMatrixWorld(true);
     for (const s of 'LR') {
       const sg = s === 'L' ? 1 : -1, sh = wp('DEF-upper_arm' + s), h = handTarget(L, s);
-      const target = V().copy(sh).addScaledVector(F, h.fwd).addScaledVector(S, sg * h.out);
-      // While bearing weight, cancel the tiny torso surge so the planted wrist
-      // stays almost fixed in world space, rather than skating with the shoulder.
-      if (h.planted) target.addScaledVector(F, -L.bodyFwd).addScaledVector(S, -L.bodySide);
-      target.y = ground + h.up;
+      // Anchor to the neutral shoulder, independent of the rolling chest.
+      const target = V().copy(shoulders[s]).addScaledVector(F, h.fwd).addScaledVector(S, sg * h.out);
+      target.y = ground + h.up + (s === 'R' && gripInverse ? .055 : 0);
       const pole = V().copy(sh).addScaledVector(S, sg * .5).addScaledVector(F, -.3);
-      pole.y = ground + .025; // elbows slide beside the ribs, not below the sand
+      pole.y = ground + .047 + h.up * .16; // elbows slide beside the ribs, not below the sand
       ik('DEF-upper_arm' + s, 'DEF-forearm' + s, 'DEF-hand' + s, target, pole);
+      // The rifle is bound to the right palm along its local grip X axis.
+      // Carry it on its side, with a small delayed rise as the arm recovers.
+      if (s === 'R' && gripInverse) {
+        const muzzle = F.clone().addScaledVector(S, .39).addScaledVector(U, .03 + .02 * Math.sin(2 * Math.PI * p - .5)).normalize();
+        const normal = V().crossVectors(muzzle, S).normalize();
+        const world = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(muzzle, V().crossVectors(normal, muzzle), normal)).multiply(gripInverse);
+        const hand = bone('DEF-handR');
+        hand.quaternion.copy(hand.parent.getWorldQuaternion(Q()).invert().multiply(world));
+        hand.updateMatrixWorld(true);
+        continue;
+      }
       // Hand lies flat ahead of the forearm.
-      const fa = wp('DEF-forearm' + s), hd = wp('DEF-hand' + s), dir = V().subVectors(hd, fa); dir.y = Math.min(dir.y, 0);
+      const fa = wp('DEF-forearm' + s), hd = wp('DEF-hand' + s), dir = V().subVectors(hd, fa); dir.y = 0;
       const fn = wp('DEF-hand' + s).add(V().copy(dir).normalize().multiplyScalar(.1));
-      const c = bone('DEF-hand' + s).children[0];
-      if (c) aim(bone('DEF-hand' + s), V().subVectors(c.getWorldPosition(V()), hd), fn.sub(hd), .7);
+      const c = bone('DEF-f_middle01' + s) || bone('DEF-hand' + s).children[0];
+      if (c) aim(bone('DEF-hand' + s), V().subVectors(c.getWorldPosition(V()), hd), fn.sub(hd));
     }
     for (const s of 'LR') {
       const sg = s === 'L' ? 1 : -1, hp = wp('DEF-thigh' + s), f = footTarget(L, s);
       const target = V().copy(hp).addScaledVector(F, f.fwd).addScaledVector(S, sg * f.out); target.y = ground + f.up;
-      const pole = V().copy(hp).addScaledVector(S, sg * 1.2).addScaledVector(F, -.2); pole.y = ground; // knee out to the side, along the sand
+      const pole = V().copy(hp).addScaledVector(S, sg * 1.2).addScaledVector(F, -.2); pole.y = ground + .067; // knee out to the side, along the sand
       ik('DEF-thigh' + s, 'DEF-shin' + s, 'DEF-foot' + s, target, pole);
       // Boots lie flat, toes trailing back and turned out, instead of the swimmer's pointed kick.
       const ft = wp('DEF-foot' + s), toe = bone('DEF-toe' + s);

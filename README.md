@@ -40,6 +40,13 @@ The first ten seconds follow two men at the gunwale: one steadies himself on the
 
 The third-person soldier leans into motion, settles after a sprint and shifts weight when crouching or getting up. Both hands follow the carried prop; the support hand can leave it to signal or brace. These are display poses only: movement speed, aim and weapon behavior are unchanged.
 
+## The beach in Prototype 4.6
+
+- Watch a burst cross the sand. Successive rounds follow one another, with separate sprays for sand and surf, splinters for wood and short sparks and ricochet sounds for steel. Close hits and explosions can briefly spatter the edges of the view. Reduced motion disables that overlay. Blast ringing has a cooldown and hearing recovers gradually.
+- Switch to third person with **T** and move with **W**. Press **Z** on dry ground to crawl, or press **C** during a sprint to dive. Nearby boots and crawling soldiers leave fading marks. The body follows the local slope and the rifle rides along the right forearm. Travel distance drives the crawl cycle, camera movement and scrape sounds.
+- Nearby soldiers check cover against the direction of fire. When one rifle covers a move, the others can advance. Casualties can make men hesitate, and reloads and smoke can rally them. A rescued soldier can return the favour with a longer burst of covering fire. This memory belongs to the current soldier and resets on replacement.
+- The new modules are `beach-contact.mjs` and `fire-team.mjs`. Include both alongside the landing page when deploying. Run `npm ci --prefix tests` and then `node --test tests/beach-contact.test.mjs tests/tactics.test.mjs tests/crawl-clip.test.mjs tests/preview-assets.test.mjs` to check the rig, cover, effects budgets, squad behaviour and assets.
+
 ## Crawling realism (December 2026)
 The crawl clip now uses a more measured, grounded elbow-and-belly crawl:
 - A supporting hand stays on the sand and pulls back at a steady rate while the other hand recovers.
@@ -48,7 +55,7 @@ The crawl clip now uses a more measured, grounded elbow-and-belly crawl:
 - Player and AI crawl cycles are timed to their actual crawl speed rather than a fixed rate.
 - All poses are baked on model load; there is no per-frame IK performance overhead.
 
-The crawl motion has mathematical checks in `tests/crawl-clip.test.mjs`. Visual feel still needs a real-device playtest.
+The crawl tests cover the motion curves and sample the GI skeleton across a full loop. Headless Chromium checks covered the player pose and a staged encounter. Physical phone performance and audio by ear still need testing.
 
 ## Soldier realism (v4.5)
 The boat and field book use six original face shapes from `soldier-portrait.mjs`. The near mesh combines the head, fitted helmet and tailored jacket on the existing rig. Soldiers with the same face share geometry. The distant figures retain their simpler silhouettes. Inland, `campaign/stride.mjs` keeps the two movement clips on the same step as speed changes.
