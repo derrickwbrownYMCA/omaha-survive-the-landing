@@ -56,7 +56,7 @@ export function footTarget(limbs, side) {
 
 // Bake the clip. `root` is a clone of the soldier scene; `swim` is the model's swim clip.
 export function bakeCrawlClip(THREE, root, swim, place = { pitch: .22, lift: -.84, scale: .95 }) {
-  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+  const V = (...xyz) => new THREE.Vector3(...xyz), Q = () => new THREE.Quaternion();
   const bone = n => root.getObjectByName(n);
   const need = ['DEF-hips', 'DEF-neck', 'DEF-shoulderL', 'DEF-shoulderR'];
   for (const s of 'LR') need.push('DEF-upper_arm' + s, 'DEF-forearm' + s, 'DEF-hand' + s, 'DEF-thigh' + s, 'DEF-shin' + s, 'DEF-foot' + s);
