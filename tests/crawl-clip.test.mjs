@@ -60,6 +60,12 @@ test('crawl playback cadence follows actual ground speed on player and AI', () =
   assert.match(html, /v\/CRAWL\.TRAVEL_SPEED/);
 });
 
+test('bake helper preserves nonzero world up axis for body and elbow IK', () => {
+  const source = readFileSync(new URL('../crawl-clip.mjs', import.meta.url), 'utf8');
+  assert.match(source, /const V = \(\.\.\.xyz\) => new THREE\.Vector3\(\.\.\.xyz\)/);
+  assert.match(source, /const U = V\(0, 1, 0\)/);
+});
+
 test('the game crawls with the baked clip, not the swim clip', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /bakeCrawlClip\(/);
