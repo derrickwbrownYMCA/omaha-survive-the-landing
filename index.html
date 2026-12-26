@@ -114,7 +114,7 @@ import { performanceAt, expressionShader } from './opening/performance.mjs';
 // Keep the field book reachable even when a 3D dependency fails to load.
 const landingStatus = document.getElementById('landingStatus');
 async function bootLanding() {
-const [THREE, {waterTower}, {createWakes}, {tailorUniform, fitPortrait}, {createCrowdRig}, TAC, {loadSquadModel}, SkeletonUtils, {mergeGeometries}, {bakeCrawlClip}] =
+const [THREE, {waterTower}, {createWakes}, {tailorUniform, fitPortrait}, {createCrowdRig}, TAC, {loadSquadModel}, SkeletonUtils, {mergeGeometries}, {bakeCrawlClip, CRAWL}] =
  await Promise.all([
   import('three'),
   import('./opening/tower.mjs'),
@@ -2911,7 +2911,7 @@ CRAWL_SPEED:[.3,.45],CRAWL_RANGE:12,CRAWL_T:25,
   switch(r.st){
    case'flinch':RZ.act(s,'Hit');s.acts.Hit.timeScale=1.5;return true;
    case'prone':RZ.act(s,'Idle','Hold');b.pitch=Math.PI/2;b.lift=.14;return true;
-   case'crawl':if(s.acts.Crawl){RZ.act(s,'Crawl');s.acts.Crawl.timeScale=clamp(r.cs/.4,.6,1.3)*.8;b.pitch=this.CRAWL_POSE.pitch;b.lift=this.CRAWL_POSE.lift}else{RZ.act(s,'Idle','Hold');b.pitch=Math.PI/2;b.lift=.14+.03*Math.sin(time*6);b.roll=.1*Math.sin(time*3)}return true;
+   case'crawl':if(s.acts.Crawl){RZ.act(s,'Crawl');s.acts.Crawl.timeScale=clamp(r.cs/CRAWL.TRAVEL_SPEED,.55,1.3);b.pitch=this.CRAWL_POSE.pitch;b.lift=this.CRAWL_POSE.lift}else{RZ.act(s,'Idle','Hold');b.pitch=Math.PI/2;b.lift=.14+.03*Math.sin(time*6);b.roll=.1*Math.sin(time*3)}return true;
    case'freeze':if(r.tend)RZ.act(s,'Kneel');else RZ.act(s,'CrouchIdle','Ready');return true;
    case'drag':if(r.dragPhase==='pull'){RZ.act(s,'Push');s.acts.Push.timeScale=-.9;b.pitch=.15}else{RZ.act(s,v>1.6?'Jog':'Crouch','Ready');RZ.matchSpeed(s,r,v);b.pitch=.3}return true}
   return false},
@@ -3263,7 +3263,7 @@ const THIRD_PERSON={on:TP_Q.get('tp')!=='0',third:TP_Q.get('view')==='third',
    if(APPEARANCE.on&&b.r.u)APPEARANCE.update(b,b.r,dt,v);return}
   const flat=TAC.stanceIsProne(ARC.stance);b.r.st=flat?ARC.stance.mode:'';
   if(flat&&b.acts.Crawl){
-   setAct(b,'Crawl');b.acts.Crawl.timeScale=b.r.st==='crawl'?.9:0;
+   setAct(b,'Crawl');b.acts.Crawl.timeScale=b.r.st==='crawl'&&v>.03?clamp(v/CRAWL.TRAVEL_SPEED,.45,1.45):0;
    grip.reset(b);b.mixer.update(dt);OmahaWeight.reset(b);
    b.g.rotation.set(REACTIONS.CRAWL_POSE.pitch-.18*ARC.stance.peekK,Math.PI+yaw,0,'YXZ');
    // The player rig is at .95 scale: the animated torso bottoms at .69 m.
