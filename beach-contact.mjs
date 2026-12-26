@@ -80,7 +80,7 @@ export function createBeachContact(T, scene, ground, water, low) {
   }
   function stamp(x,z,yaw,w,l) {
     const y=ground(x,z);
-    if(y<water-.025 || z<-189)return;
+    if((z>=35&&y<water-.025) || z<-189)return;
     const m=take(marks),f=groundFrame(x,z,yaw,ground);
     Object.assign(m,{x,z,y:y+.012,yaw,w,l,...f,tint:y<water+.45?0x3e3833:0x655139});
     m.life=y<water+.45?16:8;
@@ -96,8 +96,8 @@ export function createBeachContact(T, scene, ground, water, low) {
     const yaw=Math.atan2(-dx,-dz),s=Math.sin(yaw),c=Math.cos(yaw);
     p.x=x;p.z=z;p.side*=-1;
     if(dive) {
-      const gy=ground(x,z);
-      strike(x,Math.max(gy,water)+.04,z,gy<water?'water':'dive',0,-s,-c);
+      const gy=ground(x,z),wet=z>=35&&gy<water;
+      strike(x,(wet?water:gy)+.04,z,wet?'water':'dive',0,-s,-c);
       stamp(x,z,yaw,.25,.57);
     } else if(flat) {
       stamp(x,z,yaw,.21,.32);
@@ -134,10 +134,13 @@ export function createBeachContact(T, scene, ground, water, low) {
       if(n){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
     }
   }
+  function clearTracks(x,z,radius){
+    for(const a of marks.slots)if(a.life>0&&Math.hypot(a.x-x,a.z-z)<radius)a.life=0;
+  }
   function reset(){
     for(const p of [chips,marks]){for(const a of p.slots)a.life=0;p.mesh.count=0;p.mesh.visible=false}
     contacts=new WeakMap();lensLife=0;lens.style.opacity='0';
   }
   return {track,strike,splash,update,reset,forget:s=>contacts.delete(s),
-    stats:()=>({particles:chips.mesh.count,marks:marks.mesh.count,lens:lensLife})};
+    clearTracks,stats:()=>({particles:chips.mesh.count,marks:marks.mesh.count,lens:lensLife})};
 }

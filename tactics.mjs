@@ -418,6 +418,8 @@ export function muzzleCoverHit(ex, ey, ez, dx, dy, dz, env = {}, maxDist = 2.6) 
     const oh = p.h ?? (p.type === 'crate' ? .65 : p.type === 'sandbag' ? .88 : p.type === 'log' || p.type === 'timber' ? .36 : 2.1);
     if (hy < oy + oh - .03 && hy >= oy - .15) {
       bt = t; best = { x: hx, y: hy, z: hz, t, type: p.type || 'cover' };
+      // Keep the mesh and mutable health out of serialised hit reports.
+      Object.defineProperty(best, 'prop', {value:p});
     }
   }
   if (env.craters && dy < .12) {

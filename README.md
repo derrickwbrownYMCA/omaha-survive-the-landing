@@ -40,6 +40,14 @@ The first ten seconds follow two men at the gunwale: one steadies himself on the
 
 The third-person soldier leans into motion, settles after a sprint and shifts weight when crouching or getting up. Both hands follow the carried prop; the support hand can leave it to signal or brace. These are display poses only: movement speed, aim and weapon behavior are unchanged.
 
+## The beach in Prototype 4.7
+
+- Clouds shade the sand as they move. A thin film of water reflects the sky near the surf. Nearby soldiers cast soft contact shadows, and blasts briefly light the sand they throw up. Reduced motion stops the cloud drift and fire flicker.
+- In first person, press **Z** and move with **W** to see the supporting hand reach forward. Press **C** during a sprint to dive. Switch views with **T** to watch the soldier settle onto the slope and get back up. Fire with the left mouse button or **F**. Emptying a weapon with rounds in reserve starts its reload. The M1 Garand takes a clip from above, while the Carbine, BAR and Thompson take magazines from below.
+- Direct hits splinter wooden crates and logs. Once they break, they stop blocking shots. Shells carve hollows in the open beach that give more protection when prone. Nearby landing craft can catch fire. These changes stay when a replacement soldier arrives. Reload the page to start with a fresh beach.
+
+Deploy the root page together with `shoreline.mjs`, `first-person.mjs`, `beach-contact.mjs` and `tactics.mjs`. To check this release locally, run `npm ci --prefix tests` and then `node --test tests/shoreline.test.mjs tests/beach-contact.test.mjs tests/tactics.test.mjs tests/crawl-clip.test.mjs tests/preview-assets.test.mjs`.
+
 ## The beach in Prototype 4.6
 
 - Watch a burst cross the sand. Successive rounds follow one another, with separate sprays for sand and surf, splinters for wood and short sparks and ricochet sounds for steel. Close hits and explosions can briefly spatter the edges of the view. Reduced motion disables that overlay. Blast ringing has a cooldown and hearing recovers gradually.

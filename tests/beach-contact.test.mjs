@@ -64,8 +64,12 @@ test('effects stay bounded, expire, clear on reset and respect reduced motion',(
     globalThis.document={createElement:()=>({style:{},setAttribute(){},getContext:()=>({})}),getElementById:()=>({prepend(){}})};
     globalThis.matchMedia=()=>({matches:true});
     const scene=new T.Scene(),fx=createBeachContact(T,scene,(x,z)=>z>0?-1:.18,.075,()=>true);
-    const actor={};fx.track(actor,0,3,false);fx.track(actor,0,2,false);fx.update(.01);
+    const actor={};fx.track(actor,0,43,false);fx.track(actor,0,42,false);fx.update(.01);
     assert.equal(fx.stats().marks,0);
+    // A low shell hole inland is dry. A second blast erases the tracks.
+    fx.track(actor,0,3,false);fx.track(actor,0,2,false);fx.update(.01);
+    assert.equal(fx.stats().marks,2);
+    fx.clearTracks(0,2,6);fx.update(.01);assert.equal(fx.stats().marks,0);
     for(let i=0;i<300;i++){
       fx.track(actor,0,-i*.25,true);
       fx.strike(0,1,0,['steel','water','sand','wood'][i%4],.3);
