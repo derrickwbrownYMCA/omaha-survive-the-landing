@@ -5,6 +5,7 @@
 
 export const CRAWL = {
   DURATION: 1.6,   // seconds per full left+right cycle at timeScale 1
+  TRAVEL_SPEED: .425, // metres/second at 1x: .34 m supporting-hand sweep per .8 s half-cycle
   KEYS: 24,
   BELLY: .13,      // sand plane below the hips, metres (model space)
   REACH: [.12, .46], // hand ahead of the shoulder: pulled back .. fully reached
@@ -17,21 +18,36 @@ export const CRAWL = {
 
 // Reach of each limb (0 trailing .. 1 forward) at cycle phase p. The arm that reaches is matched by
 // the opposite knee drawing up, the way a man pulls himself flat across the ground.
+// Each forearm spends half a cycle planted: its hand retreats at constant speed relative
+// to the soldier as the body travels forward. The other hand recovers in a low arc.
+function contactPhase(p) {
+  const q = ((p % 1) + 1) % 1;
+  if (q < .5) return { reach: 1 - q * 2, lift: 0, planted: true };
+  const u = (q - .5) * 2, ease = u * u * (3 - 2 * u);
+  return { reach: ease, lift: Math.sin(Math.PI * u), planted: false };
+}
 export function crawlLimbs(p) {
-  const a = .5 + .5 * Math.cos(2 * Math.PI * p);
-  const sw = Math.sin(2 * Math.PI * p); // >0 while the left arm returns forward
+  const left = contactPhase(p), right = contactPhase(p + .5);
+  const swing = Math.sin(2 * Math.PI * p), reach = Math.cos(2 * Math.PI * p);
   return {
-    armL: a, armR: 1 - a,
-    kneeR: a, kneeL: 1 - a,
-    liftL: Math.max(0, -sw), liftR: Math.max(0, sw), // a hand comes off the sand only while it swings forward
-    hipYaw: CRAWL.HIP_YAW * (2 * a - 1),
+    armL: left.reach, armR: right.reach,
+    kneeR: left.reach, kneeL: right.reach,
+    liftL: left.lift, liftR: right.lift,
+    plantL: left.planted, plantR: right.planted,
+    // Small counter-rotation of shoulders/hips and weight transfer over the planted forearm.
+    hipYaw: -.055 * reach, shoulderYaw: .07 * reach,
+    shoulderRoll: .05 * swing, shoulderPitch: -.024 * Math.cos(4 * Math.PI * p),
+    bodySide: .026 * swing, bodyFwd: .013 * Math.sin(4 * Math.PI * p),
+    bodyLift: -.007 * (1 - Math.cos(4 * Math.PI * p)),
+    headPitch: .035 + .012 * Math.sin(4 * Math.PI * p),
+    lookYaw: -.022 * reach,
   };
 }
 
 const lerp = (a, b, t) => a + (b - a) * t;
 export function handTarget(limbs, side) {
   const k = side === 'L' ? limbs.armL : limbs.armR, lift = side === 'L' ? limbs.liftL : limbs.liftR;
-  return { fwd: lerp(CRAWL.REACH[0], CRAWL.REACH[1], k), out: CRAWL.HAND_W, up: .04 + CRAWL.HAND_LIFT * lift };
+  return { fwd: lerp(CRAWL.REACH[0], CRAWL.REACH[1], k), out: CRAWL.HAND_W, up: .04 + CRAWL.HAND_LIFT * lift, planted: side === 'L' ? limbs.plantL : limbs.plantR };
 }
 export function footTarget(limbs, side) {
   const k = side === 'L' ? limbs.kneeL : limbs.kneeR;
@@ -63,6 +79,16 @@ export function bakeCrawlClip(THREE, root, swim, place = { pitch: .22, lift: -.8
     const pq = b.parent.getWorldQuaternion(Q()).invert().multiply(wq);
     b.quaternion.slerp(pq, w); b.updateMatrixWorld(true);
   };
+  // World-space spine corrections: torso/neck rotation on top of the neutral prone pose.
+  // All rotations are baked into the clip, not solved during rendering.
+  const turn = (b, axis, rad) => {
+    if (!b || !rad) return;
+    const world = b.getWorldQuaternion(Q());
+    const q = Q().setFromAxisAngle(axis, rad).multiply(world);
+    const parent = b.parent.getWorldQuaternion(Q()).invert();
+    b.quaternion.copy(parent.multiply(q));
+    b.updateMatrixWorld(true);
+  };
   const ik = (a, m, e, target, pole) => {
     const A = wp(a), B = wp(m), C = wp(e), la = A.distanceTo(B), lb = B.distanceTo(C);
     const d = V().subVectors(target, A), dist = Math.min(Math.max(d.length(), .05), (la + lb) * .995); d.normalize();
@@ -83,11 +109,31 @@ export function bakeCrawlClip(THREE, root, swim, place = { pitch: .22, lift: -.8
     const U = V(0, 1, 0), S = V().crossVectors(U, F).normalize();
     if (V().subVectors(wp('DEF-shoulderL'), wp('DEF-shoulderR')).dot(S) < 0) S.negate();
     const ground = Math.min(0, H.y - CRAWL.BELLY), L = crawlLimbs(p);
-    const hips = bone('DEF-hips'); hips.quaternion.premultiply(Q().setFromAxisAngle(V().copy(U).applyQuaternion(hips.parent.getWorldQuaternion(Q()).invert()), L.hipYaw)); holder.updateMatrixWorld(true);
+    const hips = bone('DEF-hips');
+    // A measured, low body surge and side-to-side weight shift. Use parent space for
+    // the hip offset so the motion also works when the model root is rotated/scaled.
+    const shifted = V().copy(H).addScaledVector(F, L.bodyFwd).addScaledVector(S, L.bodySide);
+    shifted.y += L.bodyLift;
+    hips.position.copy(hips.parent.worldToLocal(shifted));
+    holder.updateMatrixWorld(true);
+    turn(hips, U, L.hipYaw);
+    turn(bone('DEF-spine002'), U, L.shoulderYaw * .5);
+    turn(bone('DEF-spine003'), U, L.shoulderYaw * .5);
+    turn(bone('DEF-spine003'), F, L.shoulderRoll);
+    turn(bone('DEF-spine002'), S, L.shoulderPitch);
+    // Counter-steer the head so the soldier still looks ahead while the shoulders work.
+    turn(bone('DEF-neck'), U, -L.shoulderYaw * .55 + L.lookYaw);
+    turn(bone('DEF-neck'), S, L.headPitch);
+    holder.updateMatrixWorld(true);
     for (const s of 'LR') {
       const sg = s === 'L' ? 1 : -1, sh = wp('DEF-upper_arm' + s), h = handTarget(L, s);
-      const target = V().copy(sh).addScaledVector(F, h.fwd).addScaledVector(S, sg * h.out); target.y = ground + h.up;
-      const pole = V().copy(sh).addScaledVector(S, sg * .5).addScaledVector(F, -.3); pole.y = ground - .4; // elbows out and down on the sand
+      const target = V().copy(sh).addScaledVector(F, h.fwd).addScaledVector(S, sg * h.out);
+      // While bearing weight, cancel the tiny torso surge so the planted wrist
+      // stays almost fixed in world space, rather than skating with the shoulder.
+      if (h.planted) target.addScaledVector(F, -L.bodyFwd).addScaledVector(S, -L.bodySide);
+      target.y = ground + h.up;
+      const pole = V().copy(sh).addScaledVector(S, sg * .5).addScaledVector(F, -.3);
+      pole.y = ground + .025; // elbows slide beside the ribs, not below the sand
       ik('DEF-upper_arm' + s, 'DEF-forearm' + s, 'DEF-hand' + s, target, pole);
       // Hand lies flat ahead of the forearm.
       const fa = wp('DEF-forearm' + s), hd = wp('DEF-hand' + s), dir = V().subVectors(hd, fa); dir.y = Math.min(dir.y, 0);
