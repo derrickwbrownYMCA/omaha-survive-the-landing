@@ -73,7 +73,7 @@ test('wiring: hooks, fallback and zero collision impact', () => {
   assert.match(html, /BEACH_FX\.init\(\)/);
   assert.match(html, /BEACH_FX\.update\(dt/);
   assert.match(html, /BEACH_FX\.applyQuality\(mode\)/);
-  assert.match(html, /BEACH_FX\.impact\(x,z,breach\)/);
+  assert.match(html, /BEACH_FX\.impact\(x,z,breach,pit\)/, 'explosion supplies the crater result for the effect');
   assert.match(html, /applySkyArc\(dt,prog\)/);
   const s = html.indexOf('const BEACH_FX={'), e = html.indexOf('function applySkyArc');
   assert.doesNotMatch(html.slice(s, e), /props\.push/);

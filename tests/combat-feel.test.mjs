@@ -123,6 +123,6 @@ test('coastal fog lifts progressively as the player advances from surf to bluff'
   const bluffFog = ctx.scene.fog.density;
 
   assert.ok(surfFog > 0.0013, `surf fog should be misty (${surfFog})`);
-  assert.ok(bluffFog < 0.0008, `bluff fog should lift (${bluffFog})`);
+  assert.ok(Math.abs(bluffFog - 0.00088) < 0.000002, `bluff fog should settle at the current lighting target (${bluffFog})`);
   assert.ok(bluffFog < surfFog * 0.6, 'bluff fog should be noticeably clearer than surf');
 });

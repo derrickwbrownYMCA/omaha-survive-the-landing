@@ -48,7 +48,7 @@ test('the opening, wire, camera and the two-sided player gate agree',()=>{
 });
 test('the breach cue cannot knock the waiting player down; normal explosions still can',()=>{
  const {ctx,A,player}=game({roster:false});A.target=ctx.guns[1];A.gapX=player.x;player.z=-185.75;
- let damage=0;Object.assign(ctx,{ARC:{open:noop,stance:TAC.stanceInit()},coverEnv:()=>({}),coverTarget:()=>player,infantryGround:()=>0,damage:n=>damage+=n,soundExplosion:noop,startRing:noop,scareAround:noop,RZ:{onBlast:noop},WATER_Y:0,concuss:0,deaf:0,explosions:[],sphere:()=>({}),runFallen:0});
+ let damage=0;Object.assign(ctx,{ARC:{open:noop,stance:TAC.stanceInit()},shore:{blast:()=>0},contact:{splash:noop,strike:noop},coverEnv:()=>({}),coverTarget:()=>player,infantryGround:()=>0,damage:n=>damage+=n,soundExplosion:noop,startRing:noop,scareAround:noop,RZ:{onBlast:noop},WATER_Y:0,concuss:0,deaf:0,nextRing:0,explosions:[],sphere:()=>({}),runFallen:0});
  ctx.THREE.MeshBasicMaterial=class{};vm.runInContext([func('onExplosion'),func('makeExplosion')].join('\n'),ctx);
  ctx.blowWire();assert.ok(A.walls[0].userData.twin.visible);assert.ok(ctx.explosions.length>0);assert.equal(damage,0);assert.ok(!player.down);
  ctx.makeExplosion(player.x,player.z);assert.ok(damage>0);assert.ok(player.down>0);

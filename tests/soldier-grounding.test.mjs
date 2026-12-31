@@ -81,7 +81,7 @@ test('wall cover bends connected knees without squashing the torso',()=>{
   rig.body.getMatrixAt(0,m);assert.ok(v.setFromMatrixScale(m).distanceTo(new THREE.Vector3(1,1,1))<1e-6);
 });
 function floor(terrain,x,z){terrain.updateMatrixWorld();return new THREE.Raycaster(new THREE.Vector3(x,20,z),new THREE.Vector3(0,-1,0)).intersectObject(terrain)[0].point.y}
-function bottom(mesh,index){const p=mesh.geometry.attributes.position,m=new THREE.Matrix4(),v=new THREE.Vector3();mesh.getMatrixAt(index,m);let low=Infinity;for(let i=0;i<p.count;i++)low=Math.min(low,v.fromBufferAttribute(p,i).applyMatrix4(m).y);return low}
+function bottomPoint(mesh,index){const p=mesh.geometry.attributes.position,m=new THREE.Matrix4(),v=new THREE.Vector3();mesh.getMatrixAt(index,m);let low=Infinity,foot=null;for(let i=0;i<p.count;i++){const q=v.fromBufferAttribute(p,i).applyMatrix4(m);if(q.y<low){low=q.y;foot=q.clone()}}return foot}
 test('detailed soldier stands on the mesh triangle beneath his own position',()=>{
   const {terrain,soldiers,step}=fixture();const pair=()=>[new THREE.Object3D(),new THREE.Object3D()];
   const s={alive:true,g:new THREE.Group(),x:106,z:-183,legs:pair(),knees:pair(),aiState:'hold',aiUntil:10,heading:0,life:1,speed:1};soldiers.push(s);step(0);
@@ -89,7 +89,8 @@ test('detailed soldier stands on the mesh triangle beneath his own position',()=
 });
 for(const [name,state,x,z] of [['open beach','running',159,-123],['seawall','cover',91,-182]])test(`${name}: planted sole meets the rendered sand`,()=>{
   const {terrain,crowd,a,draw}=fixture();Object.assign(a,{x,z,seed:0,heading:0,state});draw();
-  const sand=floor(terrain,x,z);
-  const sole=Math.min(bottom(crowd.boots,0),bottom(crowd.boots,1)),gap=sole-sand;
-  assert.ok(Math.abs(gap)<.04,`${state}: lowest leg/boot ${gap.toFixed(3)} m above the terrain`);
+  for(let i=0;i<2;i++){
+    const foot=bottomPoint(crowd.boots,i),gap=foot.y-floor(terrain,foot.x,foot.z);
+    assert.ok(Math.abs(gap)<.04,`${state} boot ${i}: sole ${gap.toFixed(3)} m above terrain at its planted position`);
+  }
 });
