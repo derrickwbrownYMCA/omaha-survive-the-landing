@@ -26,7 +26,7 @@ test('Zero-friction instant drop-in ("JUMP INTO THE SURF") and camera/weapon cus
   assert.match(indexHtml, /data-cam="first"/);
   assert.match(indexHtml, /data-cam="third"/);
   assert.match(indexHtml, /function instantDropIn\(\)/);
-  assert.match(indexHtml, /phase='boat';time=9\.8;/);
+  assert.match(indexHtml, /time=landing\.lowerAt;openStage=2;/);
   assert.match(indexHtml, /dropBtnEl\.addEventListener\('click',instantDropIn\)/);
 });
 

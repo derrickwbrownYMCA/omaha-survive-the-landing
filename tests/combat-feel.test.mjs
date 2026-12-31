@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { exitZ } from '../opening/landing.mjs';
 
 const indexHtml = fs.readFileSync(path.resolve(import.meta.dirname, '..', 'index.html'), 'utf8');
 
@@ -109,7 +110,7 @@ test('coastal fog lifts progressively as the player advances from surf to bluff'
     return indexHtml.slice(i, j + 1);
   }
   const ctx = vm.createContext({
-    player: { z: 80 },
+    player: { z: exitZ },
     clamp: (v, a, b) => Math.max(a, Math.min(b, v)),
     scene: { fog: { density: 0.00145, color: { r: 0.58, g: 0.65, b: 0.66 } } },
     THREE: { Color: class {} },

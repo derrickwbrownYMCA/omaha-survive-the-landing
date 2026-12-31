@@ -59,6 +59,9 @@ jobs:
             OUTPUT="$OUTPUT/arc-route" node harness/tests/arc-route.mjs
             TIERS=low,balanced OUTPUT="$OUTPUT/beach-perf" node harness/tests/beach-perf.mjs
           fi
+          if [[ "$SOURCE" = head && "$SCREEN" = touch ]]; then
+            node harness/tests/surf-browser.mjs
+          fi
           node harness/tests/visual.mjs
           if [[ "$SOURCE" = pages ]]; then
             OUTPUT="$OUTPUT/wall-route" node harness/tests/wall-route.mjs
