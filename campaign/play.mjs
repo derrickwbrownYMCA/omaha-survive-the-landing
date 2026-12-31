@@ -413,7 +413,7 @@ async function showGreen(page, version, retry = false) {
     if (version !== revision) return;
     let squad;
     try {
-      squad = await loadSquadPrototype(retry);
+      [squad] = await Promise.all([loadSquadPrototype(retry), mod.prepareLandscape?.()]);
     } catch (error) {
       if (version === revision) {
         console.warn('Squad model unavailable', error);

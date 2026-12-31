@@ -1,3 +1,5 @@
+import { morning } from './morning.mjs';
+export { prepareLandscape } from './normandy-materials.mjs';
 import * as T from 'three';
 import { buildGreen } from './village-art.mjs';
 import { figure } from './village-squad.mjs';
@@ -67,20 +69,8 @@ export function explore(host, callbacks) {
     chapterLabel: 'Chapter I &nbsp; / &nbsp; The Missing Three',
     title: 'Alder Hollow',
     ariaLabel: 'Explore Alder Hollow in 3D',
-    fogColor: 0xd3ceba,
-    fogDensity: 0.019,
+    ...morning,
     cameraFar: 150,
-    hemiLight: [0xfff4da, 0x918468, 1.68],
-    sunLight: {
-      color: 0xffe2ba,
-      intensity: 2.25,
-      pos: [-18, 27, 14],
-      target: [0, 0, -5],
-      range: 21,
-      top: 23,
-      far: 70,
-      bias: 0.023,
-    },
     moveSpeed: 3.35,
     interactRadius: 2.0,
     markerHeight: 2.18,
@@ -95,7 +85,9 @@ export function explore(host, callbacks) {
     cameraMinArm: 0.7,
     cameraStep: 0.25,
     setup({ scene }) {
-      const valid = buildGreen(scene);
+      const time = { value: 0 };
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const valid = buildGreen(scene, time);
       const radioProp = buildRadioProp(scene, -8.55, 4.2);
       const [hero, ellis, bell] = [
         figure(scene, -1, 8),
@@ -175,7 +167,8 @@ export function explore(host, callbacks) {
             (follower ? `With ${s.companion} · ` : '') + page.objective,
           );
         },
-        onTick(dt, { moved, jogging, p }) {
+        onTick(dt, { moved, jogging, p, clock }) {
+          if (!still) time.value = clock;
           if (
             moved > 0.0001 &&
             follower &&

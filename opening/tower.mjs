@@ -7,7 +7,11 @@ export function waterTower(T, mergeGeometries, distant = false) {
   function add(geometry, color, x, y, z) {
     const g = geometry.toNonIndexed();
     geometry.dispose();
-    g.deleteAttribute('uv');
+    if (distant) g.deleteAttribute('uv');
+    else if (geometry.type === 'CylinderGeometry') {
+      const uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 4);
+    }
     g.translate(x, y, z);
     const paint = new T.Color(color),
       n = g.attributes.position.count,
@@ -46,9 +50,16 @@ export function waterTower(T, mergeGeometries, distant = false) {
       }
     }
   if (!distant) {
-    for (const i of [-1, 1]) beam([i * 0.28, 0.34, 2.16], [i * 0.28, 8.65, 2.16], 0.055);
+    // Inspection platform with a break in the guard rail at the ladder.
+    tank(2.32, 2.32, .091, 5.55, rim);
+    const point = (i, y) => [2.27 * Math.sin(i * Math.PI / 16), y, 2.27 * Math.cos(i * Math.PI / 16)];
+    for (let i = 1; i < 32; i++) {
+      if (i % 2) beam(point(i, 5.57), point(i, 6.43), .052);
+      if (i < 31) for (const y of [5.96, 6.43]) beam(point(i, y), point(i + 1, y), .043);
+    }
+    for (const i of [-1, 1]) beam([i * 0.28, 0.34, 2.37], [i * 0.28, 8.65, 2.37], 0.055);
     for (let i = 0; i < 24; i++)
-      beam([-0.28, 0.53 + i * 0.34, 2.16], [0.28, 0.53 + i * 0.34, 2.16], 0.045);
+      beam([-0.28, 0.53 + i * 0.34, 2.37], [0.28, 0.53 + i * 0.34, 2.37], 0.045);
     for (let i = 0; i < 24; i++) {
       const a = (i * Math.PI) / 12;
       beam(

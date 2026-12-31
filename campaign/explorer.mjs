@@ -1,3 +1,4 @@
+import { bootShade } from './boot-shade.mjs';
 import * as T from 'three';
 import { dressSquad, figure } from './village-squad.mjs';
 import { inlandIdentity, people } from '../squad-cast.mjs';
@@ -187,6 +188,7 @@ export function createExplorer(host, config) {
     actors.push(actor);
   }
   dressSquad(actors, config.squad);
+  const shade = config.contactShade && bootShade(scene, actors, groundY);
   host.dataset.cast = actors.map(a => a.squadId).join(' ');
   host.dataset.squad = 'rigged';
 
@@ -659,6 +661,7 @@ export function createExplorer(host, config) {
       speed <= 0.15 ? 'idle' : effectiveJog ? 'jog' : 'walk';
 
     onTick?.(dt, { moved, speed, jogging: effectiveJog, p, yaw, pitch, clock });
+    if (shade) shade();
 
     const distance =
         camera.aspect < 0.9 ? cameraDistance.mobile : cameraDistance.desktop,
@@ -784,6 +787,7 @@ export function createExplorer(host, config) {
     for (const g of geos) g.dispose();
     for (const m of materials) {
       m.map?.dispose();
+      m.normalMap?.dispose();
       m.dispose();
     }
   }
