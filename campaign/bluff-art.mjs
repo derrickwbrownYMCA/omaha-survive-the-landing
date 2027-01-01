@@ -1,3 +1,7 @@
+import { morningAir } from './morning.mjs';
+import { plantBocage } from './bocage.mjs';
+import { buildHamlet } from './hamlet.mjs';
+import { texture } from './normandy-materials.mjs';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { waterTower } from '../opening/tower.mjs';
@@ -10,37 +14,20 @@ export function buildBluff(scene) {
   const pick = (a) => a[Math.floor(random() * a.length)];
   const time = { value: 0 };
   buildMeadow(T, scene, time, random);
-  const sky = new T.Mesh(
-    new T.SphereGeometry(184, 36, 20),
-    new T.ShaderMaterial({
-      depthWrite: false,
-      uniforms: { time },
-      side: T.BackSide,
-      vertexShader: `varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec3 dir;uniform float time;
-   float h(vec2 p){return fract(sin(dot(p,vec2(13.2,57.73)))*28513.2);}
-   float clouds(vec2 p){
-     vec2 i=floor(p),f=smoothstep(vec2(0.),vec2(1.),fract(p));
-     return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);
-   }
-   void main(){
-     vec3 d=normalize(dir);
-     float sun=length(d-normalize(vec3(-.29,.192,-1.)));
-     vec2 p=d.xz*2.1/(max(0.,d.y)+.16)+vec2(time*.012,0.);
-     float n=clouds(p)*.5+clouds(p*2.7)*.3+clouds(p*6.4)*.2;
-     vec3 tint=mix(vec3(.98,.76,.54),vec3(.064,.22,.36),smoothstep(-.06,.5,d.y));
-     tint=mix(tint,vec3(.68,.64,.59),smoothstep(.33,.69,n)*.7*smoothstep(-.01,.13,d.y));
-     tint=mix(vec3(.77,.74,.68),tint,smoothstep(-.07,.08,d.y));
-     tint+=vec3(1.,.54,.22)*exp(-sun*5.8)*1.16;
-     tint+=vec3(1.,.91,.65)*(1.-smoothstep(.027,.030,sun));
-     gl_FragColor=vec4(tint,1.);
-     #include <colorspace_fragment>
-   }`,
-    }),
-  );
-  scene.add(sky);
+  morningAir(scene, time);
   const tower = waterTower(T, mergeGeometries);
   tower.group.position.set(tankX, bluffY(tankX, tankZ), tankZ);
+  const iron = tower.group.children[0];
+  iron.material.map = texture(T, 'oxide');
+  iron.material.roughness = .8;
+  iron.material.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying float height;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nheight = position.y;');
+    shader.fragmentShader = 'varying float height;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+      vec3 oxide = texture2D(map, vMapUv).rgb * vec3(2.2,2.65,3.1);
+      diffuseColor.rgb *= mix(vec3(.93) + .31 * oxide.r, oxide, smoothstep(4.8, 5.7, height));
+    `);
+  };
   scene.add(tower.group);
   const box = new T.BoxGeometry(),
     stone = new T.DodecahedronGeometry(0.5),
@@ -61,7 +48,7 @@ export function buildBluff(scene) {
   // A moor, furrowed fields and low hedges around the lane.
   for (let i = 0; i < 78; i++) {
     const x = random() * 122 - 61,
-      z = -27 - random() * 48;
+      z = -46 - random() * 40;
     place(
       stone,
       pick(leaf),
@@ -69,59 +56,13 @@ export function buildBluff(scene) {
       -2,
       z,
       14 + 18 * random(),
-      5 + 14 * random(),
-      15 + 14 * random(),
+      4 + 9 * random(),
+      14 + 9 * random(),
       random(),
     );
   }
-  function tree(x, z, s) {
-    const foot = bluffY(x, z);
-    const trunk = 0x4d4030;
-    place(pole, trunk, x, foot + s * 0.31, z, s * 0.075, s * 0.68, s * 0.078, 0, random() * 0.16 - 0.08);
-    for (const side of [-1, 1])
-      place(pole, trunk, x + side * 0.11 * s, foot + 0.52 * s, z, s * 0.032, s * 0.41, s * 0.031,
-        0, -side * 0.62, 0.18);
-    for (let i = 0; i < 14; i++) {
-      const a = i * 2.4, radius = i < 10 ? 0.26 : 0.112;
-      const k = 0.29 + random() * 0.17;
-      place(stone, i < 7 ? pick(leaf.slice(0, 2)) : pick(leaf),
-        x + s * radius * Math.sin(a),
-        foot + s * (0.62 + i * 0.019 + random() * 0.095),
-        z + s * radius * Math.cos(a),
-        s * k, s * k * 0.9, s * k * 0.86, a);
-    }
-  }
-  for (let i = 0; i < 36; i++) tree(random() * 64 - 32, -17 - random() * 14, 3 + random() * 5);
-  for (const [x, z, size] of [
-    [-10, 1, 6.4], [-8, -9, 4.9], [-10, 11, 8], [10, 4, 7], [9, -8, 5], [9.8, 12, 6],
-  ]) tree(x, z, size);
-
-  function cottage(x, z, w, shutter) {
-    const plaster = 0xe1d5b3;
-    const base = bluffY(x, z);
-    const wall = (color, dx, dy, dz, ...dims) => block(color, x + dx, base + dy, z + dz, ...dims);
-    wall(plaster, 0, 1.39, 0, w, 3.82, 4.2);
-    wall(0x85796b, 0, 0.16, 0, w + 0.12, 0.65, 4.32);
-    for (let j = 0; j < 10; j++)
-      wall(plaster, 0, 3.28 + j * 0.129, 0, w, 0.14, 4.2 - j * 0.42);
-    for (const side of [-1, 1]) {
-      wall(0x554d46, 0, 3.92, side * 1.16, w + 0.46, 0.21, 2.9, 0, 0, side * 0.55);
-      const win = side * w * 0.29;
-      wall(0x364246, win, 1.81, 2.13, 0.93, 1.34, 0.15);
-      wall(0xc9c2a5, win, 1.81, 2.22, 0.055, 1.34, 0.04);
-      wall(0xc9c2a5, win, 1.91, 2.22, 0.91, 0.055, 0.04);
-      wall(0x9c9177, win, 1.09, 2.2, 1.18, 0.13, 0.29);
-      for (const d of [-1, 1]) wall(shutter, win + d * 0.68, 1.82, 2.17, 0.38, 1.38, 0.09);
-      for (const d of [-1, 1]) wall(0xb9ad96, side * (w / 2 - 0.1), 1.79, d * 2.08, 0.26, 3, 0.23);
-    }
-    wall(shutter, 0, 1.03, 2.16, 1.06, 2.2, 0.14);
-    wall(0xae9e82, 0, 2.23, 2.21, 1.34, 0.17, 0.24);
-    wall(0x936752, w * 0.31, 4.39, 0, 0.58, 2.2, 0.65);
-    wall(0x735140, w * 0.31, 5.49, 0, 0.74, 0.17, 0.8);
-  }
-  cottage(-8, -15, 6.7, 0x416463);
-  cottage(3, -20, 6, 0x626b57);
-  cottage(13, -11, 5, 0x5a6965);
+  plantBocage(scene, time, bluffY);
+  buildHamlet(scene, bluffY);
 
   // Flint and chalk fragments collect in the wheel marks and at the verge.
   for (let i = 0; i < 570; i++) {
@@ -129,20 +70,6 @@ export function buildBluff(scene) {
     const x = track(z) + (random() < 0.5 ? -1 : 1) * (i % 4 ? 1.2 + random() * 0.66 : random());
     const scale = 0.035 + random() ** 2 * 0.135;
     place(stone, pick(stones), x, bluffY(x, z) + 0.004, z, scale, 0.38 * scale, 0.78 * scale, i);
-  }
-  // Rubble walls follow the shoulders outside the movement boundary.
-  for (const side of [-1, 1]) {
-    for (let j = 0; j < 37; j++) {
-      const z = -12.6 + j * 0.69, x = side * (8.45 + 0.09 * Math.sin(j * 0.84));
-      const y = bluffY(x, z), h = 0.52 + 0.08 * Math.cos(j * 0.6);
-      block(pick(stones), x, y + 0.12, z, 0.6, h, 0.71, 0.07 * random());
-      block(pick(stones), x, y + h * 0.5 + 0.25, z, 0.57, 0.31, 0.7, 0, 0, 0.09 * Math.sin(j));
-      const size = 0.5 + random() * 0.83;
-      for (let l = 0; l < 3; l++) {
-        place(stone, pick(leaf), x + side * (0.38 + 0.37 * l), y + size * random(), z + random() * 0.56,
-          1.3, size, 1.29, j + l);
-      }
-    }
   }
   for (const z of [-0.35, 7.4]) {
     const y = bluffY(-4.9, z);

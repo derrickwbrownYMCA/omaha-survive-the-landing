@@ -35,6 +35,12 @@ Finishing the bluff brings you to the white pennant on the water tower. The land
 
 The field book tells a fictional story. The prologue and Chapters 1–4 use Three.js and the landing’s local animated soldier model. If WebGL or the renderer is unavailable, the story remains playable through the illustrated field book. Run `node --test tests/*.test.mjs` for the simulation and campaign graph checks.
 
+## The tower and village road
+
+Open [the bluff](campaign/#rally) to start at the foot of the track. Walk to the white pennant, then take the road between the cottages into Alder Hollow. **P** takes a field photo. The camera positions, interaction distances and choices are unchanged.
+
+The two scenes share windblown hedgerows, sunlight, mist and drifting smoke. Reduced motion holds the environmental animation still. Keep [the local surface maps and credits](assets/normandy/CREDITS.md) with the game when deploying. A missing map falls back to a solid base colour. The renderer loads these files only for the first two inland scenes.
+
 ## Landing-party animation
 The first ten seconds follow two men at the gunwale: one steadies himself on the rail, they exchange a look and a nod, and their shoulder blanket and netted helmet stay with them onto the beach. A nearby soldier can turn and acknowledge a wave a moment later. These beats don't need captions or audio; soldier speech is **off by default** (`?voice=1` opts in).
 

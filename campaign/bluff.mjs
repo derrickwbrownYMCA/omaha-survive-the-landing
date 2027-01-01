@@ -1,3 +1,5 @@
+import { morning } from './morning.mjs';
+export { prepareLandscape } from './normandy-materials.mjs';
 import * as T from 'three';
 import { createExplorer } from './explorer.mjs';
 import { figure } from './village-squad.mjs';
@@ -78,19 +80,8 @@ export function exploreBluff(host, callbacks) {
     chapterLabel: 'Level 00 &nbsp; / &nbsp; Above the wall',
     title: 'The white pennant',
     ariaLabel: 'Explore the bluff above Omaha Beach',
-    fogColor: 0xf2e2cb,
-    fogDensity: 0.0118,
+    ...morning,
     cameraFar: 235,
-    hemiLight: [0xdfeaf2, 0xa69983, 1.82],
-    sunLight: {
-      color: 0xffdb9d,
-      intensity: 3.14,
-      pos: [-9, 12, -21],
-      target: [0, 0, -1],
-      range: 22,
-      top: 23,
-      far: 70,
-    },
     cameraDistance: { desktop: 4.2, mobile: 5.6 },
     cameraLookBias: 0.32,
     defaultPitch: 0.012,

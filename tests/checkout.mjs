@@ -6,7 +6,7 @@ const root = resolve(import.meta.dirname, '..');
 const three = resolve(import.meta.dirname, 'node_modules/three');
 const mime = {
   '.html': 'text/html', '.js': 'application/javascript', '.mjs': 'application/javascript',
-  '.css': 'text/css', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml',
+  '.css': 'text/css', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.webp': 'image/webp',
 };
 
 async function serve(route, dir, pathname) {

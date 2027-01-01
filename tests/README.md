@@ -12,6 +12,12 @@ After `npm ci --prefix tests`, run the following commands from the repo root. Th
 - `node tests/campaign-browser.mjs` exercises Level 0 and all four chapters, including a delayed chapter transition, the Field Book and checkpoint recovery. After navigation it waits for the selected chapter’s animated squad and position, or the field sketch in the WebGL-disabled test.
 - `node tests/bluff-browser.mjs` checks the Level 0 ascent, blanket choice, nearby check-in, checkpoint reload, overlook, signal and village handoff with keyboard and touch. The touch run uses reduced motion. Set `REVIEW_COPY` to test a standalone review build.
 
+## Inland comparison frames
+
+Run `OUTPUT=/tmp/normandy node tests/normandy-browser.mjs` after installing the browser dependencies. Set `CHROMIUM` to a local executable if necessary. The test captures the first complete WebGL frame at 1360 × 765 for the approach, tower, lane and village. Each view starts in a fresh browser context with its own checkpoint. The test fails on a shader error, missing texture or blank frame.
+
+Set `SUBJECT` to an earlier checkout and choose a separate `OUTPUT` directory to produce the same four views for comparison. Use `node tests/bluff-browser.mjs` to check keyboard and touch interactions, movement, the return from the overlook and the transition into Alder Hollow.
+
 ## Graphics and route checks
 
 - `node tests/surf-browser.mjs` holds W through the quick landing and the touch stick through the full approach after the cinematic skip. It checks the squad, both camera modes, depth, stamina, and time to the sand. Set `OUTPUT` for screenshots.

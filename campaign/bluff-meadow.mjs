@@ -1,3 +1,4 @@
+import { laneMaterial } from './normandy-materials.mjs';
 import { bluffY, track, laneWeight, yard, smooth } from './bluff-ground.mjs';
 
 function samples(from, to, lo, hi) {
@@ -6,34 +7,12 @@ function samples(from, to, lo, hi) {
   return [...values, to];
 }
 
-// A tiny tile of irregular grit gives the foreground a finer grain than the
-// quarter-metre grid. Generate it once and let mipmaps soften the distance.
-function soilGrain(T) {
-  const size = 128, data = new Uint8Array(size * size * 4);
-  let seed = 1027;
-  for (let i = 0; i < data.length; i += 4) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const v = 248 - Math.floor((seed / 4294967296) ** 3 * 89);
-    data[i] = data[i + 1] = data[i + 2] = v;
-    data[i + 3] = 255;
-  }
-  const texture = new T.DataTexture(data, size, size);
-  texture.wrapS = texture.wrapT = T.RepeatWrapping;
-  texture.magFilter = T.LinearFilter;
-  texture.minFilter = T.LinearMipmapLinearFilter;
-  texture.generateMipmaps = true;
-  texture.needsUpdate = true;
-  return texture;
-}
-
 function surface(T, scene, random) {
-  const [grass, straw, moss, gravel, rut, loam, chalk, sand, wet] = [
-    0x627742, 0x92944f, 0x485f36, 0xb1a775, 0x806442, 0xd2b67a, 0x858477, 0xd7b98d, 0x776450,
-  ].map(n => new T.Color(n));
+  const [chalk, sand, wet] = [0x858477, 0xd7b98d, 0x776450].map(n => new T.Color(n));
   // Concentrate vertices on the playable lane. The outer fields and tidal
   // shelf use one metre cells and share the same edge vertices.
   const xs = samples(-86, 86, -12, 12), zs = samples(-49, 52, -14, 16);
-  const xyz = [], uv = [], color = [], index = [], tint = new T.Color();
+  const xyz = [], uv = [], color = [], wear = [], index = [], tint = new T.Color();
   for (let j = 0; j < zs.length; j++) {
     const z = zs[j];
     for (let i = 0; i < xs.length; i++) {
@@ -44,12 +23,12 @@ function surface(T, scene, random) {
       const trackWear = 1 - smooth(0, 0.26, Math.abs(d - 0.78 + grit * 0.08));
       const path = laneWeight(x, z);
       const worn = 1 - smooth(1.6, 3.25, Math.hypot(x - 0.46, z + 2.25) + grit * 0.44);
-      const shoulder = smooth(1.52, 3.4, d);
-      tint.copy(grass).lerp(straw, patch * 0.56)
-        .lerp(moss, Math.min(1, shoulder * 0.26 + smooth(5.5, 8.9, Math.abs(x)) * 0.8))
-        .lerp(gravel, 0.38 * yard(x, z))
-        .lerp(loam, Math.max(path * (0.79 + 0.18 * patch), worn * 0.78))
-        .lerp(rut, path * trackWear * (0.55 + patch * 0.35));
+      const bank = smooth(5.7, 8.7, Math.abs(x));
+      const wheel = path * trackWear * (0.83 + 0.31 * Math.cos(z * 1.53) + grit * .3);
+      wear.push(Math.max(path, worn, yard(x, z) * .64), wheel, smooth(13, 15, z));
+      // Soft shade at the foot of the hedges and beside the tower.
+      const shade = (0.92 + 0.24 * patch) * (1 - bank * 0.38) * (1 - yard(x, z) * .09);
+      tint.setScalar(shade);
       if (z > 13) {
         tint.lerp(chalk, smooth(13.6, 16.2, z));
         tint.lerp(sand, smooth(18, 25, z + grit * 2.2));
@@ -57,7 +36,7 @@ function surface(T, scene, random) {
       }
       tint.multiplyScalar(1.07 + grit * 0.19 + 0.07 * Math.sin(2 * x + z * 0.6));
       xyz.push(x, y, z);
-      uv.push(x * 0.24, z * 0.24);
+      uv.push(x * 0.31, z * 0.31);
       color.push(tint.r, tint.g, tint.b);
       if (i && j) {
         const k = i + j * xs.length, r = k - xs.length;
@@ -67,11 +46,12 @@ function surface(T, scene, random) {
   }
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
+  geo.setAttribute('wear', new T.Float32BufferAttribute(wear, 3));
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   geo.setAttribute('color', new T.Float32BufferAttribute(color, 3));
   geo.setIndex(index);
   geo.computeVertexNormals();
-  const land = new T.Mesh(geo, new T.MeshStandardMaterial({ map: soilGrain(T), vertexColors: true, roughness: 1 }));
+  const land = new T.Mesh(geo, laneMaterial(T));
   land.name = 'Chalk bank and cart track';
   land.receiveShadow = true;
   scene.add(land);
@@ -80,7 +60,7 @@ function surface(T, scene, random) {
 export function buildMeadow(T, scene, wind, random) {
   surface(T, scene, random);
   const xyz = [], rgb = [], triangles = [], bend = [], tint = new T.Color();
-  const paint = [0x819244, 0x6b8544, 0x98a85a, 0xa2a453, 0x577346, 0xb6b865].map(n => new T.Color(n));
+  const paint = [0x75773e, 0x5a6732, 0x8b914a, 0xb09a50, 0x4a623a, 0xbda465].map(n => new T.Color(n));
   const flowers = [0xe95235, 0xf1be56, 0xf9efd1].map(n => new T.Color(n));
   function vertex(x, y, z, col, light, weight) {
     xyz.push(x, y, z);
