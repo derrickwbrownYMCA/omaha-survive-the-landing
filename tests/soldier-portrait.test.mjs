@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { tailorUniform } from '../field-uniform.mjs';
-import { trimMannequin, fitPortrait } from '../soldier-portrait.mjs';
+import { trimMannequin, fitPortrait, mountPortrait } from '../soldier-portrait.mjs';
 
 async function buildCast() {
   const bytes = readFileSync(new URL('../assets/models/gi.glb', import.meta.url));
@@ -106,4 +106,63 @@ test('the two men look at each other on the moving deck and reset cleanly', asyn
     ensemble.reset(s);
     s.hi.skeleton.bones.forEach((b, j) => assert.ok(b.quaternion.equals(saved[i][j]), b.name));
   }
+});
+
+
+test('the close-up GLB covers just the eight, with independent face poses and a fallback', async () => {
+  const { roster } = await import('../squad-cast.mjs');
+  const file = readFileSync(new URL('../assets/models/squad-faces.glb', import.meta.url));
+  // Skip only image decoding under Node. Exercise the real indices, UVs and morph buffers.
+  const jsonEnd = 20 + file.readUInt32LE(12);
+  const gltf = JSON.parse(file.subarray(20, jsonEnd));
+  const ids = roster.map(person => person.id).sort();
+  assert.deepEqual(gltf.nodes.map(node => node.name).sort(), ids);
+  assert.equal(gltf.images.length, ids.length);
+  for (const material of gltf.materials) delete material.pbrMetallicRoughness.baseColorTexture;
+  file.fill(32, 20, jsonEnd);
+  file.write(JSON.stringify(gltf), 20, 'utf8');
+  const { scene: heads } = await new GLTFLoader().parseAsync(
+    file.buffer.slice(file.byteOffset, file.byteOffset + file.length), '',
+  );
+  for (const id of ids) {
+    const { geometry, morphTargetDictionary } = heads.getObjectByName(id);
+    assert.deepEqual(morphTargetDictionary, { blink: 0, furrow: 1, talk: 2, smile: 3, glance: 4 });
+    const positions = geometry.attributes.position;
+    assert.ok(geometry.index.array.every(n => n < positions.count));
+    assert.ok(positions.array.every(Number.isFinite));
+    assert.ok(geometry.morphAttributes.position.every(a => a.array.some(x => x !== 0)));
+  }
+
+  const { root } = await buildCast();
+  const gi = clone(root).getObjectByName('GI');
+  fitPortrait(THREE, gi, 1);
+  const original = gi.geometry;
+  assert.equal(mountPortrait(THREE, gi, null, 'reed'), null);
+  assert.equal(mountPortrait(THREE, gi, heads, 'replacement'), null);
+  const face = mountPortrait(THREE, gi, heads, 'reed');
+  const head = gi.skeleton.getBoneByName('DEF-head').getObjectByName('reed');
+  const kit = gi.geometry;
+  assert.equal(kit.index, original.index);
+  assert.equal(original.drawRange.start, 0);
+  assert.ok(kit.drawRange.start > 0);
+  assert.equal(kit.drawRange.start + kit.drawRange.count, kit.index.count);
+  face.update(1, 0.5, new THREE.Vector4(1, 0.3, 0.2, -1));
+  assert.deepEqual(head.morphTargetInfluences, [0.5, 1, 0.3, 0.2, -0.5]);
+  assert.deepEqual(heads.getObjectByName('reed').morphTargetInfluences, [0, 0, 0, 0, 0]);
+  face.update(12);
+  assert.equal(head.visible, false);
+  assert.equal(gi.geometry, original);
+  face.update(10);
+  assert.equal(head.visible, false);
+  face.update(8);
+  assert.equal(gi.geometry, kit);
+  assert.equal(head.visible, true);
+  gi.visible = false;
+  face.update(1);
+  assert.equal(head.visible, false);
+  gi.visible = true;
+  face.update(1);
+  face.detach();
+  assert.equal(head.parent, null);
+  assert.equal(gi.geometry, original);
 });

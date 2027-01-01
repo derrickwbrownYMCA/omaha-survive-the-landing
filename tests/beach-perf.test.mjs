@@ -6,9 +6,70 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createCrowdRig } from '../crowd-rig.mjs';
+import { rollAtShore, roster, seats } from '../squad-cast.mjs';
 
 const html = fs.readFileSync(path.resolve(import.meta.dirname, '..', 'index.html'), 'utf8');
 const slice = (from, to) => { const a = html.indexOf(from), b = html.indexOf(to, a + from.length); assert.ok(a >= 0 && b > a, `${from} ... ${to}`); return html.slice(a, b); };
+
+test('all graphics settings use 50 infantry and the full squad stays on the roster', () => {
+  const soldiers = [], crowdAgents = [], scene = new THREE.Scene();
+  const ctx = vm.createContext({
+    THREE, mergeGeometries, createCrowdRig, scene, seats, soldiers, crowdAgents,
+    crowd: null, time: 0, qualityMode: 'balanced', renderer: null, sunLight: null,
+    $: () => null, writeSetting() {}, infantryGround: () => 0,
+    rand: (a, b) => (a + b) / 2, Math: Object.assign(Object.create(Math), { random: () => .5 }),
+    soldier(x, z, kind, boat = false) {
+      const actor = { x, z, kind, boat, alive: true, g: { position: {} } };
+      soldiers.push(actor);
+      return actor;
+    },
+  });
+  vm.runInContext(`${slice('const qualityProfiles=', ';const rand=')};
+    ${slice('function spawnSoldiers()', "$('quality').addEventListener")}
+    spawnSoldiers(); createCrowd();`, ctx);
+  const passengers = soldiers.filter(s => s.boat);
+  const beach = soldiers.filter(s => !s.boat);
+  assert.equal(passengers.length, 22);
+  assert.deepEqual(passengers.map(s => s.squadId).filter(Boolean).sort(), roster.slice(1).map(p => p.id).sort());
+  assert.deepEqual(rollAtShore(soldiers, false), []);
+  assert.equal(beach.length, 12);
+  assert.equal(beach.filter(s => s.kind === 'wounded').length, 3);
+  assert.equal(crowdAgents.length, 16);
+  assert.match(html, new RegExp(`${soldiers.length + crowdAgents.length} simulated U\\.S\\. infantry, plus you\\.`));
+  for (const mode of ['low', 'balanced', 'sharp', 'ultra']) {
+    ctx.setQuality(mode);
+    assert.equal(ctx.qualityMode, mode);
+    assert.equal(soldiers.length + crowdAgents.length, 50);
+    for (const mesh of ctx.crowd.meshes) {
+      assert.equal(mesh.count, 16 * mesh.userData.copies);
+      assert.equal(mesh.instanceMatrix.count, mesh.count);
+    }
+  }
+});
+
+test('landing waves and reinforcements reuse the fixed infantry pool', () => {
+  const crowdAgents = Array.from({ length: 16 }, () => ({ x: 0, z: -100, state: 'cover' }));
+  const originalAgents = [...crowdAgents];
+  const waves = [{ active: true, z: 83, velocity: 2, wave: 0, g: { position: {}, userData: {} } }];
+  const announcements = [];
+  const ctx = vm.createContext({
+    phase: 'beach', battleIntensity: 1, time: 10, eventAt: 20, crowdAgents, boatsInWaves: waves,
+    rand: (a, b) => (a + b) / 2, Math: Object.assign(Object.create(Math), { random: () => .99 }),
+    banner: message => announcements.push(message),
+  });
+  vm.runInContext(slice('function updateBattle(', 'function statsSummary('), ctx);
+  ctx.updateBattle(1);
+  assert.equal(announcements[0], 'ANOTHER LANDING WAVE REACHES SHORE');
+  assert.equal(crowdAgents.at(-1).state, 'running');
+  ctx.time = 21;
+  ctx.updateBattle(1);
+  assert.equal(announcements[1], 'REINFORCEMENTS ARRIVING FROM THE SURF');
+  assert.equal(crowdAgents.filter(a => a.z === 51).length, 14);
+  assert.equal(crowdAgents.length, originalAgents.length);
+  assert.ok(crowdAgents.every((agent, i) => agent === originalAgents[i]));
+});
 
 test('box() and cyl() no longer cast shadows unless a caller opts in', () => {
   const a = html.indexOf('function box('), b = html.indexOf('function ', html.indexOf('function cyl(') + 12);

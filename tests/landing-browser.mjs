@@ -79,7 +79,19 @@ try {
   await slow.locator('#start').click();
   assert.equal(await slow.evaluate(() =>
     __omaha.soldiers.filter(s => s.boat && s.hi?.visible && s.mixer).length), 22);
+  assert.deepEqual(await slow.evaluate(() => __omaha.soldiers
+    .filter(s => s.portrait && s.model.getObjectByName(s.squadId)?.visible)
+    .map(s => s.squadId).sort()), ['ames', 'fenn', 'ives', 'lyle', 'pike', 'reed', 'soto']);
   await slow.close();
+
+  const basic = await openPage();
+  await basic.route('**/squad-faces.glb', route => route.abort());
+  await basic.goto(url);
+  await basic.locator('#start').click();
+  assert.equal(await basic.evaluate(() => __omaha.soldiers.filter(s =>
+    s.boat && s.hi?.visible && s.hi.geometry.drawRange.start === 0 && !s.portrait).length), 22);
+  await basic.close();
+  console.log('PASS missing close-ups retain all animated passengers');
   console.log('PASS delayed model, invalid response, retry and animated passengers on frame one');
 
   const missing = await openPage(true);

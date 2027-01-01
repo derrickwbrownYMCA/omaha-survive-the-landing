@@ -7,6 +7,14 @@ https://derrickwbrownYMCA.github.io/omaha-survive-the-landing/
 
 Enable GitHub Pages at Settings → Pages → Deploy from a branch → main / (root) if it isn't live yet.
 
+## Eight-person squad prototype
+
+The landing uses 50 US infantry slots at every setting. The 22 aboard include seven named squadmates. Twelve start on the beach and sixteen use the background rig. The player, Len Rusk, is the eighth squad member and is separate from the 50. German crews are counted separately.
+
+Under **Play full intro**, watch Reed and Lyle answer the knocks. On the beach, the detailed heads switch to the original faces beyond 11 metres and return within 9 metres. The same characters use the new heads inland. The original rig, animation clips and camera cues are unchanged. If the optional face model fails to load, the game uses the original animated portraits.
+
+**Made with [Crayon Humans by Crayon](https://github.com/hyp3rclaw/crayon-humans/tree/981ae1af7c30320dabbd6199372987884667cacc)**. The exported artwork in [squad-faces.glb](assets/models/squad-faces.glb) is © 2026 Crayon, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with a CC0 MakeHuman base. For Omaha, the eight sculpts were cropped to the head, refitted to the GI skeleton, retextured and reduced to one mesh per person with five expression controls. The character builder is not needed at runtime.
+
 ## Review the opening and Level 0
 
 From this branch, run `python3 -m http.server 4173 --bind 127.0.0.1` and open [The Landing](http://127.0.0.1:4173/). The published game stays on its existing revision during review. The separate [High Water squad prototype](GAME_DESIGN.md) has its own save.
@@ -50,6 +58,7 @@ The third-person soldier leans into motion, settles after a sprint and shifts we
 
 **Jump into the surf** starts as the ramp drops. Hold **W** or **↑**, or push the left stick forward. The craft stops in the shallows and the squad fans out ahead of you. At a normal walk the 14 metres to the open beach take about four seconds. The full intro uses the same exit. Swimming is still possible if you turn back into deep water.
 
+- All graphics settings simulate 50 U.S. infantry in addition to the player. The opening seats 22 passengers, including Rusk's seven squadmates. The beach starts with 12 more detailed soldiers and 16 instanced soldiers. Reinforcement waves reuse those instances.
 - Clouds shade the sand as they move. A thin film of water reflects the sky near the surf. Nearby soldiers cast soft contact shadows, and blasts briefly light the sand they throw up. Reduced motion stops the cloud drift and fire flicker.
 - In first person, press **Z** and move with **W** to see the supporting hand reach forward. Press **C** during a sprint to dive. Switch views with **T** to watch the soldier settle onto the slope and get back up. Fire with the left mouse button or **F**. Emptying a weapon with rounds in reserve starts its reload. The M1 Garand takes a clip from above, while the Carbine, BAR and Thompson take magazines from below.
 - Direct hits splinter wooden crates and logs. Once they break, they stop blocking shots. Shells carve hollows in the open beach that give more protection when prone. Nearby landing craft can catch fire. These changes stay when a replacement soldier arrives. Reload the page to start with a fresh beach.
@@ -126,7 +135,6 @@ Soldier realism, in six self-contained sections near the end of `index.html` (ea
 - Directed landing: shells land near the boat on the run-in, the ramp drops into machine-gun fire and the front ranks fall, and you go under as you leave the boat.
 - End screen states how many men fell around you, with what happened to Company A, 116th Infantry on this sector.
 - From v3.5: six machine-gun positions with fields of fire and belt changes, cover that only works close behind an obstacle, casualties, deep water, a seawall, and knockdown/concussion effects.
-- Target population: 100 soldiers.
 
 URL switches for testing: `?fps=1` performance readout, `?lod=0` no low-poly bodies, `?realism=0` (or `?variety=0`, `?reactions=0`, `?gait=0`, `?appearance=0`, `?lodtune=0`, `?voices=0`) to turn the v4.5 sections off, `?tp=0` no third-person view, `?view=third` start in third person.
 
