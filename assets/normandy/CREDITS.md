@@ -13,3 +13,8 @@ These tileable surface maps come from [Poly Haven](https://polyhaven.com/license
 | oak | [Wood Planks Grey](https://polyhaven.com/a/wood_planks_grey) | Rob Tuytel |
 | bark | [Bark Brown 01](https://polyhaven.com/a/bark_brown_01) | Rob Tuytel |
 | oxide | [Rusty Metal 03](https://polyhaven.com/a/rusty_metal_03) | Amal Kumar |
+| sand and sand-normal | [Coast Sand 01](https://polyhaven.com/a/coast_sand_01) | Rob Tuytel |
+| shingle and shingle-normal | [Coast Sand 03](https://polyhaven.com/a/coast_sand_03) | Rob Tuytel |
+| tide and tide-normal | [Damp Beach Sand 02](https://polyhaven.com/a/damp_beach_sand_02) | Dimitrios Savva |
+
+The landing uses 768 px colour and 512 px normal maps downsampled from the 1K sources.

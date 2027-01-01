@@ -20,7 +20,7 @@ Set `SUBJECT` to an earlier checkout and choose a separate `OUTPUT` directory to
 
 ## Graphics and route checks
 
-- `node tests/surf-browser.mjs` holds W through the quick landing and the touch stick through the full approach after the cinematic skip. It checks the squad, both camera modes, depth, stamina, and time to the sand. Set `OUTPUT` for screenshots.
+- `node tests/surf-browser.mjs` holds W through the quick landing and the touch stick through the full approach after the cinematic skip. It checks the squad, both camera modes, boot wakes, shader errors, depth, stamina, and time to the sand. Set `OUTPUT` for screenshots.
 - `node tests/swim-browser.mjs` checks that the boat team wades, then separately exercises swimming and treading water offshore and crawling on the beach.
 
 `node --test tests/*.test.mjs` (after `npm ci --prefix tests`) checks the actual GI clips, terrain triangles, crowd joints and boots, and the relationship between the breach geometry and collision gate. The portrait tests also check that faces share geometry, the body stays intact, the two speakers face one another on a rolling deck and the pose resets cleanly. The gait tests cover changing speed and stopping inland.
