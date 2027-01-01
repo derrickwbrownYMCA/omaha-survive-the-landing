@@ -100,7 +100,8 @@ test('blast debris launches up and outward with wire pieces mixed in', () => {
 });
 
 test('index.html wires wave 2 in after buildV35 populates guns, removes canvas CSS blur thrash, and keeps WebGL fallback', () => {
-  assert.match(html, /buildV35\(\);BUNKER_FX\.init\(\)/, 'BUNKER_FX.init() runs after buildV35() populates guns');
+  const buildAt = html.indexOf('buildV35();'), initAt = html.indexOf('BUNKER_FX.init()');
+  assert.ok(buildAt >= 0 && initAt > buildAt, 'BUNKER_FX.init() runs after buildV35() populates guns');
   assert.match(html, /BUNKER_FX\.blast\(A\.gapX,SEAWALL\.wireZ\)/);
   assert.doesNotMatch(html, /blur\(\$\{blur\.toFixed/, 'no full-canvas CSS filter blur thrashing');
   assert.match(html, /showWebGLFallback\(err\);return\}/);
