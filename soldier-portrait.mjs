@@ -251,6 +251,7 @@ export function trimMannequin(geometry) {
   geometry.setIndex(keep);
 }
 
+let portraitIndices;
 export function addPortrait(T, part, B, parts) {
   const head = B('DEF-head'),
     translate = (x, y, z) => new T.Matrix4().makeTranslation(x, y, z);
@@ -260,6 +261,7 @@ export function addPortrait(T, part, B, parts) {
   bound.setAttribute('color', paint);
   // Both near-detail meshes start with this block. Only its shaded surface
   // varies between men. The joint weights, hull of the helmet and kit are shared.
+  portraitIndices = bound.index.count;
   parts.unshift(bound);
   const neck = new T.CylinderGeometry(0.051, 0.069, 0.134, 16).scale(1, 1, 1.1);
   const link = part(neck, B('DEF-neck'), 0xb98a6a, translate(0, 1.543, -0.002));
@@ -356,4 +358,67 @@ export function fitPortrait(T, mesh, index) {
     cache.set(id, geometry);
   }
   mesh.geometry = cache.get(id);
+}
+
+// The first block is always the fitted face (see addPortrait). A second view
+// of the same buffers leaves the helmet, webbing, neck and uniform intact.
+// No shared draw range is changed when a soldier crosses the detail boundary.
+const withoutFace = new WeakMap();
+export function mountPortrait(T, uniform, heads, id) {
+  if (!id) return null;
+  const source = heads?.getObjectByName(id);
+  if (!source?.isMesh) return null;
+  const { skeleton, geometry } = uniform;
+  const joint = skeleton.bones.findIndex(b => b.name === 'DEF-head');
+  if (joint < 0) return null;
+  let kit = withoutFace.get(geometry);
+  if (!kit) {
+    kit = new T.BufferGeometry();
+    kit.setIndex(geometry.index);
+    for (const [name, attribute] of Object.entries(geometry.attributes)) {
+      kit.setAttribute(name, attribute);
+    }
+    // The old rig uses one paint swatch for exposed skin. Match the neck
+    // and hands to this portrait without recolouring the shared uniform.
+    const color = geometry.attributes.color.clone();
+    const tint = new T.Color(source.userData.skin);
+    const base = new T.Color(0xb98a6a);
+    const neck = skeleton.bones.findIndex(b => b.name === 'DEF-neck');
+    for (let i = 0; i < color.count; i++) {
+      if (Math.abs(color.getX(i) - base.r) + Math.abs(color.getY(i) - base.g)
+          + Math.abs(color.getZ(i) - base.b) > 0.001) continue;
+      const shade = geometry.attributes.skinIndex.getX(i) === neck ? 0.74 : 1;
+      color.setXYZ(i, tint.r * shade, tint.g * shade, tint.b * shade);
+    }
+    kit.setAttribute('color', color);
+    kit.setDrawRange(portraitIndices, kit.index.count - portraitIndices);
+    kit.userData.shared = true;
+    withoutFace.set(geometry, kit);
+  }
+  const head = source.clone();
+  head.geometry.userData.shared = head.material.userData.shared = true;
+  head.matrix.multiplyMatrices(skeleton.boneInverses[joint], uniform.bindMatrix);
+  head.matrixAutoUpdate = false;
+  skeleton.bones[joint].add(head);
+  uniform.geometry = kit;
+  const weights = head.morphTargetInfluences;
+  return {
+    update(distance, blink = 0, pose) {
+      const near = uniform.visible && distance < (head.visible ? 11 : 9);
+      if (head.visible !== near) {
+        head.visible = near;
+        uniform.geometry = near ? kit : geometry;
+      }
+      if (!near) return;
+      weights[0] = blink;
+      weights[1] = pose?.x ?? 0;
+      weights[2] = pose?.y ?? 0;
+      weights[3] = pose?.z ?? 0;
+      weights[4] = (pose?.w ?? 0) * (1 - blink);
+    },
+    detach() {
+      head.removeFromParent();
+      uniform.geometry = geometry;
+    },
+  };
 }

@@ -1,5 +1,5 @@
 import { addPortrait } from './soldier-portrait.mjs';
-export { fitPortrait } from './soldier-portrait.mjs';
+export { fitPortrait, mountPortrait } from './soldier-portrait.mjs';
 
 // Original bind-space tailoring for the existing CC0 mannequin. These surfaces are
 // merged into its near LOD, not attached as separately drawn objects per soldier.

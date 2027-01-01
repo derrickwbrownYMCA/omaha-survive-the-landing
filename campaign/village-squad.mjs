@@ -2,7 +2,7 @@ import * as T from 'three';
 import { loadSquadModel } from '../squad-model.mjs';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { tailorUniform, fitPortrait } from '../field-uniform.mjs';
+import { tailorUniform, fitPortrait, mountPortrait } from '../field-uniform.mjs';
 import { createStride } from './stride.mjs';
 import { cast } from '../squad-cast.mjs';
 
@@ -11,7 +11,7 @@ let cachedPrototype = null;
 export function loadSquadPrototype(retry = false) {
   if (!cachedPrototype) {
     cachedPrototype = (async () => {
-      const { scene: root, animations } = await loadSquadModel(retry);
+      const { scene: root, animations, heads } = await loadSquadModel(retry);
       const bodies = [];
       root.traverse((o) => {
         if (o.isSkinnedMesh) bodies.push(o);
@@ -89,7 +89,7 @@ export function loadSquadPrototype(retry = false) {
         return a;
       };
       return {
-        root,
+        root, heads,
         idle: clip('Idle_Loop'),
         walk: clip('Walk_Loop'),
         jog: clip('Jog_Fwd_Loop'),
@@ -148,13 +148,15 @@ export function figure(scene, x, z) {
   return { group };
 }
 
-export function dressSquad(actors, { root, idle, walk, jog }) {
+export function dressSquad(actors, { root, heads, idle, walk, jog }) {
   for (const [i, a] of actors.entries()) {
     const model = clone(root);
     const id = a.squadId ?? a.id;
     const identity = cast[id];
     if (!identity) throw new Error('Unknown actor in the field book: ' + id);
-    fitPortrait(T, model.getObjectByName('FieldUniform'), identity.face);
+    const uniform = model.getObjectByName('FieldUniform');
+    fitPortrait(T, uniform, identity.face);
+    mountPortrait(T, uniform, heads, id);
     a.group.userData.squadId = id;
     a.group.userData.portrait = identity.face;
     a.group.add(model);

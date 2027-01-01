@@ -17,7 +17,7 @@ function game({supp=0,roster=true,x=0}={}){
  const A={stage:0,gapX:0,bang:0,smokeAt:0,posts:instances(251),strands:instances(502),walls:[mesh(),mesh()]};
  const ui={},messages=[],ctx=vm.createContext({A,player,soldiers:roster?[soldier]:[],guns:[{x:-65,z:-229,supp},{x:65,z:-229,supp}],time:0,phase:'beach',keys:{KeyW:true},
    $:id=>ui[id]??=( {style:{},classList:{toggle:noop}}), objective:t=>messages.push(t),showMsg:noop,makeExplosion:noop,spawnPuff:noop,
-   clamp,rand:(l,h)=>(l+h)/2,waterDepth:()=>0,nearestWounded:()=>null,TAC,proneWanted:false,coverReading:()=>({protection:0}),coverProtection:()=>0,crowdAgents:[],crowdActive:0,
+   clamp,rand:(l,h)=>(l+h)/2,waterDepth:()=>0,nearestWounded:()=>null,TAC,proneWanted:false,coverReading:()=>({protection:0}),coverProtection:()=>0,crowdAgents:[],
    wadeFactor:()=>1,moveFactor:1,checkpoint:0,mobileMove:{x:0,y:0},mobileCrouch:false,mobileSprint:false,yaw:0,pitch:0,shake:0,camDrop:0,camRoll:0,goingUnder:0,landing,impactTimer:0,runCoverTime:0,
    camera:{fov:77,position:{set(x,y,z){Object.assign(this,{x,y,z})}},rotation:{set:noop}},heightAt:()=>0,
    W:{clip:8,reserve:72,name:'test'},rifle:{rounds:8,reserve:72,grenades:2},aiming:false,aerial:false,aimK:0,aimSens:1,ammoShown:'',firing:false,

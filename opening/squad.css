@@ -109,3 +109,6 @@
   #squadBook .roll-photo { max-width: 118px; }
   #squadBook header { margin-bottom: 12px; }
 }
+
+#squadBook .roll-credit { font-size: 12px; color: #c7bca3; margin: 12px 0 0; }
+#squadBook .roll-credit a { color: inherit; }

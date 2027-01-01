@@ -11,11 +11,11 @@ function decodeEmbeddedModel(text) {
   return bytes.buffer;
 }
 
-async function downloadModel(retry) {
+async function downloadModel(retry, file, timeout) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
+  const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    const response = await fetch(new URL('./assets/models/gi.glb', import.meta.url), {
+    const response = await fetch(new URL('./assets/models/' + file, import.meta.url), {
       signal: controller.signal,
       cache: retry ? 'reload' : 'default',
     });
@@ -26,14 +26,23 @@ async function downloadModel(retry) {
   }
 }
 
-export async function loadSquadModel(retry = false) {
-  const embedded = document.getElementById('squadGLB');
-  const data = embedded ? decodeEmbeddedModel(embedded.textContent) : await downloadModel(retry);
+async function parseModel(retry, elementId, file, timeout) {
+  const embedded = document.getElementById(elementId);
+  const data = embedded ? decodeEmbeddedModel(embedded.textContent) : await downloadModel(retry, file, timeout);
   // Some static hosts serve an HTML fallback with a successful HTTP status.
   if (data.byteLength < 12 || new DataView(data).getUint32(0, true) !== 0x46546c67) {
     throw new Error('Expected a binary glTF squad model');
   }
-  const model = await new GLTFLoader().parseAsync(data, '');
+  return new GLTFLoader().parseAsync(data, '');
+}
+
+export async function loadSquadModel(retry = false) {
+  // Optional close-up detail must never prevent the fully rigged intro.
+  const faces = parseModel(retry, 'facesGLB', 'squad-faces.glb', 5000)
+    .then(asset => asset.scene)
+    .catch(() => null);
+  const model = await parseModel(retry, 'squadGLB', 'gi.glb', 20000);
+  model.heads = await faces;
   model.scene.traverse(node => {
     if (node.isSkinnedMesh) trimMannequin(node.geometry);
   });

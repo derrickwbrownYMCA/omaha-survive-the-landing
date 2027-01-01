@@ -60,7 +60,7 @@ test('ordinary and featured passengers share the deck on a rolling boat',()=>{
 function fixture(){
   const setup=`const clamp=THREE.MathUtils.clamp, rand=(a,b)=>(a+b)/2, scene=new THREE.Scene(),qualityMode='low',groundTexture=()=>null;
     const olive=new THREE.MeshBasicMaterial(),skinMat=olive,helmetMat=olive,uniformAlt=olive,bootMat=olive,sockMat=olive;
-    let terrain,crowd,crowdActive=1,crowdAgents=[],time=0;
+    let terrain,crowd,crowdAgents=[],time=0;
     ${section('function beachRelief','function init()')}
     ${section('function smoothstepSand',' // Surf starts')} }
     ${section('function createCrowd()', 'function setQuality(')}

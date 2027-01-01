@@ -33,7 +33,8 @@ export function installSquadBook(trigger, checkpoint = () => null) {
         <div class="roll-page"><small class="roll-role"></small>
         <h3></h3><p></p><blockquote></blockquote><footer></footer><small class="roll-habit"></small></div>
       </section>
-    </div>`;
+    </div>
+    <p class="roll-credit">Squad faces · Made with <a href="https://github.com/hyp3rclaw/crayon-humans" target="_blank" rel="noopener">Crayon Humans by Crayon</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Sculpted, retextured and fitted for Omaha.</p>`;
   const el = selector => book.querySelector(selector);
   const list = el('.roll-list');
   function portrait(node, face) {
