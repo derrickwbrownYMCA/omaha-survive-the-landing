@@ -21,6 +21,9 @@ try {
     });
     const errors = [];
     page.on('pageerror', e=>errors.push(e.message));
+    page.on('console', m=>{
+      if(m.type()==='error'&&/shader|webgl/i.test(m.text())) errors.push(m.text());
+    });
     page.setDefaultTimeout(120000);
     await checkout(page);
     await page.addInitScript(()=>{
@@ -61,12 +64,14 @@ try {
       const p=o.player;
       const squad=window.boatParty.filter(s=>!s.down&&!s.wounded);
       return {phase:o.phase,z:p.z,d:o.waterDepth(p.z,p.x),boat:o.boatZ,
+        wakes:o.soldiers[0].g.parent.getObjectByName('Boot wakes').count,
         count:squad.length,clear:squad.every(s=>!s.boat&&s.z<p.z&&o.waterDepth(s.z,s.x)<.65),
         hint:document.querySelector('#objectiveText').textContent};
     },landing.leaveAt);
     console.log(mode,'entry',entry);
     assert.equal(entry.phase,'beach');
     assert.equal(entry.boat,landing.boatZ);
+    assert.ok(entry.wakes>1,'boots disturb the water on the first step');
     assert.ok(entry.z<=exitZ && entry.z>exitZ-.5 && entry.d>.25 && entry.d<.65);
     assert.ok(entry.count>=12 && entry.clear,'boat team exits ahead in shallow water');
     assert.match(entry.hint,touch?/left stick/:/Hold W/);

@@ -115,7 +115,8 @@ import { performanceAt, expressionShader } from './opening/performance.mjs';
 // Keep the field book reachable even when a 3D dependency fails to load.
 const landingStatus = document.getElementById('landingStatus');
 async function bootLanding() {
-const [THREE, {waterTower}, {createWakes}, {tailorUniform, fitPortrait}, {createCrowdRig}, TAC, {loadSquadModel}, SkeletonUtils, {mergeGeometries}, {bakeCrawlClip, CRAWL, crawlLimbs}, {createBeachContact, groundFrame, burstOffset}, {createFireTeam}, {createShoreline}, {createHands}] =
+const [THREE, {waterTower}, {createWakes}, {tailorUniform, fitPortrait}, {createCrowdRig}, TAC, {loadSquadModel}, SkeletonUtils, {mergeGeometries}, {bakeCrawlClip, CRAWL, crawlLimbs}, {createBeachContact, groundFrame, burstOffset}, {createFireTeam}, {createShoreline}, {createHands},
+  {channelSky,channelWater,weatherField,windSmoke}, {dressForeshore,wrackLine}, {finishCraft}, {finishDefenses}, {createSpray}] =
  await Promise.all([
   import('three'),
   import('./opening/tower.mjs'),
@@ -131,6 +132,11 @@ const [THREE, {waterTower}, {createWakes}, {tailorUniform, fitPortrait}, {create
   import('./fire-team.mjs'),
   import('./shoreline.mjs'),
   import('./first-person.mjs'),
+  import('./opening/channel.mjs'),
+  import('./opening/foreshore.mjs'),
+  import('./opening/craft-finish.mjs'),
+  import('./opening/fortifications.mjs'),
+  import('./opening/spray.mjs'),
  ]);
 
 // Storage may be inaccessible even when the game has full WebGL support.
@@ -142,13 +148,14 @@ function writeSetting(key, value) {
 }
 const grip=createSoldierGrip(THREE),ensemble=createLandingEnsemble(THREE);
 const APP_VERSION='4.8';
-let contact,team,shore;const exposedCraft=[];
-const $=id=>document.getElementById(id);let scene,camera,renderer,clock,player,boat,ramp,soldiers=[],shells=[],tracers=[],smokes=[],props=[],explosions=[],keys={},started=false,paused=true,phase='intro',time=0,lastEvent=0,lastWarning=0,spawnCounter=0,messageTimer=0,deathCount=0,runIndex=0,webglAvailable=true;let qualityMode=readSetting('omahaQuality')||'balanced',crowd=null,crowdAgents=[],crowdActive=0,crowdFrames=0,frameSamples=0,frameAccumulator=0;let yaw=0,pitch=0,shake=0,terrain,water,foam,waterBase=null,waterFrame=0,skyDome=null,cloudSprites=[],sunLight=null,prevFrame=null,mobileMove={x:0,y:0},mobileSprint=false,mobileCrouch=false,touchLook=null,impactTimer=0,score=0,helped=0,checkpoint=0;const mobile=matchMedia('(pointer:coarse)').matches;const qualityProfiles={low:{pixel:0.9,crowd:40,shadow:false},balanced:{pixel:1.35,crowd:40,shadow:false},sharp:{pixel:1.8,crowd:40,shadow:true},ultra:{pixel:2.25,crowd:40,shadow:true}};const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let contact,team,shore,spray,weather,updateCraft,defenses,wrackQuality;
+const channelTime={value:0},blastLight={value:new THREE.Vector4()};
+const exposedCraft=[];
+const $=id=>document.getElementById(id);let scene,camera,renderer,clock,player,boat,ramp,soldiers=[],shells=[],tracers=[],smokes=[],props=[],explosions=[],keys={},started=false,paused=true,phase='intro',time=0,lastEvent=0,lastWarning=0,spawnCounter=0,messageTimer=0,deathCount=0,runIndex=0,webglAvailable=true;let qualityMode=readSetting('omahaQuality')||'balanced',crowd=null,crowdAgents=[],crowdActive=0,crowdFrames=0,frameSamples=0,frameAccumulator=0;let yaw=0,pitch=0,shake=0,terrain,water,foam,waterBase=null,waterFrame=0,skyDome=null,sunLight=null,prevFrame=null,mobileMove={x:0,y:0},mobileSprint=false,mobileCrouch=false,touchLook=null,impactTimer=0,score=0,helped=0,checkpoint=0;const mobile=matchMedia('(pointer:coarse)').matches;const qualityProfiles={low:{pixel:0.9,crowd:40,shadow:false},balanced:{pixel:1.35,crowd:40,shadow:false},sharp:{pixel:1.8,crowd:40,shadow:true},ultra:{pixel:2.25,crowd:40,shadow:true}};const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function syncVersionLabels(){document.title=`OMAHA — Survive the Landing | Prototype ${APP_VERSION}`;if($('hudVersion'))$('hudVersion').textContent=`SURVIVE THE LANDING · PROTOTYPE ${APP_VERSION}`;if($('footerVersion'))$('footerVersion').textContent=`V${APP_VERSION}`}syncVersionLabels();
 const mat=(color,roughness=1,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness,flatShading:true});const sand=mat(0x9b937c),sand2=mat(0xafa188),wet=mat(0x777e79),seaMat=new THREE.MeshStandardMaterial({color:0x425f69,transparent:true,opacity:.77,roughness:.7,metalness:.06,side:THREE.DoubleSide}),olive=mat(0x545c48),helmetMat=mat(0x535a48),wood=mat(0x574b40),steel=mat(0x50575a,.8,.15),dark=mat(0x263033),foamy=new THREE.MeshBasicMaterial({color:0xc1cbc3,transparent:true,opacity:.2,side:THREE.DoubleSide});
 function box(w,h,d,m,x,y,z,group=scene,shadow=false){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;group.add(o);return o}function cyl(r1,r2,h,m,x,y,z,group=scene,shadow=false){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,7),m);o.position.set(x,y,z);o.castShadow=shadow;group.add(o);return o}function sphere(r,m,x,y,z,group=scene){const o=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),m);o.position.set(x,y,z);group.add(o);return o}
 // V3 procedural textures are generated locally. No external image downloads.
-function groundTexture(){const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');ctx.fillStyle='#c6b99d';ctx.fillRect(0,0,512,512);const img=ctx.getImageData(0,0,512,512),d=img.data;for(let y=0;y<512;y++)for(let x=0;x<512;x++){let i=(y*512+x)*4;const grain=(Math.random()-.5)*65;const ripple=Math.sin(y*.21+x*.027)*9+Math.sin(y*.075-x*.11)*7;const v=grain+ripple;d[i]=clamp(197+v,0,255);d[i+1]=clamp(185+v,0,255);d[i+2]=clamp(159+v*.9,0,255)}ctx.putImageData(img,0,0);for(let i=0;i<1900;i++){const x=rand(0,512),y=rand(0,512);ctx.fillStyle=Math.random()<.5?'rgba(52,57,52,.22)':'rgba(242,226,195,.34)';ctx.fillRect(x,y,rand(.5,2.8),rand(.5,2.4))}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(32,19);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
 function smokeTexture(){const c=document.createElement('canvas');c.width=c.height=128;const cx=c.getContext('2d');for(let j=0;j<22;j++){let x=rand(36,92),y=rand(36,92),r=rand(19,44);const g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,255,255,.21)');g.addColorStop(.5,'rgba(255,255,255,.11)');g.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=g;cx.fillRect(x-r,y-r,2*r,2*r)}return new THREE.CanvasTexture(c)}
 const smokeMapHolder={map:null};
 function beachRelief(x,z){
@@ -240,69 +247,11 @@ scene=new THREE.Scene();scene.background=new THREE.Color(0x889aa1);scene.fog=new
  keys[e.code]=true;if(e.code==='KeyE')assist();if(e.code==='KeyR')bandage();
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});document.addEventListener('keyup',e=>keys[e.code]=false);renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&!mobile&&phase!=='cinematic'&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock()});document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&!paused){yaw-=e.movementX*.00225*aimSens;pitch=clamp(pitch-e.movementY*.002*aimSens,-1.35,1.35)}});setupMobile();requestAnimationFrame(animate)}
 function buildSky(){
- // Smooth, multi-tone sky dome with warm haze near the horizon.
- const material=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-  vertexShader:`varying vec3 vDir; void main(){vec4 w=modelMatrix*vec4(position,1.); vDir=normalize(position);gl_Position=projectionMatrix*viewMatrix*w;}`,
-  uniforms:{uTop:{value:new THREE.Vector3(.20,.31,.40)},uHorizon:{value:new THREE.Vector3(.62,.66,.66)},uLower:{value:new THREE.Vector3(.46,.52,.54)},uWarm:{value:.08}},
-  fragmentShader:`uniform vec3 uTop,uHorizon,uLower;uniform float uWarm;varying vec3 vDir; void main(){float t=clamp(vDir.y*.75+.22,0.,1.);vec3 c=mix(uLower,uHorizon,smoothstep(0.,.20,t));c=mix(c,uTop,smoothstep(.17,.92,t));float warm=pow(max(0.,dot(normalize(vDir),normalize(vec3(-.55,.55,-.5)))),10.);c+=vec3(.18,.12,.06)*warm*uWarm*5.;
-    float dawn=length(normalize(vDir)-normalize(vec3(-.18,.115,-1.)));
-    c+=vec3(.42,.22,.08)*exp(-dawn*4.8)+vec3(.86,.72,.42)*exp(-dawn*18.);
-    c=mix(c,vec3(1.,.98,.83),1.-smoothstep(.015,.018,dawn));
-    gl_FragColor=vec4(c,1.);}`});
+ weather=weatherField();
+ const material=channelSky(weather,channelTime);
  skyUniforms=material.uniforms;
- skyDome=new THREE.Mesh(new THREE.SphereGeometry(1250,30,18),material);skyDome.renderOrder=-100;scene.add(skyDome);
- // Soft cloud banks are made once from a procedural alpha texture.
- const c=document.createElement('canvas');c.width=128;c.height=128;const ctx=c.getContext('2d');
- for(let i=0;i<24;i++){let x=rand(30,98),y=rand(39,89),r=rand(14,35),gr=ctx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(243,240,227,.18)');gr.addColorStop(1,'rgba(243,240,227,0)');ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,r*2,r*2)}
- const tex=new THREE.CanvasTexture(c);for(let i=0;i<30;i++){const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:rand(.38,.75),depthWrite:false,fog:false}));const angle=rand(-Math.PI,Math.PI),distance=rand(410,810);sprite.position.set(Math.cos(angle)*distance,rand(58,155),Math.sin(angle)*distance);sprite.scale.set(rand(100,240),rand(30,77),1);scene.add(sprite);cloudSprites.push(sprite)}
-}
-// V3.3 coastline: time-animated GPU waves and shoreline breakers.
-// Unlike vertex-updating in JavaScript, this is a single mesh + uniform per frame.
-function makeOceanMaterial(){
- const uniforms={uTime:{value:0},uSun:{value:new THREE.Vector3(-.54,.63,-.56).normalize()},uHaze:{value:new THREE.Color(0x9ba7a5)}};
- return new THREE.ShaderMaterial({uniforms,transparent:true,side:THREE.DoubleSide,depthWrite:false,
-  vertexShader:`uniform float uTime; varying vec3 vWorld; varying float vShore; varying float vWave;
-   float waves(vec2 p,float t){
-    float a=.12*sin(p.y*.14-t*1.35+p.x*.022)+.07*sin(p.x*.09+p.y*.055+t*1.64)+.035*sin(p.y*.37+p.x*.17-t*2.4);
-    float swell=.22*sin(p.y*.043-t*.67+p.x*.012);
-    float breaker=.14*sin(p.y*.27-t*1.86+p.x*.019)*exp(-pow((p.y-58.)/34.,2.));
-    return a+swell+breaker;
-   }
-   void main(){vec4 w=modelMatrix*vec4(position,1.);float shore=smoothstep(36.,70.,w.z);float wave=waves(w.xz,uTime)*shore;w.y+=wave;vWorld=w.xyz;vShore=shore;vWave=wave;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader:`uniform float uTime;uniform vec3 uSun;uniform vec3 uHaze;varying vec3 vWorld;varying float vShore;varying float vWave;
-   float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
-   float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
-   void main(){vec2 p=vWorld.xz;float t=uTime;
-    float r1=sin(p.y*.14-t*1.35+p.x*.022),r2=sin(p.x*.09+p.y*.055+t*1.64),r3=sin(p.y*.37+p.x*.17-t*2.4);
-    float dx=.12*.022*cos(p.y*.14-t*1.35+p.x*.022)+.07*.09*cos(p.x*.09+p.y*.055+t*1.64)+.035*.17*cos(p.y*.37+p.x*.17-t*2.4);
-    float dz=.12*.14*cos(p.y*.14-t*1.35+p.x*.022)+.07*.055*cos(p.x*.09+p.y*.055+t*1.64)+.035*.37*cos(p.y*.37+p.x*.17-t*2.4);
-    vec3 n=normalize(vec3(-dx*vShore,1.,-dz*vShore));vec3 V=normalize(cameraPosition-vWorld);float fres=pow(1.-max(dot(n,V),0.),3.);
-    float small=noise(p*2.7+vec2(t*.12,t*.25))*.16+noise(p*.7-vec2(t*.18,0.))*.14;
-    vec3 deep=vec3(.11,.26,.31),shallow=vec3(.22,.39,.40);float depth=smoothstep(35.,125.,p.y);
-    vec3 col=mix(shallow,deep,depth);col+=.045*r1+.022*r2;col+=vec3(.03,.06,.065)*small;
-    col=mix(col,vec3(.52,.67,.69),fres*.46);
-    vec3 H=normalize(V+normalize(uSun));float spec=pow(max(dot(n,H),0.),190.);
-    col+=vec3(1.,.86,.62)*spec*.8*(.45+.55*noise(p*.43));
-    // Rolling, nonuniform bands of broken surf. Whitewater retreats and advances.
-    float waveline=37.+5.5*sin(t*.53)+3.*sin(p.x*.017+t*.4)+1.1*sin(p.x*.065-t*.6);
-    float foamField=abs(p.y-(waveline+5.5*sin(p.x*.025-t*.76)));
-    float streak=1.-smoothstep(1.2,5.4,foamField);
-    float turbulence=noise(p*.19+vec2(t*.1,-t*.26));
-    float bubble=noise(p*.85+vec2(t*.17,-t*.37));
-    float breakers=streak*smoothstep(.35,.64,turbulence+.23*r1);
-    float wake=smoothstep(.50,.85,r1)*smoothstep(48.,105.,p.y)*(1.-smoothstep(140.,220.,p.y))*.21*noise(p*.6);
-    float crest=sin(p.y*.24-t*1.85+p.x*.023+sin(p.x*.015)*.65);
-    float shoreBreak=smoothstep(.70,.94,crest)*smoothstep(38.,51.,p.y)*(1.-smoothstep(100.,122.,p.y));
-    wake+=shoreBreak*(.27+.23*noise(p*.29+vec2(t*.13,-t*.2)));
-    float foam=clamp(breakers*(.45+.55*bubble)+wake,0.,.87);
-    col=mix(col,vec3(.78,.84,.79),foam);
-    // Distance haze reduces apparent saturation toward horizon.
-    float dist=length(cameraPosition-vWorld);col=mix(col,uHaze,1.-exp(-dist*.00087));
-    float edgeSwash=2.1*sin(t*.65+p.x*.035)+1.1*sin(p.x*.12-t*1.05)+.65*sin(p.x*.29+t*1.4)+(noise(vec2(p.x*.16,t*.22))-.5)*2.6;
-    float shoreAlpha=smoothstep(34.,41.2,p.y+edgeSwash)*smoothstep(35.,36.7,p.y);
-    float lip=smoothstep(.04,.32,shoreAlpha)*(1.-smoothstep(.32,.78,shoreAlpha))*(.45+.55*bubble);
-    col=mix(col,vec3(.74,.80,.78),lip*.65);
-    gl_FragColor=vec4(col,clamp(shoreAlpha*(.90+.10*foam),0.,1.));}`});
+ skyDome=new THREE.Mesh(new THREE.SphereGeometry(1250,30,18),material);
+ skyDome.renderOrder=-100;scene.add(skyDome);
 }
 function smoothstepSand(v,a,b){const u=clamp((v-a)/(b-a),0,1);return u*u*(3-2*u)}
 function buildTerrain(){
@@ -320,10 +269,10 @@ function buildTerrain(){
   const n=(Math.sin(x*.24+z*.8)*Math.cos(x*.61-z*.13))*.045+Math.sin(x*.9-z*1.7)*.012;
   colors.push(clamp(base.r+n,.1,1),clamp(base.g+n,.1,1),clamp(base.b+n,.1,1));
  }
- g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.computeVertexNormals();terrain=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,map:groundTexture(),roughness:1,flatShading:false}));terrain.receiveShadow=true;scene.add(terrain);
+ g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.computeVertexNormals();terrain=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:false}));terrain.receiveShadow=true;scene.add(terrain);
  // Surf starts at the waterline (z≈37), with wind chop getting stronger offshore.
- const wg=new THREE.PlaneGeometry(1500,480,140,65);wg.rotateX(-Math.PI/2);
- water=new THREE.Mesh(wg,makeOceanMaterial());water.position.set(0,.075,275);water.renderOrder=2;water.frustumCulled=false;scene.add(water);
+ const wg=new THREE.PlaneGeometry(1500,480,mobile?128:200,mobile?88:150);wg.rotateX(-Math.PI/2);
+ water=new THREE.Mesh(wg,channelWater(weather,channelTime,blastLight));water.position.set(0,.075,275);water.renderOrder=2;water.frustumCulled=false;scene.add(water);
  // Semi-reflective, waterlogged foreshore patches and scalloped tidal channels.
  const tc=document.createElement('canvas');tc.width=tc.height=64;const tg=tc.getContext('2d'),tgr=tg.createRadialGradient(32,32,4,32,32,31);
  tgr.addColorStop(0,'rgba(255,255,255,1)');tgr.addColorStop(.62,'rgba(255,255,255,.58)');tgr.addColorStop(1,'rgba(255,255,255,0)');tg.fillStyle=tgr;tg.fillRect(0,0,64,64);
@@ -356,8 +305,13 @@ function coastalBluff(){
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
  return new THREE.Mesh(geo,sand2);
 }
+let wasOnBoard=false;
 function updateWater(dt){
- if(water && water.material && water.material.uniforms){water.material.uniforms.uTime.value=phase==='cinematic'?cine.t-CINE_LEN:time;}
+ channelTime.value=phase==='cinematic'?cine.t-CINE_LEN:time;
+ blastLight.value.z*=Math.exp(-dt*6.4);
+ spray.update(channelTime.value,phase,soldiers,player,TP.third?TP.body:null,qualityMode==='low');
+ if(phase==='boat'||phase==='cinematic'){wasOnBoard=true;updateCraft(channelTime.value,soldiers)}
+ else if(phase==='beach'&&wasOnBoard){updateCraft(time,[]);wasOnBoard=false}
 }
 
 let _hedgeGeo=null;
@@ -532,6 +486,7 @@ function setQuality(mode){
  if(renderer){renderer.setPixelRatio(Math.min(devicePixelRatio,q.pixel));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobile&&q.shadow;}if(sunLight){sunLight.castShadow=!mobile&&q.shadow;sunLight.shadow.mapSize.set(mode==='ultra'?2048:1024,mode==='ultra'?2048:1024);sunLight.shadow.map?.dispose();sunLight.shadow.map=null;}
  if(crowd){crowdActive=q.crowd;crowd.count(q.crowd);drawCrowd();}
  if(typeof HORIZON_SPECTACLE!=='undefined')HORIZON_SPECTACLE.applyQuality(mode);if(typeof BEACH_FX!=='undefined')BEACH_FX.applyQuality(mode);
+ defenses?.setQuality(mode);wrackQuality?.(mode);
  writeSetting('omahaQuality',mode)
 }
 function updateCrowd(dt){
@@ -856,7 +811,7 @@ function instantDropIn(){if(!webglAvailable){showWebGLFallback();return}
  // Jump straight to the hinge dropping. Skip both earlier approach cues.
  time=landing.lowerAt;openStage=2;ramp.rotation.x=0;camera.fov=77;camera.updateProjectionMatrix();camera.up.set(0,1,0);boat.rotation.set(0,0,0);move(0);for(const s of soldiers)if(s.boat){s.g.rotation.set(0,Math.PI,0);s.g.position.set(s.x,boat.position.y+1.55,s.z+boat.position.z-110)}renderer.domElement.style.filter='';lastFilter='';hideOverlay();runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false;showMsg('RAMP DOWN!',2);objective('Follow the squad through the shallows.');if(!mobile)renderer.domElement.requestPointerLock?.()}else{startGame()}}
 function pauseGame(){if(!started||phase==='dead'||phase==='won')return;paused=!paused;if(paused){document.exitPointerLock?.();openOverlay('PAUSED<span>.</span>','The battlefield is frozen while paused. Resume when ready.','RESUME LANDING','MISSION PAUSED','pause')}else hideOverlay()}
-function resetRun(){sequence.reset();contact.reset();team.reset();deaf=concuss=0;nextClink=nextRing=-1;deathCount++;runIndex++;if(typeof GRENADE_ARC!=='undefined')GRENADE_ARC.stop();hitDir.top=hitDir.bottom=hitDir.left=hitDir.right=0;updateHitDir(0);player.x=rand(-140,140);player.z=rand(19,37);player.health=100;player.stamina=100;player.suppression=0;player.legInjury=0;player.bleeding=0;player.alive=true;player.crouched=false;mobileSprint=false;mobileCrouch=false;player.assisting=0;player.step=0;yaw=rand(-.28,.28);pitch=0;phase='beach';paused=false;checkpoint=0;score=0;helped=0;hideOverlay();showMsg('ANOTHER SOLDIER. ANOTHER CHANCE.',4);objective('Cross the open beach. Find cover, then reach the seawall.');runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false;if(!mobile)renderer.domElement.requestPointerLock?.()}
+function resetRun(){sequence.reset();contact.reset();spray.reset();blastLight.value.z=0;team.reset();deaf=concuss=0;nextClink=nextRing=-1;deathCount++;runIndex++;if(typeof GRENADE_ARC!=='undefined')GRENADE_ARC.stop();hitDir.top=hitDir.bottom=hitDir.left=hitDir.right=0;updateHitDir(0);player.x=rand(-140,140);player.z=rand(19,37);player.health=100;player.stamina=100;player.suppression=0;player.legInjury=0;player.bleeding=0;player.alive=true;player.crouched=false;mobileSprint=false;mobileCrouch=false;player.assisting=0;player.step=0;yaw=rand(-.28,.28);pitch=0;phase='beach';paused=false;checkpoint=0;score=0;helped=0;hideOverlay();showMsg('ANOTHER SOLDIER. ANOTHER CHANCE.',4);objective('Cross the open beach. Find cover, then reach the seawall.');runStartedAt=time;runShots=0;runCoverTime=0;runHits=0;runHelpedAt=0;runBandaged=false;if(!mobile)renderer.domElement.requestPointerLock?.()}
 function killPlayer(){if(!player.alive)return;const run=recordRun(false);player.alive=false;phase='dead';paused=true;document.exitPointerLock?.();openOverlay('FALLEN<span>.</span>',`An infantryman has fallen on Omaha Beach after ${run.timeSec} seconds. You assisted ${helped} soldier${helped===1?'':'s'}. ${statsSummary()} ${contextLine()} The landing goes on. Continue as another soldier.`,'CONTINUE AS ANOTHER SOLDIER','THE LANDING CONTINUES','dead')}function win(){if(phase==='won')return;const run=recordRun(true,sequence.answered);phase='won';paused=true;document.exitPointerLock?.();openOverlay('REACHED THE BLUFF<span>.</span>',`You crossed the sand and silenced the ${A.target&&A.target.arc?'cliffside casemate at the head of the draw':'bluff bunker'} after ${run.timeSec} seconds. You assisted ${helped} soldier${helped===1?'':'s'}. ${statsSummary()} ${run.returnedKnock?'A white pennant over the ridge. The tank is hollow. Two knocks should carry.':'A white pennant moves in the wind above the ridge. Your party is gathering there.'}`,'PLAY LANDING AGAIN','OMAHA · BLUFF SECURED','won')}
 function updateSoldiers(dt){for(const s of soldiers){if(!s.alive)continue;
  if(s.down){if(time>s.down&&Math.hypot(s.x-player.x,s.z-player.z)>40)recycleSoldier(s);else{s.fall=Math.min(1,(s.fall||0)+dt*2.6);s.g.rotation.x=-1.45*s.fall;s.g.position.y=Math.max(infantryGround(s.x,s.z),-.25)+.2*s.fall}continue}
@@ -937,7 +892,7 @@ function makeExplosion(x,z,breach=false){soundExplosion(x,z);const dist=Math.hyp
 const hitDir={top:0,bottom:0,left:0,right:0};
 function showDirectionalHit(srcX,srcZ){if(srcX==null||srcZ==null){hitDir.top=Math.max(hitDir.top,.55);hitDir.bottom=Math.max(hitDir.bottom,.55);hitDir.left=Math.max(hitDir.left,.55);hitDir.right=Math.max(hitDir.right,.55);return}const dx=srcX-player.x,dz=srcZ-player.z,L=Math.hypot(dx,dz)||1,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);const fwd=(dx*fx+dz*fz)/L,rgt=(dx*rx+dz*rz)/L;hitDir.top=Math.max(hitDir.top,clamp(fwd*.95+.15,0,1));hitDir.bottom=Math.max(hitDir.bottom,clamp(-fwd*.95+.15,0,1));hitDir.right=Math.max(hitDir.right,clamp(rgt*.95+.15,0,1));hitDir.left=Math.max(hitDir.left,clamp(-rgt*.95+.15,0,1))}
 function updateHitDir(dt){let any=false;for(const k of['top','bottom','left','right']){if(hitDir[k]>0){hitDir[k]=Math.max(0,hitDir[k]-dt*1.55);any=true}}const m={top:'hdTop',bottom:'hdBottom',left:'hdLeft',right:'hdRight'};for(const k in m){const el=$(m[k]);if(el)el.style.opacity=hitDir[k]>0.01?hitDir[k].toFixed(3):'0'}}
-function updateCoastalFog(dt){if(!scene||!scene.fog||!player)return;const prog=clamp((60-player.z)/285,0,1);const targetDensity=.0017-prog*.00082;scene.fog.density+=(targetDensity-scene.fog.density)*Math.min(1,dt*1.8);if(scene.fog.color&&typeof THREE!=='undefined'&&THREE.Color){const sa=(typeof applySkyArc==='function'&&applySkyArc(dt,prog))||{fogShift:[0,0,0]},r=(0x95+(0xa8-0x95)*prog)/255+sa.fogShift[0],g=(0xa5+(0xae-0xa5)*prog)/255+sa.fogShift[1],b=(0xa8+(0xa6-0xa8)*prog)/255+sa.fogShift[2];scene.fog.color.r+=(r-scene.fog.color.r)*Math.min(1,dt*1.5);scene.fog.color.g+=(g-scene.fog.color.g)*Math.min(1,dt*1.5);scene.fog.color.b+=(b-scene.fog.color.b)*Math.min(1,dt*1.5)}}
+function updateCoastalFog(dt){if(!scene||!scene.fog||!player)return;const prog=clamp((60-player.z)/285,0,1);const targetDensity=.00245-prog*.00157;scene.fog.density+=(targetDensity-scene.fog.density)*Math.min(1,dt*1.8);if(scene.fog.color&&typeof THREE!=='undefined'&&THREE.Color){const sa=(typeof applySkyArc==='function'&&applySkyArc(dt,prog))||{fogShift:[0,0,0]},r=(0x95+(0xa8-0x95)*prog)/255+sa.fogShift[0],g=(0xa5+(0xae-0xa5)*prog)/255+sa.fogShift[1],b=(0xa8+(0xa6-0xa8)*prog)/255+sa.fogShift[2];scene.fog.color.r+=(r-scene.fog.color.r)*Math.min(1,dt*1.5);scene.fog.color.g+=(g-scene.fog.color.g)*Math.min(1,dt*1.5);scene.fog.color.b+=(b-scene.fog.color.b)*Math.min(1,dt*1.5)}}
 function damage(n,clearShot=false,srcX=null,srcZ=null){if(phase!=='beach'||!player.alive)return;soundHit();const multiplier=(clearShot?1:(1-coverProtection()))*(player.crouched?.86:1);player.health=Math.max(0,player.health-n*multiplier);player.suppression=Math.min(100,player.suppression+25);runHits++;if(Math.random()<.18){player.legInjury=clamp(player.legInjury+rand(.12,.28),0,.65);player.bleeding=clamp(player.bleeding+rand(.1,.28),0,1)}impactTimer=.4;shake=.18;$('damage').style.opacity='.48';showDirectionalHit(srcX,srcZ);if(player.health<=0)killPlayer()}
 // Fire comes predominantly from the inland bluffs (negative Z). Merely standing near
 // an obstacle is NOT cover: the obstacle must be between the player and the bluffs.
@@ -1224,9 +1179,9 @@ function skyArcAt(prog,t=0){
  let sun=mix(sunCold,sunSilver);sun=sun.map((v,i)=>v+(sunWarm[i]-v)*sb);
  return{
   top,horizon:horizon.map((v,i)=>v+(.98*[1,.86,.64][i]-v)*sb*.18),lower,
-  sun,sunIntensity:(1.35+.65*p)+sb*1.1,hemi:1.5+.22*p-sb*.05,
+  sun,sunIntensity:(1.96+.74*p)+sb*1.1,hemi:1.68+.22*p-sb*.05,
   exposure:1.04+.05*p+sb*.04,warm:.08+.14*p+sb*.75,sunBreak:sb,
-  sunPos:[-180+60*p,95+85*p,-150-10*p],
+  sunPos:[-90+16*p,92+66*p,-219-10*p],
   fogShift:[sb*.05,sb*.025,-sb*.02],cloudTint:[.80+.14*p+sb*.12,.84+.1*p+sb*.04,.88+.04*p-sb*.06]
  };
 }
@@ -1375,13 +1330,13 @@ const BEACH_FX={
   if(shore&&phase==='beach')shore.update(time,sunLight,soldiers,TP.third,player,ARC.stance.mode,yaw,this.plumes);
   let swashAvg=0,foamAvg=0;
   for(let i=0;i<c.foam;i++){const f=this.foam[i],s=surfCycle(t,f.seed,8+f.lane*1.4),fz=surfStripZ(s.swash,f.lane),sx=.85+.15*s.swash;
-   f.m.position.set(f.x0,0,fz);f.mat.opacity=s.foam*.84;f.m.scale.set(sx,1,1);
+   f.m.position.set(f.x0,0,fz);f.mat.opacity=s.foam*.50;f.m.scale.set(sx,1,1);
    const pa=f.geo.attributes.position,bp=f.basePos;for(let j=0;j<pa.count;j++){const wx=f.x0+bp[j*3]*sx,wz=fz+bp[j*3+2];pa.setY(j,Math.max(oceanHeightAt(wx,wz,t)+.018,infantryGround(wx,wz)+.03))}pa.needsUpdate=true;
    swashAvg+=s.swash;foamAvg+=s.foam}
   swashAvg/=Math.max(1,c.foam);foamAvg/=Math.max(1,c.foam);
   for(let i=0;i<c.crests;i++){const k=this.crests[i],cs=crestState(t,k.seed),cx=k.x+Math.sin(t*.2+i)*6,wy=Math.max(oceanHeightAt(cx,cs.z,t),infantryGround(cx,cs.z));
    k.m.position.set(cx,wy+.02,cs.z);k.m.scale.set(k.w,cs.height*.55+.05,cs.height*4.2+1.2);k.m.material.opacity=cs.breaking?.24:.44}
-  this.sheenMat.opacity=wetSheen(swashAvg,foamAvg);
+  this.sheenMat.opacity=.21*wetSheen(swashAvg,foamAvg);
   for(const cr of this.plumes){if(cr.life<=0)continue;cr.life-=dt;const k=1-cr.life/cr.start;
    if(cr.life<=0){cr.sp.visible=false;continue}
    cr.sp.position.y+=dt*cr.vy*(1-k*.7);cr.sp.position.x+=dt*cr.dx;cr.sp.position.z+=dt*cr.dz;
@@ -1404,7 +1359,6 @@ function applySkyArc(dt,prog){
  if(sunLight){sunLight.intensity+=(a.sunIntensity-sunLight.intensity)*k;sunLight.color.lerp(_skyC.setRGB(a.sun[0],a.sun[1],a.sun[2]),k);sunLight.position.lerp(_skyV.set(a.sunPos[0],a.sunPos[1],a.sunPos[2]),Math.min(1,dt*.8))}
  if(hemiLight)hemiLight.intensity+=(a.hemi-hemiLight.intensity)*k;
  if(renderer)renderer.toneMappingExposure+=(a.exposure-renderer.toneMappingExposure)*k;
- if(qualityMode!=='low'&&cloudSprites.length){_skyC.setRGB(a.cloudTint[0],a.cloudTint[1],a.cloudTint[2]);const ck=Math.min(1,dt*.7);for(const s of cloudSprites)s.material.color.lerp(_skyC,ck)}
  return a;
 }
 
@@ -1661,6 +1615,7 @@ function nearbyImpact(hit,dx,dz){
  const metal=type==='steel'||type==='stake',wet=type==='water';
  const kind=metal||wet||type==='sand'?type:['log','timber','crate'].includes(type)?'wood':'stone';
  contact.strike(x,y,z,kind,d,dx,dz);
+ if(d<42&&(wet||kind==='sand'))spray.strike(x,z,wet);
  if(d<12&&time>=nextClink){
   nextClink=time+.09;
   const pan=clamp(((x-player.x)*Math.cos(yaw)-(z-player.z)*Math.sin(yaw))/Math.max(2,d),-1,1);
@@ -1805,6 +1760,9 @@ function updateOpening(){
 function contextLine(){return `${runFallen} men fell around you on this run. On June 6, 1944, Company A of the 116th Infantry landed on this sector; within minutes most of its roughly 200 men were killed or wounded.`}
 function onExplosion(x,z,breach=false,blast){
  const pit=!breach&&phase==='beach'?shore.blast(x,z,time):0;
+ if(pit)defenses?.syncHedgehogs(x,z,pit*1.5);
+ blastLight.value.set(x,z,1,0);
+ spray.strike(x,z,z>=35&&infantryGround(x,z)<WATER_Y,true);
  if(typeof BEACH_FX!=='undefined')BEACH_FX.impact(x,z,breach,pit);
  const tg=typeof infantryGround==='function'?infantryGround(x,z):heightAt(z,x),wet=z>=35&&tg<WATER_Y-.05,gy=wet?WATER_Y:tg;
  for(let i=0;i<5;i++)spawnPuff(x+rand(-1.5,1.5),gy+.3,z+rand(-1.5,1.5),wet?0xdfe8e6:(i%2?0x8f8266:0x4c463c),rand(1.1,2),rand(6,13),rand(.7,1.2));
@@ -3084,7 +3042,6 @@ const TERRAIN_GAIT={on:rzFlag('gait'),
  SCALE:[.3,2.2],            // allowed clip timeScale; the gait changes before the clip is stretched past this
  CROUCH_MAX:1.4,WALK_MAX:2.1,SPRINT_MIN:5.2, // gait boundaries, m/s
  WADE:[.25,1.35],WADE_SLOW:.7,WADE_LEAN:.32,WADE_SWAY:.07,WADE_WALK:.55, // depth range (m), speed lost at the deep end, lean into the surf
- SPLASH_EVERY:[.35,.9],SPLASH_DIST:70,
  // Past chest depth men swim at the surface (the model's Swim_Fwd_Loop); stopped, they tread water with a slow stroke.
  SWIM_DEPTH:1.15,SWIM_BAND:.06,SWIM_FLOAT:.97,SWIM_PITCH:.12,SWIM_SPEED:1.1,TREAD_PITCH:.12,TREAD_TS:.35,TREAD_BOB:.04,
  SOFT_SAND_Z:-42,SHINGLE_Z:-158,SOFT_SLOW:.9,SHINGLE_SLOW:.8,
@@ -3108,7 +3065,7 @@ const TERRAIN_GAIT={on:rzFlag('gait'),
   return[g,clamp(v/(this.CLIP_SPEED[g]*sc),this.SCALE[0],this.SCALE[1])]},
  posture(s,r,o,moving,v,cyc,dt){const w=r.swim?0:this.wade(s);if(w>0&&moving){o.pitch+=this.WADE_LEAN*w;o.roll+=Math.sin(cyc*6.283+1)*this.WADE_SWAY*w}
   const st=time-(r.stumbleAt??-9),T=r.trip?this.TRIP_T:this.STUMBLE_T;if(st<T&&!r.trip)o.pitch+=this.STUMBLE_PITCH*Math.sin(Math.PI*st/T);
-  if(w>.05&&moving&&time>(r.splashAt||0)){r.splashAt=time+rzR(this.SPLASH_EVERY);if(Math.hypot(s.x-camera.position.x,s.z-camera.position.z)<this.SPLASH_DIST)spawnPuff(s.x+rand(-.3,.3),WATER_Y+.15,s.z+rand(-.3,.3),0xe4ebe8,.28+.2*w,2+2*w,.45)}}};
+ }};
 
 // ----- 4. APPEARANCE: helmet angles, kit loadouts, uniform shade, wet cloth below the waterline, sand and grime. -----
 const APPEARANCE={on:rzFlag('appearance'),
@@ -3326,6 +3283,11 @@ const RZ={SOLDIER_VARIETY,REACTIONS,TERRAIN_GAIT,APPEARANCE,LOD_TUNE,VOICES,
  post(s,dt,v,dist){if(!s.model)return;if(!s.rz&&!RZ.any())return;const r=RZ.ensure(s),o={...r.base},lying=s.down||s.wounded,moving=v>.3&&v<30&&!lying&&!s.boat&&!r.st;
   const a=s.acts&&s.acts[s.act],cyc=a?a.time/a.getClip().duration:0;
   if(!s.boat&&!s.script){if(SOLDIER_VARIETY.on)SOLDIER_VARIETY.posture(s,r,o,moving,v,cyc);if(TERRAIN_GAIT.on)TERRAIN_GAIT.posture(s,r,o,moving&&!lying,v,cyc,dt)}
+  // Give each near miss a short shoulder recoil. Leave gait speed and the AI untouched.
+  if(moving&&REACTIONS.on&&r.fireAt!==undefined&&time-r.fireAt<.56){
+   const recoil=Math.sin((time-r.fireAt)*Math.PI/.56);
+   o.pitch+=.18*recoil;o.roll+=.085*recoil*Math.sin(s.seed||s.x);
+  }
   if(s.act==='Crawl'&&!s.boat){
    const slope=groundFrame(s.x,s.z,-s.face,infantryGround);
    o.pitch+=slope.pitch;o.roll+=slope.roll;o.lift*=s.model.scale.x/.95;
@@ -3497,7 +3459,14 @@ $('start').addEventListener('click',startGame);$('pause').addEventListener('clic
  team=createFireTeam();
  shore=createShoreline(THREE,{scene,terrain,water,ground:infantryGround,props,craft:exposedCraft,
   refresh:recomputeNormalsPatch,texture:BEACH_FX.radialTex,contact});
- buildV35();window.__omaha.shore=shore;window.__omaha.contact=contact;window.__omaha.team=team;BUNKER_FX.init();buildAssault();ARC.init();loadSoldierModel();prewarmShaders();window.__omaha.version=APP_VERSION;window.__omaha.webglAvailable=true;window.__omaha.modelInfo=modelInfo;window.__omaha.realism=RZ;window.__omaha.waveResponses=from=>ensemble.responses(from,soldiers);window.__omaha.sfx=sfx;window.__omaha.nearestObstacle=(x,z,r)=>nearestObstacleAt(x,z,r);window.__omaha.tune=T;window.__omaha.cine={get t(){return cine.t},seek:t=>{while(phase==='cinematic'&&cine.t<t)updateCinematic(Math.min(1/30,t-cine.t+1e-4));renderer.render(scene,camera);return cine.t},skip:()=>endCinematic()};Object.defineProperties(window.__omaha,Object.getOwnPropertyDescriptors({get renderInfo(){const r=renderer.info.render;return{calls:r.calls,triangles:r.triangles,programs:renderer.info.programs.length}},crewHit:(ex,ey,ez,d)=>crewHit(ex,ey,ez,d),get cam(){return camera.position},resetCrews,get germansKilled(){return germanKills},lod:LOD,thirdPerson:TP,view:v=>{const r=TP.set(v==='third')?'third':'first';syncCamPicker();return r},viewmodel:FP_VM,grenadeArc:GRENADE_ARC,get aimK(){return aimK},setAim:v=>{aiming=!!v;return aiming},get fogDensity(){return scene&&scene.fog?scene.fog.density:0},triggerHit:(x,z,n=10)=>damage(n,true,x,z),spectacle:HORIZON_SPECTACLE,beachFx:BEACH_FX,skyArc:skyArcAt,instantDropIn,renderDispatchPostcard,downloadDispatchCard,get lastBeachRun(){return lastBeachRun},triggerWin:()=>win(),arc:ARC,tactics:TAC,triggerFallen:()=>killPlayer(),waterDepth:(z,x)=>waterDepth(z,x)}))}else{window.__omaha={version:APP_VERSION,webglAvailable:false}}
+ buildV35();window.__omaha.shore=shore;window.__omaha.contact=contact;window.__omaha.team=team;BUNKER_FX.init();buildAssault();ARC.init();
+ dressForeshore(terrain,weather,blastLight,mobile);
+ windSmoke(scene,weather,channelTime);
+ spray=createSpray(THREE,scene,weather,oceanHeightAt,infantryGround);
+ wrackQuality=wrackLine(scene,infantryGround);wrackQuality(qualityMode);
+ updateCraft=finishCraft(boat,ramp);
+ defenses=finishDefenses({scene,props,guns,heightAt,quality:qualityMode});
+ loadSoldierModel();prewarmShaders();window.__omaha.version=APP_VERSION;window.__omaha.webglAvailable=true;window.__omaha.modelInfo=modelInfo;window.__omaha.realism=RZ;window.__omaha.waveResponses=from=>ensemble.responses(from,soldiers);window.__omaha.sfx=sfx;window.__omaha.nearestObstacle=(x,z,r)=>nearestObstacleAt(x,z,r);window.__omaha.tune=T;window.__omaha.cine={get t(){return cine.t},seek:t=>{while(phase==='cinematic'&&cine.t<t)updateCinematic(Math.min(1/30,t-cine.t+1e-4));updateWater(0);renderer.render(scene,camera);return cine.t},skip:()=>endCinematic()};Object.defineProperties(window.__omaha,Object.getOwnPropertyDescriptors({get renderInfo(){const r=renderer.info.render;return{calls:r.calls,triangles:r.triangles,programs:renderer.info.programs.length}},crewHit:(ex,ey,ez,d)=>crewHit(ex,ey,ez,d),get cam(){return camera.position},resetCrews,get germansKilled(){return germanKills},lod:LOD,thirdPerson:TP,view:v=>{const r=TP.set(v==='third')?'third':'first';syncCamPicker();return r},viewmodel:FP_VM,grenadeArc:GRENADE_ARC,get aimK(){return aimK},setAim:v=>{aiming=!!v;return aiming},get fogDensity(){return scene&&scene.fog?scene.fog.density:0},triggerHit:(x,z,n=10)=>damage(n,true,x,z),spectacle:HORIZON_SPECTACLE,beachFx:BEACH_FX,skyArc:skyArcAt,instantDropIn,renderDispatchPostcard,downloadDispatchCard,get lastBeachRun(){return lastBeachRun},triggerWin:()=>win(),arc:ARC,tactics:TAC,triggerFallen:()=>killPlayer(),waterDepth:(z,x)=>waterDepth(z,x)}))}else{window.__omaha={version:APP_VERSION,webglAvailable:false}}
 
 // ===== CONTROLS HELP: start-screen panel, H/Tab overlay, context prompts =====
 // Self-contained: one table of controls feeds the start-screen panel and the in-game overlay;

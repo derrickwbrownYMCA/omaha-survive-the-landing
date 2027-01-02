@@ -9,6 +9,8 @@ Enable GitHub Pages at Settings → Pages → Deploy from a branch → main / (r
 
 ## Review the opening and Level 0
 
+Choose **Jump into the surf** for a short run from the lowering ramp to dry sand. Select **Third person** under settings to see the squad’s footfalls. The first-person view uses the same crossing. The surf, weather, boat detailing, beach surfaces and fortifications live in `opening/`. The six additional [coastal textures](assets/normandy/CREDITS.md) load locally and have flat fallback colours.
+
 From this branch, run `python3 -m http.server 4173 --bind 127.0.0.1` and open [The Landing](http://127.0.0.1:4173/). The published game stays on its existing revision during review. The separate [High Water squad prototype](GAME_DESIGN.md) has its own save.
 
 1. Choose **Play full intro**. When Reed taps the rail, press **E** or tap **Knock twice**. There’s a second chance just before the intro ends. **Jump into the surf** still skips the crossing.

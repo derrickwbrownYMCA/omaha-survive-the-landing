@@ -58,14 +58,14 @@ export function createShoreline(T,{scene,terrain,water,ground,props,craft,refres
       vec3 wetNormal=normalize(vec3(.019*sin(beach.x*3.5+beach.y),1.,.027*cos(beach.y*7.+tide)));
       float grazing=pow(1.-clamp(dot(wetNormal,eyeDir),0.,1.),4.);
       float glint=pow(max(0.,dot(reflect(-eyeDir,wetNormal),shoreSun)),96.);
-      outgoingLight=mix(outgoingLight,shoreSky,film*(.06+.44*grazing))+vec3(1.,.79,.56)*glint*film*.65;
+      outgoingLight=mix(outgoingLight,shoreSky,film*(.024+.23*grazing))+vec3(1.,.79,.56)*glint*film*.65;
       float haze=(1.-exp(-distance(cameraPosition,shorePoint)*.0013))*(1.-smoothstep(1.,22.,shorePoint.y));
       outgoingLight=mix(outgoingLight,shoreSky,haze);
       #include <opaque_fragment>`);
   };
   const shadowMap=texture('rgba(255,255,255,1)','rgba(255,255,255,.44)');
   const shadows=new T.InstancedMesh(new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),
-    new T.MeshBasicMaterial({color:0x241c19,map:shadowMap,transparent:true,opacity:.46,depthWrite:false,
+    new T.MeshBasicMaterial({color:0x241c19,map:shadowMap,transparent:true,opacity:.55,depthWrite:false,
       polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),180);
   shadows.frustumCulled=false;shadows.count=0;scene.add(shadows);
   const tmp=new T.Object3D(),warm=new T.Color(0xffaa59),drift=new T.Color(0x3a3b3d);
@@ -73,11 +73,11 @@ export function createShoreline(T,{scene,terrain,water,ground,props,craft,refres
     if(shadows.count>=180)return;
     const y=ground(x,z);
     if(z>33&&y<.07)return;
-    const s=Math.sin(yaw),c=Math.cos(yaw),l=flat?1.04:.41;
+    const s=Math.sin(yaw),c=Math.cos(yaw),l=flat?1.04:.61;
     const pitch=Math.atan((ground(x+s*l,z+c*l)-ground(x-s*l,z-c*l))/(2*l));
     const roll=Math.atan((ground(x-c*.3,z+s*.3)-ground(x+c*.3,z-s*.3))/.6);
     tmp.rotation.set(-pitch,yaw,-roll,'YXZ');tmp.position.set(x,y+.025,z);
-    tmp.scale.set(flat?.39:.33,1,l);tmp.updateMatrix();shadows.setMatrixAt(shadows.count++,tmp.matrix);
+    tmp.scale.set(flat?.39:.37,1,l);tmp.updateMatrix();shadows.setMatrixAt(shadows.count++,tmp.matrix);
   }
   function hit(hit,amount=1){
     const p=hit?.prop;
